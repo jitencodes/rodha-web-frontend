@@ -212,8 +212,8 @@ export function mapLiveContentItem(
   const id =
     item.id != null ? String(item.id) : asString(item.graphyItemId);
   if (!title || !id) return null;
-  const startTime = formatLiveClassTime(asString(item.startTime) || "");
-  const endTime = formatLiveClassTime(asString(item.endTime) || "");
+  const startTime = asString(item.startTime) || undefined;
+  const endTime = asString(item.endTime) || undefined;
   const startLabel = formatDateTimeLabel(startTime);
   const endLabel = formatDateTimeLabel(endTime);
   let timeRangeLabel: string | undefined;
@@ -241,27 +241,6 @@ export function mapLiveContentItem(
   };
 }
 
-/**
- * Normalize live-class timestamps for display.
- * TEMPORARY: when `NEXT_PUBLIC_TEMPORARY_TIME_FIX=true`, API values ending in
- * `+05:30` are Graphy UTC wall-clock times that were re-labeled as IST without
- * converting — treat them as UTC (`Z`) so IST labels land at +5:30.
- */
-export function formatLiveClassTime(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return "";
-
-  let dateValue = trimmed;
-  const temporaryTimeFix =
-    process.env.NEXT_PUBLIC_TEMPORARY_TIME_FIX === "true";
-  if (temporaryTimeFix && /\+05:30$/.test(trimmed)) {
-    dateValue = trimmed.replace(/\+05:30$/, "Z");
-  }
-
-  const date = new Date(dateValue);
-  if (Number.isNaN(date.getTime())) return trimmed;
-  return date.toISOString();
-}
 export function mapLiveContentItems(
   items: StudentLiveContentApi[] | null | undefined
 ): AccountLiveContentItem[] {
