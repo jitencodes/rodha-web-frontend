@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-11-12 — UTM: server-side capture, replace-only, single source at checkout
+- **Decision:** `rodha_utm` is written by `middleware.ts` (all pages + `/api/checkout/buy`) and by `UtmCapture` on the client. Any URL with `utm_*` replaces the whole stored set (lowercased keys); URLs without UTM leave it alone. Checkout sends one set: the body UTM when present, else the cookie.
+- **Rationale:** Client-only capture lost UTMs on server redirects (unauthenticated `/account/*`, Buy Now → login). Merging cookie + header + body could mix two campaigns.
+- **Alternatives considered:** First-touch attribution; merging new keys into old; sending UTM on signup (the signup API has no UTM fields).
+- **Consequences:** Middleware runs on every page request (cheap; it only sets a cookie when UTM is present). Supersedes the 2026-10-19 "pay route merges body with cookie header" behaviour.
+
 ### 2026-10-28 — Registration selects via react-select + Class 12 rules
 - **Decision:** Account form single/multi selects use `react-select` (searchable) with a shared orange account theme (`accountReactSelectStyles`). Menus portal to `document.body` at z-index 1100. Class 12 Appearing is only for school/unknown status; UG/graduate force Passed. Appearing skips mandatory graduation / PG / work (UI + validation + submit payload).
 - **Rationale:** Long exam/college/board lists need search; product rules forbid Appearing once the student is UG/graduate.
