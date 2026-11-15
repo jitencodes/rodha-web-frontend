@@ -14,17 +14,11 @@ Format:
 
 ---
 
-### 2026-11-05 — SITE_URL is https://www.rodha.co.in
-- **Decision:** Change `SITE_URL` from `https://rodha.in` to `https://www.rodha.co.in`.
-- **Rationale:** `rodha.in` returns 410 Gone, while `rodha.co.in` redirects to `www` and that is the canonical host of the current live site. Canonicals, sitemaps, OG tags and JSON-LD all use `SITE_URL`.
-- **Alternatives considered:** Keeping `rodha.in`; deriving it from `NEXT_PUBLIC_BASE_URL` (non-`www`, so every canonical would redirect).
-- **Consequences:** Canonicals on preview deployments also point to the production host.
-
-### 2026-11-05 — Sitemap index at /sitemap.xml
-- **Decision:** Move `generateSitemaps` to `src/app/sitemaps/sitemap.ts` and serve a sitemap index from `src/app/sitemap.xml/route.ts`. Keep the HTML `/sitemap` page.
-- **Rationale:** `generateSitemaps` only serves per-id files, so `/sitemap.xml` returned 404 while `robots.ts` advertised it. Next rejects a `/sitemap.xml` route beside a root `app/sitemap.ts`.
-- **Alternatives considered:** Rewrite `/sitemap.xml` to another route; one flat sitemap.
-- **Consequences:** Module URLs are `/sitemaps/sitemap/{id}.xml`. The HTML page is for visitors and the XML is for crawlers, so they are not duplicate content. Data sitemaps inherit a 60s revalidate from their API fetches.
+### 2026-11-12 — UTM: server-side capture, replace-only, single source at checkout
+- **Decision:** `rodha_utm` is written by `middleware.ts` (all pages + `/api/checkout/buy`) and by `UtmCapture` on the client. Any URL with `utm_*` replaces the whole stored set (lowercased keys); URLs without UTM leave it alone. Checkout sends one set: the body UTM when present, else the cookie.
+- **Rationale:** Client-only capture lost UTMs on server redirects (unauthenticated `/account/*`, Buy Now → login). Merging cookie + header + body could mix two campaigns.
+- **Alternatives considered:** First-touch attribution; merging new keys into old; sending UTM on signup (the signup API has no UTM fields).
+- **Consequences:** Middleware runs on every page request (cheap; it only sets a cookie when UTM is present). Supersedes the 2026-10-19 "pay route merges body with cookie header" behaviour.
 
 ### 2026-10-28 — Registration selects via react-select + Class 12 rules
 - **Decision:** Account form single/multi selects use `react-select` (searchable) with a shared orange account theme (`accountReactSelectStyles`). Menus portal to `document.body` at z-index 1100. Class 12 Appearing is only for school/unknown status; UG/graduate force Passed. Appearing skips mandatory graduation / PG / work (UI + validation + submit payload).
