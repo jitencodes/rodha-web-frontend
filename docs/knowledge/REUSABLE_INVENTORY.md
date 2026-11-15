@@ -20,7 +20,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Breadcrumb | `Breadcrumb.tsx` |
 | Button | `Button.tsx` |
 | Carousel | `Carousel.tsx` (arrow controls, responsive item sizing support, mouse drag, and native touch swipe) |
-| ClampTooltip | `ClampTooltip.tsx` (line-clamp + viewport-aware full-text tooltip when truncated) |
+| ClampTooltip | `ClampTooltip.tsx` (line-clamp + flips above/below on viewport space; portal tip) |
 | CountdownTimer | `CountdownTimer.tsx` |
 | Divider | `Divider.tsx` |
 | DropdownSelect | `DropdownSelect.tsx` (optional `variant?: "dark" \| "light"`, `prefixIcon`, `error`; menu portaled to `document.body`) |
@@ -43,13 +43,13 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Component | File |
 |-----------|------|
 | Container | `Container.tsx` |
-| Footer | `Footer.tsx` (no Success Stories; Free Resources is category-aware) |
+| Footer | `Footer.tsx` (no Success Stories; Free Resources → `/resources`) |
 | CounsellingModalProvider | `CounsellingModalProvider.tsx` |
 | FloatingCounsellingCta | `FloatingCounsellingCta.tsx` |
-| Header | `Header.tsx` (no login control; Test Series → mocks.rodha.co.in; Free Resources by vertical) |
+| Header | `Header.tsx` (no login control; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
 | MobileNav | `MobileNav.tsx` (mirrors header destinations; no Login / Sign Up) |
 | PromotionalBanner | `PromotionalBanner.tsx` (API announcements; 3D flip; countdown when `endAt`) |
-| PromoDialog | `PromoDialog.tsx` (once per 24h; image or YouTube; lead form when logged out) |
+| PromoDialog | `PromoDialog.tsx` (once per 24h; `promotional-banner` API; IMAGE→link; VIDEO thumbnail→autoplay 1.5s; lead form when logged out) |
 | PurchaseToast | `PurchaseToast.tsx` (bottom-left recent purchases shown one at a time, loops; auto-close + gap from env; 24h after manual close) |
 | GlobalSearchDialog | `GlobalSearchDialog.tsx` (Ctrl/Cmd+K; quick links; entity-type filters) |
 | SiteFrame | `SiteFrame.tsx` (public `(website)` layout only; hides marketing chrome on `/login` and `/signup`) |
@@ -61,7 +61,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 |-----------|------|
 | CategoryHeroSection | `CategoryHeroSection.tsx` |
 | CategoryLandingPage | `CategoryLandingPage.tsx` (CMS category page + JSON copy/themes; faculty from same payload as testimonials/FAQs; stories via `SuccessStoriesSection`) |
-| SuccessStoriesSection | `SuccessStoriesSection.tsx` (“Watch how they Did it.” marquee + `YoutubeStoryCard`; hide when empty) |
+| SuccessStoriesSection | `SuccessStoriesSection.tsx` (“Watch how they Did it.” marquee + `YoutubeStoryCard`; optional `viewAllHref`; hide when empty) |
+| HtmlSitemapPage | `HtmlSitemapPage.tsx` (section-wise public sitemap links) |
 | ListingHeroSection | `listing/ListingHeroSection.tsx` (dark listing hero: breadcrumb, eyebrow, title/accent, subtitle, right-side art) |
 | CategoryCoursesSlider | `CategoryCoursesSlider.tsx` (client island: data-driven courseType chips — hide bar when ≤1 type; existing course carousel) |
 | LovedTeamSection | `LovedTeamSection.tsx` (full-width image-only carousel; autoplay 3s; team CTA assets) |
@@ -122,7 +123,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ContactCtaSection | `contact/ContactCtaSection.tsx` |
 | ContactFaqSection | `contact/ContactFaqSection.tsx` (`AccordionV2`) |
 | ContactBuddyCtaSection | `contact/ContactBuddyCtaSection.tsx` |
-| BlogHeroSection | `blog/BlogHeroSection.tsx` (dark banner, breadcrumb, optional `eyebrow` / `title` / `accent` / `description` / `breadcrumbLabel`; image `/assets/images/blog/Blogs.png`) |
+| BlogHeroSection | `blog/BlogHeroSection.tsx` (dark banner, breadcrumb, optional `eyebrow` / `title` / `accent` / `description` / `breadcrumbLabel` / `imageSrc`; default image `/assets/images/blog/Blogs.png`) |
 | BlogToolbar | `src/app/(website)/blog/BlogToolbar.tsx` (category pills + search; optional `basePath`, placeholders, `extraParams`) |
 | ListingEmptyState | `listings/ListingEmptyState.tsx` (filtered listing empty state + clear link) |
 | BlogCategories | `blog/BlogCategories.tsx` (category badge links to `/blog?category=…`; optional `activeCategory`) |
@@ -280,8 +281,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | submit-lead | `submit-lead.ts` | Client helper → `POST /api/leads` |
 | faculty-icons | `faculty-icons.tsx` | `FacultyIcon` — maps JSON icon keys to `react-icons` glyphs |
 | initials | `initials.ts` | `getInitials(name)` for avatar fallbacks |
-| structured-data | `structured-data.ts` | Server-rendered JSON-LD helpers (Organization, WebSite, Breadcrumb, FAQ, Person, BlogPosting) |
-| seo | `seo.ts` | `buildPageMetadata` + `DEFAULT_OG_IMAGE` for canonical/OG/Twitter across marketing pages |
+| structured-data | `structured-data.ts` | Server-rendered JSON-LD helpers (Organization, WebSite, Breadcrumb, FAQ, Person, BlogPosting, Course, WebPage, CollectionPage) |
+| seo | `seo.ts` | `buildPageMetadata` (+ optional `noIndex`) + `DEFAULT_OG_IMAGE` for canonical/OG/Twitter |
+| sitemap-entries | `seo/sitemap-entries.ts` | Modular XML sitemap builders + HTML sitemap groups |
 | types | `types.ts` | Shared domain types |
 | utils | `utils.ts` | `cn()` helper |
 

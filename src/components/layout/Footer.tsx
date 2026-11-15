@@ -10,9 +10,6 @@ import {
   SOCIAL_LINKS,
   SITE_NAME,
   SITE_TAGLINE,
-  CAT_FREE_COURSE_URL,
-  getCategoryIdFromPathname,
-  getFreeResourceUrl,
   getSupportEmail,
 } from "@/lib/constants";
 import { categoriesAtom } from "@/lib/store/categories";
@@ -36,12 +33,11 @@ const QUICK_LINKS = [
 
 const RESOURCES_LINKS = [
   { label: "Blog", href: "/blog" },
-  // { label: "Results", href: "/results" },
-  // { label: "Testimonials", href: "/testimonials" },
-  // { label: "Success Stories", href: "/success-stories" },
-  // { label: "Resource Hub", href: "/resources" },
+  { label: "Results", href: "/results" },
+  { label: "Testimonials", href: "/testimonials" },
+  { label: "Success Stories", href: "/success-stories" },
+  { label: "Free Resource", href: "/resources" },
   { label: "FAQ", href: "/faq" },
-  { label: "Free Resources", href: CAT_FREE_COURSE_URL },
 ];
 
 const LEGAL_LINKS = [
@@ -199,14 +195,6 @@ export function Footer() {
     href: `/category/${c.slug}`,
   }));
   const activeLabel = getActiveFooterLabel(pathname, hash, examLinks);
-  const resourceLinks = RESOURCES_LINKS.map((item) =>
-    item.label === "Free Resources"
-      ? {
-          ...item,
-          href: getFreeResourceUrl(getCategoryIdFromPathname(pathname)),
-        }
-      : item
-  );
   const isCategoryRoute = pathname.startsWith("/category/");
   const isCourseDetail = /^\/courses\/[^/]+$/.test(pathname);
   const footerTheme = LIGHT_FOOTER_THEME;
@@ -282,7 +270,7 @@ export function Footer() {
           />
           <FooterColumn
             title="Resources"
-            links={resourceLinks}
+            links={RESOURCES_LINKS}
             activeLabel={activeLabel}
             theme={footerTheme}
           />

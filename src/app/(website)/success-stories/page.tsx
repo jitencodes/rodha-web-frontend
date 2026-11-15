@@ -14,7 +14,7 @@ import { getSuccessStories } from "@/lib/api/modules/success-stories/service";
 import { EXTERNAL_URLS } from "@/lib/constants";
 import { listingPaginationQuery, readListingQuery } from "@/lib/content-listings";
 import { buildPageMetadata } from "@/lib/seo";
-import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Success Stories — Rodha",
@@ -63,6 +63,23 @@ export default async function SuccessStoriesPage({
           ),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            collectionPageJsonLd({
+              name: "Success Stories — Rodha",
+              description:
+                "Watch Rodha student success stories — short films on the plan, the setbacks, and the result.",
+              url: "/success-stories",
+              items: pageItems.map((item) => ({
+                name: item.student,
+                url: "/success-stories",
+              })),
+            })
+          ),
+        }}
+      />
 
       <BlogHeroSection
         eyebrow="Success Stories"
@@ -70,6 +87,7 @@ export default async function SuccessStoriesPage({
         accent="did it"
         description="Short films from Rodha students — the setbacks, the plan, and the result, in their own words."
         breadcrumbLabel="Success Stories"
+        imageSrc="/assets/images/hero/students-hero.png"
         imageAlt="Student success stories"
       />
 
