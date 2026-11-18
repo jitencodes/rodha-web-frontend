@@ -156,6 +156,11 @@
   to { background-position: 200% 0; }
 }
 
+@keyframes search-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
 @property --border-glow-angle {
   syntax: "<angle>";
   inherits: false;
@@ -872,6 +877,11 @@
     animation: shimmer 1.5s infinite linear;
   }
 
+  /* Indeterminate progress bar (global search dialog). */
+  .search-progress-bar {
+    animation: search-progress 1.1s infinite ease-in-out;
+  }
+
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -1269,6 +1279,12 @@ background-size: cover;
 
     .animate-shimmer {
       animation: none;
+    }
+
+    .search-progress-bar {
+      animation: none;
+      width: 100%;
+      opacity: 0.6;
     }
 
     .premium-border-glow::before,
