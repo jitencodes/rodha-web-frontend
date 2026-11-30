@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { PendingUpgradeNotice } from "@/components/account/PendingUpgradeNotice";
+import { PendingUpgradeButton } from "@/components/account/PendingUpgradeButton";
 import { CourseCardV2 } from "@/components/cards/CourseCardV2";
 import { PackageAddonsButton } from "@/components/checkout/PackageAddonsButton";
-import {
-  enrolledPackageToCourse,
-} from "@/lib/api/modules/student/package-upgrades/mapper";
+import { enrolledPackageToCourse } from "@/lib/api/modules/student/package-upgrades/mapper";
 import { getStudentEnrolledPackages } from "@/lib/api/modules/student/package-upgrades/service";
 import {
   isUnauthorizedError,
@@ -67,7 +65,10 @@ export default async function AccountPackagesPage() {
             const hasUpgrades =
               pkg.pendingUpgrade != null || pkg.availableUpgrades.length > 0;
             return (
-              <div key={pkg.enrollmentId} className="flex h-full flex-col gap-2.5">
+              <div
+                key={pkg.enrollmentId}
+                className="flex h-full flex-col gap-2.5"
+              >
                 <CourseCardV2
                   className="flex-1"
                   course={course}
@@ -81,27 +82,34 @@ export default async function AccountPackagesPage() {
                   }
                   ctaLabel={course.detailsLabel}
                 />
-                {pkg.pendingUpgrade ? (
-                  <PendingUpgradeNotice
-                    compact
-                    pending={pkg.pendingUpgrade}
-                    sourceTitle={pkg.title}
-                    websiteCategoryId={pkg.websiteCategoryId}
-                  />
-                ) : null}
-                {pkg.availableAddons.length > 0 ? (
-                  <PackageAddonsButton
-                    count={pkg.availableAddons.length}
-                    product={{
-                      packageId: pkg.packageId,
-                      slug: pkg.slug,
-                      title: pkg.title,
-                      thumbnail: pkg.bannerImageUrl,
-                      detailsHref: pkg.slug ? `/courses/${pkg.slug}` : "/courses",
-                      price: pkg.price,
-                      originalPrice: pkg.originalPrice,
-                    }}
-                  />
+                {pkg.pendingUpgrade || pkg.availableAddons.length > 0 ? (
+                  // One action row so a pending payment never grows the card.
+                  <div className="flex gap-2">
+                    {pkg.pendingUpgrade ? (
+                      <PendingUpgradeButton
+                        pending={pkg.pendingUpgrade}
+                        sourceTitle={pkg.title}
+                        websiteCategoryId={pkg.websiteCategoryId}
+                      />
+                    ) : null}
+                    {pkg.availableAddons.length > 0 ? (
+                      <PackageAddonsButton
+                        className="flex-1"
+                        count={pkg.availableAddons.length}
+                        product={{
+                          packageId: pkg.packageId,
+                          slug: pkg.slug,
+                          title: pkg.title,
+                          thumbnail: pkg.bannerImageUrl,
+                          detailsHref: pkg.slug
+                            ? `/courses/${pkg.slug}`
+                            : "/courses",
+                          price: pkg.price,
+                          originalPrice: pkg.originalPrice,
+                        }}
+                      />
+                    ) : null}
+                  </div>
                 ) : null}
               </div>
             );
