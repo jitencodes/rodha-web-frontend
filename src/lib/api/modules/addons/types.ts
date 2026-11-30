@@ -10,7 +10,10 @@ export interface AddonApi {
   id?: number | string;
   name?: string | null;
   type?: AddonType | string | null;
+  /** Offer price: what the student pays. */
   price?: number | string | null;
+  /** Optional list price (admin `actualPrice`); shown struck through. */
+  actualPrice?: number | string | null;
   isActive?: boolean | null;
   sortOrder?: number | null;
   /** Already in the student's account. */
@@ -42,7 +45,10 @@ export interface AddonViewModel {
   typeLabel: string;
   /** Extra line (doubt points, linked course); empty when it repeats the name. */
   detail: string;
+  /** Offer price (what is charged). */
   price: number;
+  /** List price, only when it is above `price`; null otherwise. */
+  actualPrice: number | null;
   owned: boolean;
   selectable: boolean;
 }

@@ -68,6 +68,10 @@ export interface CategoryPageBannerApi {
   title?: string | null;
   titleHighlights?: string[] | null;
   description?: string | null;
+  /** Admin heading for the page courses section (optional, max 255). */
+  packageHeading?: string | null;
+  /** Admin badge line for the page courses section (optional, max 255). */
+  packageSubHeading?: string | null;
 
   stacks?: CategoryPageBannerStackApi[] | null;
   listItems?: unknown;

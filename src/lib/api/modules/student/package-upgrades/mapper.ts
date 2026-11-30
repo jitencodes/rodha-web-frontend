@@ -10,6 +10,7 @@ import type {
   PendingUpgradeViewModel,
   UpgradeQuoteApi,
   UpgradeQuoteViewModel,
+  UpgradePromoSelection,
 } from "./types";
 
 function asString(value: unknown): string {
@@ -226,9 +227,14 @@ export function mapUpgradeQuote(
     websiteCategoryId,
     listPrice: asNumber(data?.listPrice),
     salePrice: asNumber(data?.salePrice),
-    promoCode: asString(data?.bestPromo?.code) || null,
+    promoId:
+      typeof (data?.appliedPromo ?? data?.bestPromo)?.id === "number"
+        ? ((data?.appliedPromo ?? data?.bestPromo)?.id as number)
+        : null,
+    promoCode: asString((data?.appliedPromo ?? data?.bestPromo)?.code) || null,
     promoDiscount: asNumber(
-      data?.promoDiscount ?? data?.bestPromo?.discountAmount
+      data?.promoDiscount ??
+        (data?.appliedPromo ?? data?.bestPromo)?.discountAmount
     ),
     oldPaidCredit: asNumber(data?.oldPaidCredit),
     creditSource: asString(data?.creditSource) || null,
@@ -236,4 +242,36 @@ export function mapUpgradeQuote(
     isFree,
     addons: mapCarrierAddons(data?.targetPackage),
   };
+}
+
+const PROMO_CODE_MAX = 100;
+
+/** Body / query fields for a promo choice (`{}` = auto best). */
+export function upgradePromoFields(
+  selection: UpgradePromoSelection
+): { promocodeId?: number | null; code?: string } {
+  switch (selection.kind) {
+    case "id":
+      return { promocodeId: selection.promocodeId };
+    case "code":
+      return { code: selection.code };
+    case "none":
+      return { promocodeId: null };
+    default:
+      return {};
+  }
+}
+
+/** Read a promo choice from a BFF request (query or JSON). Invalid input = auto. */
+export function readUpgradePromoSelection(input: {
+  promocodeId?: unknown;
+  code?: unknown;
+}): UpgradePromoSelection {
+  const code =
+    typeof input.code === "string" ? input.code.trim().slice(0, PROMO_CODE_MAX) : "";
+  if (code) return { kind: "code", code };
+  const raw = input.promocodeId;
+  if (raw === null || raw === "null") return { kind: "none" };
+  const id = typeof raw === "number" ? raw : Number.parseInt(String(raw ?? ""), 10);
+  return Number.isInteger(id) && id > 0 ? { kind: "id", promocodeId: id } : { kind: "auto" };
 }

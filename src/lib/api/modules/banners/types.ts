@@ -33,6 +33,10 @@ export interface WebsiteBannerApi {
   title?: string | null;
   titleHighlights?: unknown;
   description?: string | null;
+  /** Optional admin heading for the page packages / courses section. */
+  packageHeading?: string | null;
+  /** Optional admin sub-heading (badge) for that section. */
+  packageSubHeading?: string | null;
   stacks?: WebsiteBannerStackApi[] | unknown | null;
   listItems?: WebsiteBannerListItemApi[] | unknown | null;
   cats?: WebsiteBannerCtaApi[] | unknown | null;

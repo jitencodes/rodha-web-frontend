@@ -15,11 +15,17 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PackagePromocodeOffers } from "@/components/cards/PackagePromocodeOffers";
 import { AddonPicker } from "@/components/checkout/AddonPicker";
 import { usePayGate } from "@/components/checkout/usePayGate";
 import { formatCartMoney } from "@/lib/account/cart-totals";
 import type { AddonViewModel } from "@/lib/api/modules/addons/types";
-import type { UpgradeQuoteViewModel } from "@/lib/api/modules/student/package-upgrades/types";
+import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
+import { upgradePromoFields } from "@/lib/api/modules/student/package-upgrades/mapper";
+import type {
+  UpgradePromoSelection,
+  UpgradeQuoteViewModel,
+} from "@/lib/api/modules/student/package-upgrades/types";
 import { fetchAuthed } from "@/lib/auth/session-expired";
 import { openRazorpay } from "@/lib/checkout/razorpay";
 import type {
@@ -34,6 +40,8 @@ import Image from "next/image";
 
 type PackageUpgradeCheckoutClientProps = {
   quote: UpgradeQuoteViewModel;
+  /** Listed coupons of the target package (`GET /packages/:id/promocodes`). */
+  promoOptions?: CheckoutPromocodeOption[];
 };
 
 function SummaryRow({
@@ -73,9 +81,17 @@ function SummaryRow({
 }
 
 export function PackageUpgradeCheckoutClient({
-  quote,
+  quote: initialQuote,
+  promoOptions = [],
 }: PackageUpgradeCheckoutClientProps) {
   const router = useRouter();
+  /** Latest quote; re-fetched when the student picks, types or removes a coupon. */
+  const [quote, setQuote] = useState(initialQuote);
+  /** The promo behind `quote`; checkout must send the same one. */
+  const [promo, setPromo] = useState<UpgradePromoSelection>({ kind: "auto" });
+  const [couponInput, setCouponInput] = useState("");
+  const [couponPending, setCouponPending] = useState(false);
+  const [couponError, setCouponError] = useState<string | null>(null);
   const authUser = useAtomValue(userAtom);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -92,6 +108,69 @@ export function PackageUpgradeCheckoutClient({
   // The quote excludes add-ons.
   const upgradeAmount = quote.isFree ? 0 : Math.max(0, quote.payableAmount);
   const payableNow = upgradeAmount + addonAmount;
+
+  /** Re-quote with another promo. Keeps the current quote when the code is rejected. */
+  async function requote(selection: UpgradePromoSelection): Promise<boolean> {
+    if (couponPending) return false;
+    setCouponPending(true);
+    setCouponError(null);
+    const params = new URLSearchParams({
+      sourceEnrollmentId: String(quote.sourceEnrollmentId),
+      targetPackageId: String(quote.targetPackageId),
+    });
+    const fields = upgradePromoFields(selection);
+    if (fields.code) params.set("code", fields.code);
+    if (fields.promocodeId !== undefined) {
+      params.set(
+        "promocodeId",
+        fields.promocodeId === null ? "null" : String(fields.promocodeId)
+      );
+    }
+    try {
+      const res = await fetchAuthed(
+        `/api/account/packages/upgrades/quote?${params.toString()}`,
+        { cache: "no-store" }
+      );
+      const data = (await res.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        quote?: UpgradeQuoteViewModel;
+      } | null;
+      if (!res.ok || !data?.ok || !data.quote) {
+        setCouponError(data?.error || "This coupon can't be applied.");
+        return false;
+      }
+      setQuote(data.quote);
+      setPromo(selection);
+      return true;
+    } catch {
+      setCouponError("Something went wrong. Check your connection and try again.");
+      return false;
+    } finally {
+      setCouponPending(false);
+    }
+  }
+
+  async function applyTypedCoupon() {
+    const code = couponInput.trim();
+    if (!code) return;
+    if (await requote({ kind: "code", code })) {
+      setCouponInput("");
+      toast.success(`Coupon ${code.toUpperCase()} applied`);
+    }
+  }
+
+  async function applyOffer(offer: CheckoutPromocodeOption) {
+    const id = Number.parseInt(offer.id, 10);
+    const ok =
+      Number.isInteger(id) && id > 0
+        ? await requote({ kind: "id", promocodeId: id })
+        : await requote({ kind: "code", code: offer.code });
+    if (ok) {
+      setCouponInput("");
+      toast.success(`Coupon ${offer.code} applied`);
+    }
+  }
 
   function toggleAddon(addon: AddonViewModel) {
     setError(null);
@@ -141,6 +220,7 @@ export function PackageUpgradeCheckoutClient({
           sourceEnrollmentId: quote.sourceEnrollmentId,
           targetPackageId: quote.targetPackageId,
           addonIds: selectedAddons.map((addon) => addon.id),
+          ...upgradePromoFields(promo),
           ...readStoredUtm(),
           ...(stateName ? { stateName } : {}),
           ...category,
@@ -262,6 +342,78 @@ export function PackageUpgradeCheckoutClient({
           description="Add extras to your upgraded package. Offers and credit apply to the package only."
         />
 
+        <section
+          aria-label="Coupon"
+          className="mt-4 rounded-[var(--account-radius)] border border-[var(--account-border)] p-4"
+        >
+          <p className="text-[14px] font-semibold text-[var(--account-text)]">
+            {quote.promoCode ? `Coupon applied · ${quote.promoCode}` : "Have a coupon?"}
+          </p>
+          {quote.promoCode ? (
+            <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-[var(--account-nav-active-bg)] px-3 py-2.5 text-[13px]">
+              <span className="min-w-0 truncate font-medium text-[var(--account-accent)]">
+                {quote.promoCode}
+                {quote.promoDiscount > 0
+                  ? ` · you save ${formatCartMoney(quote.promoDiscount)}`
+                  : ""}
+              </span>
+              <button
+                type="button"
+                onClick={() => void requote({ kind: "none" })}
+                disabled={couponPending || pending || unconfirmed}
+                className="shrink-0 cursor-pointer font-semibold text-[var(--account-text-muted)] hover:text-[var(--account-text)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {couponPending ? "Updating…" : "Remove Coupon"}
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3 flex gap-2">
+              <input
+                value={couponInput}
+                onChange={(event) => {
+                  setCouponInput(event.target.value);
+                  if (couponError) setCouponError(null);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void applyTypedCoupon();
+                  }
+                }}
+                placeholder="Enter coupon code"
+                aria-label="Coupon code"
+                autoCapitalize="characters"
+                maxLength={100}
+                disabled={pending || unconfirmed}
+                className="min-w-0 flex-1 rounded-[var(--account-radius)] border border-[var(--account-input-border)] bg-[var(--account-input-bg)] px-3 py-2 text-[13px] uppercase text-[var(--account-text)] placeholder:normal-case"
+              />
+              <button
+                type="button"
+                onClick={() => void applyTypedCoupon()}
+                disabled={couponPending || pending || unconfirmed || !couponInput.trim()}
+                className="cursor-pointer rounded-[var(--account-radius)] bg-[var(--account-accent)] px-3 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {couponPending ? "Applying…" : "Apply"}
+              </button>
+            </div>
+          )}
+          {couponError ? (
+            <p className="mt-2 text-[12px] text-red-500" role="alert">
+              {couponError}
+            </p>
+          ) : null}
+          {promoOptions.length > 0 ? (
+            <PackagePromocodeOffers
+              className="mt-3"
+              variant="account"
+              offers={promoOptions}
+              appliedCode={quote.promoCode}
+              onApply={applyOffer}
+              applyPending={couponPending || pending || unconfirmed}
+            />
+          ) : null}
+        </section>
+
         <div className="mt-4 divide-y divide-[var(--account-border)]">
           <SummaryRow
             icon={<Tag className="size-4" strokeWidth={1.75} />}
@@ -335,7 +487,7 @@ export function PackageUpgradeCheckoutClient({
           <button
             type="button"
             onClick={startPay}
-            disabled={pending || unconfirmed}
+            disabled={pending || unconfirmed || couponPending}
             className="block h-11 w-full cursor-pointer sm:flex-1 items-center justify-center rounded-[var(--account-radius)] bg-[var(--account-accent)] text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pending ? "Processing…" : payLabel}

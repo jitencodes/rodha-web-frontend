@@ -17,6 +17,9 @@ import {
   withStudentAuth,
 } from "@/lib/auth/require-student";
 import { ApiError } from "@/lib/api/types";
+import { mapCheckoutPromocodeOptions } from "@/lib/api/modules/student/cart/mapper";
+import { getPackagePromocodes } from "@/lib/api/modules/student/cart/service";
+import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
 import { buildPageMetadata } from "@/lib/seo";
 import Image from "next/image";
 
@@ -65,7 +68,7 @@ export default async function PackageUpgradePage({
       source.pendingUpgrade ||
       !(Number.isFinite(targetPackageId) && targetPackageId > 0)
     ) {
-      return { source, quote: null, quoteError: null };
+      return { source, quote: null, quoteError: null, promoOptions: [] };
     }
 
     try {
@@ -74,10 +77,26 @@ export default async function PackageUpgradePage({
         { sourceEnrollmentId: enrollmentId, targetPackageId },
         source.websiteCategoryId
       );
+      // Coupons of the TARGET package for the picker (needs its category). Soft-fail.
+      let promoOptions: CheckoutPromocodeOption[] = [];
+      if (quote) {
+        try {
+          promoOptions = mapCheckoutPromocodeOptions(
+            await getPackagePromocodes(
+              accessToken,
+              quote.targetPackageId,
+              quote.websiteCategoryId ?? source.websiteCategoryId
+            )
+          );
+        } catch (error) {
+          if (isUnauthorizedError(error)) redirectSessionExpired(returnPath);
+        }
+      }
       return {
         source,
         quote,
         quoteError: quote ? null : "Unable to load this upgrade right now.",
+        promoOptions,
       };
     } catch (error) {
       if (isUnauthorizedError(error)) redirectSessionExpired(returnPath);
@@ -85,6 +104,7 @@ export default async function PackageUpgradePage({
       return {
         source,
         quote: null,
+        promoOptions: [],
         quoteError:
           error instanceof ApiError && error.status < 500
             ? error.message
@@ -97,7 +117,7 @@ export default async function PackageUpgradePage({
     notFound();
   }
 
-  const { source, quote, quoteError } = data;
+  const { source, quote, quoteError, promoOptions } = data;
   const upgrades = source.availableUpgrades;
   const pendingUpgrade = source.pendingUpgrade;
 
@@ -235,7 +255,7 @@ export default async function PackageUpgradePage({
           </ul>
         )
       ) : (
-        <PackageUpgradeCheckoutClient quote={quote} />
+        <PackageUpgradeCheckoutClient quote={quote} promoOptions={promoOptions} />
       )}
     </div>
   );

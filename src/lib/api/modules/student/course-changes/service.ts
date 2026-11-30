@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/types";
 import { websiteCategoryHeaders } from "@/lib/api/website-category";
 import {
   COURSE_CHANGE_PAGE_SIZE,
+  courseChangeSubmitOutcome,
   mapCourseChangeOptions,
   mapCourseChangeRequests,
   mapCourseChangeSummary,
@@ -16,6 +17,7 @@ import type {
   CourseChangeRequestsApi,
   CourseChangeRequestsQuery,
   CourseChangeSubmitBody,
+  CourseChangeSubmitOutcome,
   CourseChangeSummary,
 } from "./types";
 
@@ -133,15 +135,20 @@ export async function getCourseChangeRequests(
   return mapCourseChangeRequests(data, query);
 }
 
+/**
+ * Submit a change. In DIRECT mode the API swaps the course immediately
+ * (APPROVED); otherwise, or if Graphy fails, it is PENDING for the admin.
+ */
 export async function submitCourseChange(
   accessToken: string,
   body: CourseChangeSubmitBody
-): Promise<void> {
-  await apiPost<CourseChangeRequestApi, CourseChangeSubmitBody>(
+): Promise<CourseChangeSubmitOutcome> {
+  const data = await apiPost<CourseChangeRequestApi, CourseChangeSubmitBody>(
     `${BASE_PATH}/requests`,
     body,
     { accessToken, headers: websiteCategoryHeaders() }
   );
+  return courseChangeSubmitOutcome(data);
 }
 
 export async function cancelCourseChange(
