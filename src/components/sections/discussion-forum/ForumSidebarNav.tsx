@@ -33,7 +33,7 @@ const linkBase =
 const linkIdle = "text-neutral-800 hover:bg-orange-50 hover:text-orange-600";
 const linkActive = "bg-orange-100/70 font-semibold text-orange-600";
 
-/** Left forum navigation: Feed, Your Spaces (logged in) and the Groups list. */
+/** Left forum navigation: Feed, Your Spaces (Groups, Channels; logged in) and the Forum list. */
 export function ForumSidebarNav({
   groups,
   totalGroups,
@@ -72,7 +72,7 @@ export function ForumSidebarNav({
                 className={cn(linkBase, spaceKind === "study-group" ? linkActive : linkIdle)}
               >
                 <MessagesSquare className="size-5 shrink-0 text-orange-500" aria-hidden />
-                Study Groups
+                Groups
               </Link>
             </li>
             <li>
@@ -92,7 +92,7 @@ export function ForumSidebarNav({
 
       <div>
         <h2 id={groupsHeadingId} className="px-3 py-1.5 text-h4 font-bold text-neutral-900">
-          Groups
+          Forum
         </h2>
 
         <ul aria-labelledby={groupsHeadingId} className="mt-2 space-y-1">
@@ -113,7 +113,7 @@ export function ForumSidebarNav({
               );
             })}
             {groups.length === 0 ? (
-              <li className="px-3 py-2 text-caption text-neutral-500">No groups yet.</li>
+              <li className="px-3 py-2 text-caption text-neutral-500">No forums yet.</li>
             ) : null}
         </ul>
 

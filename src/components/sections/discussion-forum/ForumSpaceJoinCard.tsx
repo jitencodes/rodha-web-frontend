@@ -21,7 +21,7 @@ export function ForumSpaceJoinCard({ groupId, groupName, kind, isArchived }: For
   const router = useRouter();
   const [joining, setJoining] = useState(false);
   const isChannel = kind === "channel";
-  const noun = isChannel ? "channel" : "study group";
+  const noun = isChannel ? "channel" : "group";
   const Icon = isChannel ? Megaphone : Users;
 
   const join = async () => {
@@ -59,7 +59,7 @@ export function ForumSpaceJoinCard({ groupId, groupName, kind, isArchived }: For
               href={forumSpaceListPath(kind)}
               className="inline-flex h-10 items-center rounded-lg border border-neutral-300 px-4 text-body-sm font-medium text-neutral-700 transition-colors hover:border-orange-400 hover:text-orange-600"
             >
-              Back to {isChannel ? "channels" : "study groups"}
+              Back to {isChannel ? "channels" : "groups"}
             </Link>
           </div>
         </>

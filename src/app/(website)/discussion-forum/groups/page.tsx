@@ -10,11 +10,12 @@ import { Pagination } from "@/components/ui/Pagination";
 import { getDoubtForums } from "@/lib/api/modules/groups/service";
 import { formatForumCount } from "@/lib/forum/format";
 import { FORUM_ASK_PATH, FORUM_GROUPS_PATH } from "@/lib/forum/paths";
+import { buildForumRail } from "@/lib/forum/rail";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Discussion Groups — Rodha Forum",
-  description: "Browse every Rodha discussion group and jump into its topics.",
+  title: "Forums — Rodha Discussion Forum",
+  description: "Browse every Rodha forum and jump into its topics.",
   path: FORUM_GROUPS_PATH,
 });
 
@@ -37,13 +38,14 @@ export default async function DiscussionForumGroupsPage({ searchParams }: PagePr
     sortOrder: "asc",
   });
   const query: Record<string, string> = search ? { q: search } : {};
+  const rail = await buildForumRail(list?.rail, list?.items ?? []);
 
   return (
-    <ForumPageLayout rightRail={<ForumRightRail group={null} latest={[]} best={[]} />}>
+    <ForumPageLayout rightRail={<ForumRightRail rail={rail} />}>
       <ForumPageHeading
-        title="Discussion Groups"
-        description="Pick a group to browse its topics, or start a new discussion."
-        meta={list ? `${formatForumCount(list.total)} groups` : undefined}
+        title="Forums"
+        description="Pick a forum to browse its topics, or start a new discussion."
+        meta={list ? `${formatForumCount(list.total)} forums` : undefined}
         createHref={FORUM_ASK_PATH}
       />
 
@@ -52,7 +54,7 @@ export default async function DiscussionForumGroupsPage({ searchParams }: PagePr
           <ForumSearchForm
             action={FORUM_GROUPS_PATH}
             defaultValue={search}
-            placeholder="Search discussion groups…"
+            placeholder="Search forums…"
           />
         </div>
 
@@ -69,7 +71,7 @@ export default async function DiscussionForumGroupsPage({ searchParams }: PagePr
             ) : null}
             <ForumGroupList
               groups={list.items}
-              emptyLabel={search ? `No groups match “${search}”.` : "No discussion groups yet."}
+              emptyLabel={search ? `No forums match “${search}”.` : "No forums yet."}
             />
           </>
         )}

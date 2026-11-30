@@ -14,7 +14,7 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { groupId } = await params;
   return buildPageMetadata({
-    title: "Study Groups — Rodha Forum",
+    title: "Groups — Rodha Forum",
     description: "Chat with your batchmates and mentors on Rodha.",
     path: `${FORUM_STUDY_GROUPS_PATH}/${encodeURIComponent(groupId)}`,
     noIndex: true,

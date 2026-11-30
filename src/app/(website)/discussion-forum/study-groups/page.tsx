@@ -5,7 +5,7 @@ import { FORUM_STUDY_GROUPS_PATH } from "@/lib/forum/paths";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Study Groups — Rodha Forum",
+  title: "Groups — Rodha Forum",
   description: "Chat with your batchmates and mentors on Rodha.",
   path: FORUM_STUDY_GROUPS_PATH,
   noIndex: true,

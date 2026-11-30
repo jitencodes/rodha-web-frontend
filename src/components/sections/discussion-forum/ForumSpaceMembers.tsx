@@ -23,7 +23,7 @@ type ForumSpaceMembersProps = {
 
 const ROLE_ORDER: Record<ForumRole, number> = { admin: 0, mentor: 1, student: 2, member: 3 };
 
-/** Searchable member roster: admins and mentors first, then everyone else. */
+/** Searchable member roster: you first, then admins, mentors and everyone else. */
 export function ForumSpaceMembers({
   members,
   memberCount,
@@ -35,10 +35,14 @@ export function ForumSpaceMembers({
   const sorted = useMemo(
     () =>
       [...members].sort((a, b) => {
+        if (currentUserId) {
+          const byMe = Number(b.id === currentUserId) - Number(a.id === currentUserId);
+          if (byMe) return byMe;
+        }
         const byRole = ROLE_ORDER[forumRoleOf(a.role)] - ROLE_ORDER[forumRoleOf(b.role)];
         return byRole || a.fullName.localeCompare(b.fullName);
       }),
-    [members]
+    [members, currentUserId]
   );
 
   const filtered = useMemo(() => {
@@ -52,7 +56,7 @@ export function ForumSpaceMembers({
 
   return (
     <section aria-label="Members" className={cn("flex min-h-0 flex-col", className)}>
-      <h3 className="flex items-baseline gap-1.5 text-body-sm font-semibold text-neutral-900">
+      <h3 className="flex items-baseline gap-1.5 text-body font-bold text-neutral-900">
         Members
         <span className="font-normal text-neutral-500">{formatForumCount(memberCount)}</span>
       </h3>
@@ -79,16 +83,22 @@ export function ForumSpaceMembers({
           const role = forumRoleOf(member.role);
           const isMe = Boolean(currentUserId && member.id === currentUserId);
           return (
-            <li key={member.id} className="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5 hover:bg-section-cream">
+            <li
+              key={member.id}
+              className={cn(
+                "flex items-center gap-2.5 rounded-lg px-1.5 py-1.5",
+                isMe ? "bg-orange-50 ring-1 ring-orange-100" : "hover:bg-section-cream"
+              )}
+            >
               <ForumAvatar
                 name={member.fullName}
                 src={member.profilePicturePath}
                 className="size-8"
                 textClassName="text-[11px]"
               />
-              <p className="min-w-0 flex-1 truncate text-body-sm text-neutral-800">
+              <p className={cn("min-w-0 flex-1 truncate text-body-sm text-neutral-800", isMe && "font-semibold")}>
                 {member.fullName}
-                {isMe ? <span className="ml-1 text-caption text-neutral-500">(you)</span> : null}
+                {isMe ? <span className="ml-1 text-caption font-normal text-orange-600">(You)</span> : null}
               </p>
               {role !== "student" && role !== "member" ? (
                 <span

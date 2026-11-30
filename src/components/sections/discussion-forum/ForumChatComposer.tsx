@@ -225,13 +225,14 @@ export function ForumChatComposer({
           type="button"
           onClick={() => void send()}
           disabled={!canSend}
-          className="btn-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-orange-500 text-white shadow-sm shadow-orange-500/30 transition-[background-color,transform] hover:bg-orange-600 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 disabled:shadow-none"
           aria-label="Send message"
+          title="Send (Enter)"
         >
           {sending ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <Loader2 className="size-5 animate-spin" aria-hidden />
           ) : (
-            <SendHorizontal className="size-4" aria-hidden />
+            <SendHorizontal className="size-5 translate-x-px" aria-hidden />
           )}
         </button>
       </div>

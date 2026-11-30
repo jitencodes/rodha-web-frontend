@@ -16,6 +16,8 @@ import type {
   ForumMessageReactionResultApi,
   ForumMessageReactionResultViewModel,
   ForumMessageViewModel,
+  ForumRailTopicsApi,
+  ForumRailTopicsViewModel,
   ForumReactionType,
   ForumTopicApi,
   ForumTopicAuthorApi,
@@ -117,6 +119,19 @@ function mapCreator(
   };
 }
 
+/** `latest_topics` / `trending_topics`; null when the API sent neither. */
+export function mapForumRailTopics(
+  data: ForumRailTopicsApi | null | undefined
+): ForumRailTopicsViewModel | null {
+  if (!data || (!Array.isArray(data.latest_topics) && !Array.isArray(data.trending_topics))) {
+    return null;
+  }
+  return {
+    latest: mapForumTopics(data.latest_topics),
+    trending: mapForumTopics(data.trending_topics),
+  };
+}
+
 export function mapDoubtForum(
   forum: DoubtForumApi
 ): DoubtForumViewModel | null {
@@ -167,6 +182,7 @@ export function mapDoubtForumList(
 
   return {
     items,
+    rail: mapForumRailTopics(data),
     page,
     limit,
     total,
@@ -215,6 +231,15 @@ export function mapForumTopic(
     likeCount: asOptionalCount(topic.reactionTypeCount?.like),
     viewCount: asOptionalCount(topic.viewCount),
   };
+}
+
+/** Topic detail: the topic plus its rail lists. */
+export function mapForumTopicDetail(
+  topic: ForumTopicApi,
+  fallbackGroupId?: number
+): ForumTopicViewModel | null {
+  const mapped = mapForumTopic(topic, fallbackGroupId);
+  return mapped ? { ...mapped, rail: mapForumRailTopics(topic) } : null;
 }
 
 export function mapForumTopics(
@@ -435,6 +460,7 @@ export function mapGroupDetail(
   const members = mapGroupMembers(data?.members);
   return {
     ...base,
+    rail: mapForumRailTopics(data),
     memberCount: base.memberCount || members.length,
     members,
   };
@@ -480,6 +506,8 @@ export function mapGroupSpace(group: DoubtForumApi): GroupSpaceViewModel | null 
     type: mapAppGroupType(group.type),
     iconUrl: asHttpUrl(group.groupIcon),
     memberCount: asCount(group.memberCount),
+    topicCount: asCount(group.topicCount),
+    createdAt: group.createdAt?.trim() || null,
     lastActivityAt: group.lastActivityAt?.trim() || null,
     lastMessagePreview: toForumPlainText(group.lastMessagePreview) || null,
     isArchived: group.isArchived === true,

@@ -300,7 +300,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | api categories | `api/modules/categories/*` | Active categories + category page mapper (faculty/testimonials/stories/FAQs/courses) |
 | api courses | `api/modules/courses/*` | Shared `mapCourses` + `mapCourseType` for static slider chips |
 | api faculty | `api/modules/faculty/*` | Listing + by-slug; reuses course/faculty card mappers |
-| forum paths / sidebar / rail | `forum/paths.ts`, `forum/sidebar.ts`, `forum/rail.ts` | Forum route builders, sidebar groups loader, group-scoped Latest/Best lists |
+| forum paths / sidebar / rail | `forum/paths.ts`, `forum/sidebar.ts`, `forum/rail.ts` | Forum route builders, sidebar groups loader, `buildForumRail` (API latest/trending topics → linked rail items) |
 | forum attachments / sanitize / route errors | `forum/attachments.ts`, `forum/sanitize.ts`, `forum/route-errors.ts` | Attachment type / size / permission rules, allowlist HTML sanitizer, BFF error mapping (403 → 422) |
 | api subjects | `api/modules/subjects/*` | Faculty listing subject filter |
 | api about | `api/modules/about/*` | About banner, journeys, stacks, galleries |

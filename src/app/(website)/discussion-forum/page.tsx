@@ -14,6 +14,7 @@ import {
 } from "@/lib/api/modules/groups/service";
 import type { DoubtForumViewModel } from "@/lib/api/modules/groups/types";
 import { FORUM_ASK_PATH, FORUM_GROUPS_PATH, FORUM_HOME_PATH } from "@/lib/forum/paths";
+import { buildForumRail } from "@/lib/forum/rail";
 import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
@@ -54,6 +55,7 @@ export default async function DiscussionForumHomePage() {
     .slice(0, MORE_GROUPS_LIMIT);
   const hasMoreThanShown = (list?.total ?? 0) > featured.length + moreGroups.length;
 
+  const railPromise = buildForumRail(list?.rail, groups);
   const sections = await Promise.all(
     featured.map(async (group) => ({
       group,
@@ -69,10 +71,10 @@ export default async function DiscussionForumHomePage() {
     }))
   );
 
+  const rail = await railPromise;
+
   return (
-    <ForumPageLayout
-      rightRail={<ForumRightRail group={null} latest={[]} best={[]} />}
-    >
+    <ForumPageLayout rightRail={<ForumRightRail rail={rail} />}>
       <ForumPageHeading
         title="Discussion Forum"
         description="Ask doubts, share insights, and learn together with the Rodha community."
@@ -83,7 +85,7 @@ export default async function DiscussionForumHomePage() {
         <ForumErrorState retryHref={FORUM_HOME_PATH} />
       ) : groups.length === 0 ? (
         <p className="mt-5 rounded-xl border border-orange-100 bg-white px-4 py-10 text-center text-body-sm text-neutral-600">
-          No discussion groups yet. Check back soon.
+          No forums yet. Check back soon.
         </p>
       ) : (
         <div className="mt-5 space-y-5">
@@ -95,13 +97,13 @@ export default async function DiscussionForumHomePage() {
             <section aria-labelledby="forum-more-groups" className="pt-2">
               <header className="mb-3 flex items-center justify-between gap-3">
                 <h2 id="forum-more-groups" className="text-h3 font-bold text-neutral-900">
-                  Explore More Groups
+                  Explore More Forums
                 </h2>
                 <Link
                   href={FORUM_GROUPS_PATH}
                   className="inline-flex items-center gap-1 text-body-sm font-semibold text-orange-600 hover:text-orange-700"
                 >
-                  All groups
+                  All forums
                   <ArrowRight className="size-4" aria-hidden />
                 </Link>
               </header>
@@ -113,7 +115,7 @@ export default async function DiscussionForumHomePage() {
                       href={FORUM_GROUPS_PATH}
                       className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-orange-600 hover:text-orange-700"
                     >
-                      See all {list.total} groups
+                      See all {list.total} forums
                       <ArrowRight className="size-4" aria-hidden />
                     </Link>
                   </div>

@@ -1,13 +1,16 @@
 import {
-  apiDelete,
-  apiGetOrNull,
-  apiPatch,
-  apiPost,
-  apiPostFormData,
+  apiDelete as clientDelete,
+  apiGetOrNull as clientGetOrNull,
+  apiPatch as clientPatch,
+  apiPost as clientPost,
+  apiPostFormData as clientPostFormData,
+  type ApiGetOptions,
+  type ApiMutateOptions,
 } from "@/lib/api/client";
 import { buildApiQuery } from "@/lib/api/query";
 
 import {
+  mapDoubtForum,
   mapDoubtForumList,
   mapForumMessage,
   mapForumMessageList,
@@ -18,6 +21,7 @@ import {
   mapGroupSpaceDetail,
   mapGroupSpaceList,
   mapForumTopic,
+  mapForumTopicDetail,
   mapForumTopicList,
 } from "./mapper";
 import type {
@@ -52,6 +56,35 @@ import type {
   ReactToForumMessageParams,
   UpdateForumMessageParams,
 } from "./types";
+
+/**
+ * Every discussion-module call identifies as `x-source: web`. The API uses it
+ * to add website-only fields (e.g. `latest_topics` / `trending_topics`).
+ */
+const DISCUSSION_SOURCE_HEADERS = { "x-source": "web" } as const;
+
+function withSource<T extends { headers?: Record<string, string> }>(options?: T): T {
+  return {
+    ...(options ?? ({} as T)),
+    headers: { ...options?.headers, ...DISCUSSION_SOURCE_HEADERS },
+  };
+}
+
+function apiGetOrNull<T>(path: string, options?: ApiGetOptions) {
+  return clientGetOrNull<T>(path, withSource(options));
+}
+function apiPost<TResponse, TBody>(path: string, body: TBody, options?: ApiMutateOptions) {
+  return clientPost<TResponse, TBody>(path, body, withSource(options));
+}
+function apiPatch<TResponse, TBody>(path: string, body: TBody, options?: ApiMutateOptions) {
+  return clientPatch<TResponse, TBody>(path, body, withSource(options));
+}
+function apiDelete<TResponse>(path: string, options?: ApiMutateOptions) {
+  return clientDelete<TResponse>(path, withSource(options));
+}
+function apiPostFormData<TResponse>(path: string, form: FormData, options?: ApiMutateOptions) {
+  return clientPostFormData<TResponse>(path, form, withSource(options));
+}
 
 const PATH = "api/app/groups";
 /** Public forum type. Study groups and channels are logged-in only. */
@@ -252,6 +285,21 @@ export async function getDoubtForumBySlug(
   return null;
 }
 
+/**
+ * Name + slug of one doubt forum by id (links for cross-forum rail topics).
+ * Null when it is missing, archived or not a doubt forum.
+ */
+export async function getDoubtForumRef(
+  groupId: number
+): Promise<{ id: number; name: string; slug: string } | null> {
+  const path = groupRefPath(groupId);
+  if (!path) return null;
+  const data = await apiGetOrNull<DoubtForumApi>(path);
+  const forum = data ? mapDoubtForum(data) : null;
+  if (!forum || (forum.type && forum.type !== GROUP_TYPE)) return null;
+  return { id: forum.id, name: forum.name, slug: forum.slug };
+}
+
 export async function getGroupTopics(
   groupId: number,
   params: GetForumTopicsParams = {}
@@ -324,7 +372,7 @@ export async function getGroupTopic(
   );
 
   if (!data) return null;
-  return mapForumTopic(data, fallbackGroupId);
+  return mapForumTopicDetail(data, fallbackGroupId);
 }
 
 /** Answers list for a question. Uses group_id + group_slug + topic_slug. */

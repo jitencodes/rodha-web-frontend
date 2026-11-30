@@ -12,7 +12,7 @@ import { buildPageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Create Topic — Rodha Discussion Forum",
-  description: "Start a new discussion in any Rodha forum group.",
+  description: "Start a new discussion in any Rodha forum.",
   path: FORUM_ASK_PATH,
 });
 
@@ -52,7 +52,7 @@ export default async function DiscussionForumAskPage({ searchParams }: PageProps
         />
       ) : (
         <ForumErrorState
-          title="We couldn't load the groups"
+          title="We couldn't load the forums"
           retryHref={FORUM_ASK_PATH}
         />
       )}

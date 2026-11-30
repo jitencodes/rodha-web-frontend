@@ -6,7 +6,16 @@ export interface DoubtForumUserApi {
   userType?: string | null;
 }
 
-export interface DoubtForumApi {
+/**
+ * Website-only rail lists (`x-source: web`) on the doubt-forum list, group
+ * detail and topic detail. Items are the same object as the topic listing.
+ */
+export interface ForumRailTopicsApi {
+  latest_topics?: ForumTopicApi[] | null;
+  trending_topics?: ForumTopicApi[] | null;
+}
+
+export interface DoubtForumApi extends ForumRailTopicsApi {
   id: number;
   name?: string | null;
   description?: string | null;
@@ -16,6 +25,7 @@ export interface DoubtForumApi {
   isArchived?: boolean | null;
   deletedAt?: string | null;
   lastActivityAt?: string | null;
+  createdAt?: string | null;
   lastMessagePreview?: string | null;
   memberCount?: number | null;
   topicCount?: number | null;
@@ -52,6 +62,8 @@ export interface GroupSpaceViewModel extends GroupMediaPermissions {
   type: AppGroupType | null;
   iconUrl: string | null;
   memberCount: number;
+  topicCount: number;
+  createdAt: string | null;
   lastActivityAt: string | null;
   lastMessagePreview: string | null;
   isArchived: boolean;
@@ -112,7 +124,7 @@ export interface GetGroupMessagesParams {
   accessToken: string;
 }
 
-export interface DoubtForumListApi {
+export interface DoubtForumListApi extends ForumRailTopicsApi {
   items?: DoubtForumApi[] | null;
   pagination?: {
     page?: number;
@@ -142,6 +154,14 @@ export interface DoubtForumViewModel {
   isMember: boolean;
   isFeatured: boolean;
   createdBy: DoubtForumCreatorViewModel | null;
+  /** Group detail only: API-ranked Latest / Trending topics of this group. */
+  rail?: ForumRailTopicsViewModel | null;
+}
+
+/** `latest_topics` / `trending_topics`, ranked by the API (never re-sorted). */
+export interface ForumRailTopicsViewModel {
+  latest: ForumTopicViewModel[];
+  trending: ForumTopicViewModel[];
 }
 
 /** Detail payload from `GET api/app/groups/:id` (includes members). */
@@ -151,6 +171,8 @@ export interface GroupDetailViewModel extends DoubtForumViewModel {
 
 export interface DoubtForumListViewModel {
   items: DoubtForumViewModel[];
+  /** Cross-forum Latest / Trending topics (website source only). */
+  rail: ForumRailTopicsViewModel | null;
   page: number;
   limit: number;
   total: number;
@@ -189,7 +211,7 @@ export interface ForumTopicLastMessageApi {
   directReplyCount?: number | null;
 }
 
-export interface ForumTopicApi {
+export interface ForumTopicApi extends ForumRailTopicsApi {
   id: number;
   groupId?: number | null;
   title?: string | null;
@@ -254,6 +276,8 @@ export interface ForumTopicViewModel {
   likeCount: number | null;
   /** Null until the backend returns a view counter. */
   viewCount: number | null;
+  /** Topic detail only: Latest / Trending topics for the rail. */
+  rail?: ForumRailTopicsViewModel | null;
 }
 
 export interface ForumTopicListViewModel {

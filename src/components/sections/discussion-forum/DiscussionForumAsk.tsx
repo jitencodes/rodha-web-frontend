@@ -54,9 +54,9 @@ export function DiscussionForumAsk({
       <div className="mt-6 space-y-4">
         {showPicker ? (
           <DropdownSelect
-            label="Group"
+            label="Forum"
             variant="light"
-            placeholder="Select a group…"
+            placeholder="Select a forum…"
             options={groupOptions}
             value={groupId === "" ? "" : String(groupId)}
             onChange={(value) => setGroupId(value ? Number(value) : "")}
@@ -90,8 +90,8 @@ export function DiscussionForumAsk({
             allowAttachments={false}
             onSubmit={async ({ html }) => {
               if (!selectedGroup) {
-                toast.error("Choose a group for your topic.");
-                throw new Error("Choose a group for your topic.");
+                toast.error("Choose a forum for your topic.");
+                throw new Error("Choose a forum for your topic.");
               }
               if (!title.trim()) {
                 toast.error("Title is required.");

@@ -22,7 +22,7 @@ import {
   forumLoginHref,
   forumTopicPath,
 } from "@/lib/forum/paths";
-import { loadGroupRail } from "@/lib/forum/rail";
+import { buildForumRail } from "@/lib/forum/rail";
 import { buildPageMetadata } from "@/lib/seo";
 
 import { loadDoubtForum } from "../load-forum";
@@ -61,7 +61,7 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
 
   const [accessToken, sessionUser] = await Promise.all([getAccessToken(), getSessionUser()]);
 
-  const [topic, thread, rail, media] = await Promise.all([
+  const [topic, thread, media] = await Promise.all([
     getGroupTopic(forum.slug, topicSlug, forum.id),
     getGroupTopicThread({
       groupId: forum.id,
@@ -71,12 +71,17 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
       limit: 50,
       accessToken: accessToken ?? undefined,
     }),
-    loadGroupRail(forum.id),
     // canSendImage / canSendVideo are resolved per user, so only when logged in.
     accessToken ? getGroupMediaPermissions(forum.id, accessToken) : null,
   ]);
 
   if (!topic) notFound();
+
+  const rail = await buildForumRail(
+    topic.rail,
+    [{ id: forum.id, name: forum.name, slug: forum.slug }],
+    { excludeTopicId: topic.id }
+  );
 
   const topicPath = forumTopicPath(forum.slug, topic.slug);
   const topLevelTotal = thread?.total ?? 0;
@@ -84,11 +89,7 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
   return (
     <ForumPageLayout
       rightRail={
-        <ForumRightRail
-          group={{ name: forum.name, slug: forum.slug }}
-          latest={rail.latest.filter((item) => item.id !== topic.id)}
-          best={rail.best.filter((item) => item.id !== topic.id)}
-        />
+        <ForumRightRail rail={rail} group={{ slug: forum.slug }} />
       }
     >
       <Breadcrumb

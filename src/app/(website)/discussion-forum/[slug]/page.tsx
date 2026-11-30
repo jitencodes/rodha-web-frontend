@@ -18,7 +18,7 @@ import {
   formatForumRelativeTime,
 } from "@/lib/forum/format";
 import { FORUM_HOME_PATH, forumGroupAskPath, forumGroupPath } from "@/lib/forum/paths";
-import { loadGroupRail } from "@/lib/forum/rail";
+import { buildForumRail } from "@/lib/forum/rail";
 import { buildPageMetadata } from "@/lib/seo";
 
 import { loadDoubtForum } from "./load-forum";
@@ -76,7 +76,7 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
       sortBy: sort.sortBy,
       sortOrder: sort.sortOrder,
     }),
-    loadGroupRail(forum.id),
+    buildForumRail(forum.rail, [{ id: forum.id, name: forum.name, slug: forum.slug }]),
   ]);
 
   const query: Record<string, string> = {};
@@ -87,11 +87,7 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
   return (
     <ForumPageLayout
       rightRail={
-        <ForumRightRail
-          group={{ name: forum.name, slug: forum.slug }}
-          latest={rail.latest}
-          best={rail.best}
-        />
+        <ForumRightRail rail={rail} group={{ slug: forum.slug }} />
       }
     >
       <Breadcrumb

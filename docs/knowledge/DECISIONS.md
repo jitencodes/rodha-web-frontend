@@ -14,6 +14,13 @@ Format:
 
 ---
 
+### 2026-11-30 — Discussion module sends `x-source: web`; rails come from the API
+- **Decision:** All `api/app/groups*` calls send `x-source: web` (overrides the site-wide `website`). The forum right rail uses the API `latest_topics` / `trending_topics` instead of per-group topic queries. UI labels: Forum (doubt forums), Groups (`group_chat`), Channels; routes unchanged.
+- **Rationale:** The API returns the rail arrays only for `x-source: web`; rail ranking belongs to the backend. Keeping URLs avoids breaking indexed forum links.
+- **Consequences:** Rail topics carry only `groupId`; forums not on the page are fetched by id (max 10). `loadGroupRail` was removed.
+
+---
+
 ### 2026-11-30 — Study groups and channels return to the website (logged in)
 - **Decision:** `group_chat` and `broadcast_channel` are back as `/discussion-forum/study-groups` and `/discussion-forum/channels`, opened by numeric id, for logged-in users only, in the light forum theme. This reverses the "discussion-only" scope of 2026-11-17. Image / video buttons follow `canSendImage` / `canSendVideo` from `GET api/app/groups/:ref`. Type and size are checked in the browser and in the BFF; the API has the final say (403 → toast). Forum BFF routes map an API 403 to 422 so `fetchAuthed` does not end the session.
 - **Rationale:** Product request. Group chats may have no `seoSlug`, so ids are used. Permission errors are not session errors.

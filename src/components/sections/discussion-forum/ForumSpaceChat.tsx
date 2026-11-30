@@ -17,8 +17,13 @@ import {
   ArrowDown,
   ArrowLeft,
   Clapperboard,
+  CalendarDays,
+  GraduationCap,
   ImageIcon,
   Info,
+  MessageSquareText,
+  ShieldCheck,
+  UserRound,
   Loader2,
   Megaphone,
   Paperclip,
@@ -168,6 +173,55 @@ function RoleBadge({ userType }: { userType: string | null | undefined }) {
     >
       {FORUM_ROLE_LABEL[role]}
     </span>
+  );
+}
+
+const createdDateFormat = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  // Fixed zone so server and client render the same date.
+  timeZone: "Asia/Kolkata",
+});
+
+function formatCreatedDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : createdDateFormat.format(date);
+}
+
+/** Icon + label + value rows: creator, created date, role counts, topics. */
+function SpaceDetails({ space }: { space: GroupSpaceDetailViewModel }) {
+  const counts = { admin: 0, mentor: 0, student: 0 };
+  for (const member of space.members) {
+    const role = forumRoleOf(member.role);
+    if (role === "admin" || role === "mentor") counts[role] += 1;
+    else counts.student += 1;
+  }
+  const createdAt = formatCreatedDate(space.createdAt);
+  const rows: { icon: typeof Users; label: string; value: string }[] = [
+    ...(space.createdBy
+      ? [{ icon: UserRound, label: "Created by", value: space.createdBy.fullName }]
+      : []),
+    ...(createdAt ? [{ icon: CalendarDays, label: "Created on", value: createdAt }] : []),
+    // { icon: ShieldCheck, label: "Admins", value: formatForumCount(counts.admin) },
+    // { icon: GraduationCap, label: "Mentors", value: formatForumCount(counts.mentor) },
+    // { icon: Users, label: "Students", value: formatForumCount(counts.student) },
+    { icon: MessageSquareText, label: "Topics", value: formatForumCount(space.topicCount) },
+  ];
+
+  return (
+    <dl className="">
+      {rows.map(({ icon: Icon, label, value }) => (
+        <div key={label} className="flex items-center gap-1.5 px-3 py-1">
+            <Icon className="size-3.5" aria-hidden />
+          <dt className="text-caption text-neutral-600">{label}</dt>
+          <dd className="ml-auto min-w-0 truncate text-right text-body-sm font-semibold text-neutral-900">
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -754,25 +808,24 @@ export function ForumSpaceChat({
   };
 
   const infoPanel = (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <section aria-label="About">
-        <h3 className="text-body-sm font-semibold text-neutral-900">About</h3>
-        <p className="mt-1 whitespace-pre-line text-caption leading-relaxed text-neutral-600">
+        <h3 className="text-body font-bold text-neutral-900">About</h3>
+        <p className="mt-1.5 whitespace-pre-line text-body-sm font-medium leading-relaxed text-neutral-700">
           {space.description ||
             (isChannel
               ? "Announcements and updates from the Rodha team."
-              : "A study group for discussing doubts and preparing together.")}
+              : "A group for discussing doubts and preparing together.")}
         </p>
-        {space.createdBy ? (
-          <p className="mt-2 text-caption text-neutral-500">
-            Created by <span className="font-medium text-neutral-800">{space.createdBy.fullName}</span>
-          </p>
-        ) : null}
+      </section>
+
+      <section aria-label="Details">
+        <SpaceDetails space={space} />
       </section>
 
       {canPost ? (
         <section aria-label="What you can share">
-          <h3 className="mb-1.5 text-body-sm font-semibold text-neutral-900">You can share</h3>
+          <h3 className="mb-2 text-body font-bold text-neutral-900">You can share</h3>
           <PermissionChips canSendImage={space.canSendImage} canSendVideo={space.canSendVideo} />
         </section>
       ) : null}
@@ -800,7 +853,7 @@ export function ForumSpaceChat({
           <Link
             href={listPath}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-neutral-600 transition-colors hover:bg-white hover:text-orange-600"
-            aria-label={isChannel ? "Back to channels" : "Back to study groups"}
+            aria-label={isChannel ? "Back to channels" : "Back to groups"}
           >
             <ArrowLeft className="size-4" aria-hidden />
           </Link>
@@ -824,7 +877,7 @@ export function ForumSpaceChat({
               ) : (
                 <>
                   {formatForumCountLabel(space.memberCount, "member")}
-                  {isChannel ? " · Channel" : " · Study group"}
+                  {isChannel ? " · Channel" : " · Group"}
                 </>
               )}
             </p>

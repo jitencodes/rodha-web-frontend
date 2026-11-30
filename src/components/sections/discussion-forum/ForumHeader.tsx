@@ -64,8 +64,8 @@ const navTabActive =
 const navTabIdle = "text-white/85 hover:bg-white/10 hover:text-white";
 
 /**
- * Discussion Forum header (no website nav): logo | Feed · Groups (· Study
- * Groups · Channels when logged in, lg+) | search |
+ * Discussion Forum header (no website nav): logo | Feed · Forum (· Groups ·
+ * Channels when logged in, lg+) | search |
  * Rodha Buddy · Sign In · Join Now. Search scope follows the page: inside a
  * group it searches that group's topics; elsewhere it searches groups. There
  * is no cross-group topic search API yet.
@@ -107,12 +107,12 @@ export function ForumHeader({
         ? FORUM_CHANNELS_PATH
         : FORUM_GROUPS_PATH;
   const searchPlaceholder = groupSlug
-    ? "Search topics in this group…"
+    ? "Search topics in this forum…"
     : spaceKind === "study-group"
-      ? "Search your study groups…"
+      ? "Search your groups…"
       : spaceKind === "channel"
         ? "Search your channels…"
-        : "Search discussion groups…";
+        : "Search forums…";
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -176,7 +176,7 @@ export function ForumHeader({
               className={cn(navTab, isGroups ? navTabActive : navTabIdle)}
             >
               <Users className="size-5" aria-hidden />
-              Groups
+              Forum
             </Link>
             {isLoggedIn ? (
               <>
@@ -190,7 +190,7 @@ export function ForumHeader({
                   )}
                 >
                   <MessagesSquare className="size-5" aria-hidden />
-                  Study Groups
+                  Groups
                 </Link>
                 <Link
                   href={FORUM_CHANNELS_PATH}

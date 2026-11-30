@@ -19,13 +19,13 @@ const COPY: Record<
   { title: string; description: string; search: string; noun: string; empty: string; emptyHint: string }
 > = {
   "study-group": {
-    title: "Study Groups",
+    title: "Groups",
     description: "Chat with your batchmates and mentors, share notes and clear doubts together.",
-    search: "Search your study groups…",
-    noun: "study group",
-    empty: "You aren't in any study groups yet.",
+    search: "Search your groups…",
+    noun: "group",
+    empty: "You aren't in any groups yet.",
     emptyHint:
-      "Your mentors add you to study groups for your batch. Got an invite link? Open it to join.",
+      "Your mentors add you to groups for your batch. Got an invite link? Open it to join.",
   },
   channel: {
     title: "Channels",
@@ -42,7 +42,7 @@ type ForumSpaceListPageProps = {
   searchParams: { page?: string; q?: string };
 };
 
-/** Logged-in list of the user's study groups or channels (search + pages). */
+/** Logged-in list of the user's groups or channels (search + pages). */
 export async function ForumSpaceListPage({ kind, searchParams }: ForumSpaceListPageProps) {
   const basePath = forumSpaceListPath(kind);
   const accessToken = await getAccessToken();

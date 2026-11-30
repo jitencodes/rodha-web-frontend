@@ -1,22 +1,16 @@
 import Link from "next/link";
 import { ArrowRight, Clock, Flame, MessageSquareText } from "lucide-react";
 
-import type { ForumTopicViewModel } from "@/lib/api/modules/groups/types";
 import { formatForumCountLabel, formatForumRelativeTime } from "@/lib/forum/format";
 import { forumGroupPath, forumTopicPath } from "@/lib/forum/paths";
-
-type RailGroup = { name: string; slug: string };
+import type { ForumRailData, ForumRailItem } from "@/lib/forum/rail";
 
 type ForumRightRailProps = {
-  /** Group the lists are scoped to. Null on the homepage (no cross-group API). */
-  group: RailGroup | null;
-  latest: ForumTopicViewModel[];
-  /** Ranked by the API (`sort_by=messageCount`); never re-ranked client-side. */
-  best: ForumTopicViewModel[];
+  /** Latest / trending topics from the API (`buildForumRail`). */
+  rail: ForumRailData;
+  /** Forum the lists belong to, for "View More". Null on cross-forum pages. */
+  group?: { slug: string } | null;
 };
-
-const PENDING_FEED_COPY =
-  "Shows here once the cross-group discussion feed API is available.";
 
 function RailPanel({
   title,
@@ -52,27 +46,25 @@ function RailPanel({
 }
 
 function RailList({
-  topics,
-  group,
+  items,
   metric,
 }: {
-  topics: ForumTopicViewModel[];
-  group: RailGroup;
+  items: ForumRailItem[];
   metric: "activity" | "replies";
 }) {
-  if (!topics.length) {
+  if (!items.length) {
     return <p className="px-5 py-5 text-body-sm text-neutral-500">No topics yet.</p>;
   }
 
   return (
     <ol className="px-2 pt-1">
-      {topics.map((topic) => {
+      {items.map(({ topic, groupName, groupSlug }) => {
         const stamp = topic.lastPost?.createdAt || topic.lastActivityAt || topic.createdAt;
         const by = topic.lastPost?.authorName ?? topic.author.fullName;
         return (
           <li key={topic.id} className="border-b border-neutral-100 last:border-b-0">
             <Link
-              href={forumTopicPath(group.slug, topic.slug)}
+              href={forumTopicPath(groupSlug, topic.slug)}
               className="group flex gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-orange-50"
             >
               <MessageSquareText className="mt-0.5 size-4 shrink-0 text-orange-500" aria-hidden />
@@ -81,7 +73,7 @@ function RailList({
                   {topic.title}
                 </span>
                 <span className="mt-0.5 block truncate text-caption text-neutral-500">
-                  {group.name} ·{" "}
+                  {groupName} ·{" "}
                   {metric === "replies"
                     ? formatForumCountLabel(topic.replyCount, "reply", "replies")
                     : `by ${by}`}
@@ -96,18 +88,14 @@ function RailList({
   );
 }
 
-/** Latest Posts + Best Posts (dashboard right rail) from real API data only. */
-export function ForumRightRail({ group, latest, best }: ForumRightRailProps) {
+/** Latest Posts + Best Posts (right rail), ranked by the API. */
+export function ForumRightRail({ rail, group = null }: ForumRightRailProps) {
   const groupHref = group ? forumGroupPath(group.slug) : undefined;
 
   return (
     <>
       <RailPanel title="Latest Posts" icon={Clock} moreHref={groupHref}>
-        {group ? (
-          <RailList topics={latest} group={group} metric="activity" />
-        ) : (
-          <p className="px-5 py-5 text-body-sm text-neutral-500">{PENDING_FEED_COPY}</p>
-        )}
+        <RailList items={rail.latest} metric="activity" />
       </RailPanel>
 
       <RailPanel
@@ -115,11 +103,7 @@ export function ForumRightRail({ group, latest, best }: ForumRightRailProps) {
         icon={Flame}
         moreHref={groupHref ? `${groupHref}?sort=discussed` : undefined}
       >
-        {group ? (
-          <RailList topics={best} group={group} metric="replies" />
-        ) : (
-          <p className="px-5 py-5 text-body-sm text-neutral-500">{PENDING_FEED_COPY}</p>
-        )}
+        <RailList items={rail.trending} metric="replies" />
       </RailPanel>
     </>
   );
