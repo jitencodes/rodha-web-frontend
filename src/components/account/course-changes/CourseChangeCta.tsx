@@ -33,10 +33,12 @@ async function fetchOptions(
 }
 
 /**
- * "Request course change" on the course page.
+ * Course change on the course page.
+ * - "Change course" while direct changes are left (mode DIRECT), then
+ *   "Request course change" (mode REQUEST, admin approval).
  * - Feature off, or nothing to switch to: hidden.
  * - Open request for this course: "under review" link.
- * - Any other block (cooldown, limit, request for another course): disabled
+ * - Any other block (cooldown, open request for another course): disabled
  *   with the reason.
  */
 export function CourseChangeCta({ courseId, courseTitle }: CourseChangeCtaProps) {
@@ -64,6 +66,7 @@ export function CourseChangeCta({ courseId, courseTitle }: CourseChangeCtaProps)
 
   if (!data) return null;
   const { summary } = data;
+  const ctaLabel = summary.mode === "DIRECT" ? "Change course" : "Request course change";
   if (!summary.enabled || summary.blockedReason === "DISABLED") return null;
 
   if (data.pendingForCourse) {
@@ -79,10 +82,13 @@ export function CourseChangeCta({ courseId, courseTitle }: CourseChangeCtaProps)
   }
   if (!summary.canRequest) {
     const reason =
-      summary.blockedMessage || "You cannot request a course change right now.";
+      summary.blockedMessage ||
+      (summary.blockedReason === "ACTIVE_REQUEST_EXISTS"
+        ? "You already have a course change under review."
+        : "You cannot change this course right now.");
     const note =
       summary.blockedReason === "COOLDOWN" && summary.nextAllowedLabel
-        ? `${reason} You can request again on ${summary.nextAllowedLabel}.`
+        ? `${reason} You can change again on ${summary.nextAllowedLabel}.`
         : reason;
     return (
       <div className="flex flex-col gap-1 sm:max-w-64 sm:items-end">
@@ -93,7 +99,7 @@ export function CourseChangeCta({ courseId, courseTitle }: CourseChangeCtaProps)
           className="inline-flex h-10 shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-[var(--account-radius)] border border-[var(--account-border-strong)] px-4 text-[13px] font-semibold text-[var(--account-text-muted)] opacity-60"
         >
           <ArrowRightLeft className="size-4" aria-hidden />
-          Request course change
+          {ctaLabel}
         </button>
         <p
           id={noteId}
@@ -115,7 +121,7 @@ export function CourseChangeCta({ courseId, courseTitle }: CourseChangeCtaProps)
         className={`${CTA_CLASS} cursor-pointer`}
       >
         <ArrowRightLeft className="size-4" aria-hidden />
-        Request course change
+        {ctaLabel}
       </button>
       {open ? (
         <CourseChangeDialog

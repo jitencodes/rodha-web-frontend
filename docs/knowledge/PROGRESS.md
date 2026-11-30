@@ -9,6 +9,11 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Nov 30 API changes (website, 2026-11-30)** (`docs/FE_INTEGRATION_NOV30_API_CHANGES.md`, course-change auto-approval, add-on actual price):
+  - **Add-on price drop:** `actualPrice` mapped on every add-on; `AddonPicker` shows it struck through with % off next to the offer `price` (only when higher).
+  - **Upgrade promo codes:** upgrade summary has a coupon box + listed offers of the target package (`GET /packages/:id/promocodes`). Each change re-quotes via `GET /api/account/packages/upgrades/quote` (`promocodeId` / `code` / `promocodeId=null`); checkout sends the same choice. Quote reads `appliedPromo` (falls back to `bestPromo`).
+  - **Category courses section:** badge = `banner.packageSubHeading`, heading = `banner.packageHeading` from `GET /categories/:slug`; empty keeps the defaults.
+  - **Course change auto-approval:** eligibility `mode` DIRECT → "Change course" (swaps immediately, then goes to My Courses), REQUEST → "Request course change". `ACTIVE_REQUEST_EXISTS` replaces `PENDING_EXISTS`, `MAX_REACHED` removed. Submit outcome: changed / processing ("being processed", under review) / requested. History shows "Changed" for `isAutoApproved` approvals.
 - **Group chat realtime per `docs/Groups_Socket_IO 1.md` (2026-11-30):** Socket.IO rooms only for `group_chat` (channels refresh over REST on focus / tab return). Explicit `/socket.io` path, overridable with `NEXT_PUBLIC_REALTIME_URL` / `NEXT_PUBLIC_REALTIME_PATH`. `group:user_removed` (or a refused `group:join`) switches the open chat to read-only and is never re-joined; `group:user_added` / removed refresh forum pages only. **Dev blocker:** `https://innowrap.co.in/socket.io` returns Apache 404, so the proxy must forward `/socket.io` with WebSocket upgrade (or set the env overrides).
 - **Forum naming, API rails, chat panel (2026-11-30):**
   - **Labels:** doubt-forum groups now show as **Forum** (header tab, sidebar heading, Create Topic picker, `/discussion-forum/groups` page "Forums"), study groups as **Groups**, channels unchanged. URLs are unchanged (`/groups`, `/study-groups`, `/channels`).

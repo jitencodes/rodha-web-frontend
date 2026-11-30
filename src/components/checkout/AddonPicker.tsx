@@ -38,6 +38,36 @@ type AddonPickerProps = {
   className?: string;
 };
 
+/** Offer price, with the list price struck through and the % off when higher. */
+function AddonPrice({ price, actualPrice }: { price: number; actualPrice: number | null }) {
+  const offer = price > 0 ? formatCartMoney(price) : "FREE";
+  if (actualPrice == null) {
+    return (
+      <span className="text-[13px] font-semibold text-[var(--account-text)]">{offer}</span>
+    );
+  }
+  const percentOff = Math.round(((actualPrice - price) / actualPrice) * 100);
+  return (
+    <span className="flex flex-col items-end leading-tight">
+      <span className="flex items-baseline gap-1.5">
+        <s className="text-[11px] text-[var(--account-text-muted)]">
+          <span className="sr-only">Was </span>
+          {formatCartMoney(actualPrice)}
+        </s>
+        <span className="text-[13px] font-semibold text-[var(--account-text)]">
+          <span className="sr-only">now </span>
+          {offer}
+        </span>
+      </span>
+      {percentOff > 0 ? (
+        <span className="text-[10px] font-semibold text-[var(--account-status-active-text)]">
+          {percentOff}% off
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 /** Selectable add-on rows for checkout and package upgrade. */
 export function AddonPicker({
   addons,
@@ -138,9 +168,7 @@ export function AddonPicker({
                   ) : null}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="text-[13px] font-semibold text-[var(--account-text)]">
-                    {addon.price > 0 ? formatCartMoney(addon.price) : "FREE"}
-                  </span>
+                  <AddonPrice price={addon.price} actualPrice={addon.actualPrice} />
                   {locked ? null : (
                     <span
                       className={cn(

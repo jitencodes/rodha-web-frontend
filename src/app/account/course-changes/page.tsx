@@ -74,13 +74,17 @@ export default async function AccountCourseChangesPage({
         {summary?.enabled && summary.max > 0 ? (
           <div className="shrink-0 rounded-[var(--account-radius)] border border-[var(--account-border)] bg-[var(--account-surface)] px-4 py-2.5 text-[13px] shadow-[var(--account-shadow)]">
             <p className="font-semibold text-[var(--account-text)]">
-              {summary.remaining} of {summary.max} changes left
+              {summary.mode === "DIRECT"
+                ? `${summary.remaining} of ${summary.max} direct ${summary.max === 1 ? "change" : "changes"} left`
+                : "Direct changes used"}
             </p>
-            {summary.blockedReason === "COOLDOWN" && summary.nextAllowedLabel ? (
-              <p className="mt-0.5 text-[12px] text-[var(--account-text-muted)]">
-                Next request from {summary.nextAllowedLabel}
-              </p>
-            ) : null}
+            <p className="mt-0.5 text-[12px] text-[var(--account-text-muted)]">
+              {summary.blockedReason === "COOLDOWN" && summary.nextAllowedLabel
+                ? `Next change from ${summary.nextAllowedLabel}`
+                : summary.mode === "DIRECT"
+                  ? "Changes apply right away"
+                  : "New changes need admin approval"}
+            </p>
           </div>
         ) : null}
       </header>

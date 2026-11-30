@@ -1,0 +1,552 @@
+{
+  "info": {
+    "name": "Rodha Nov30 API Changes (FE)",
+    "description": "New / changed APIs from commits:\n1) upgrade promos, banner package headings, package rich text, faster active students\n2) website_subjects removed → masters subjects\n\nDocs: docs/FE_INTEGRATION_NOV30_API_CHANGES.md\nImport with Rodha Local. Set studentAccessToken / adminAccessToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/rodha/" },
+    { "key": "studentAccessToken", "value": "" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "websiteCategoryId", "value": "1" },
+    { "key": "sourceEnrollmentId", "value": "46596" },
+    { "key": "targetPackageId", "value": "130" },
+    { "key": "promocodeId", "value": "12" },
+    { "key": "promoCode", "value": "SAVE20" },
+    { "key": "stateName", "value": "Maharashtra" },
+    { "key": "bannerId", "value": "1" },
+    { "key": "packageId", "value": "130" },
+    { "key": "subjectId", "value": "42" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "examId", "value": "7" }
+  ],
+  "item": [
+    {
+      "name": "01 — Upgrade promos",
+      "item": [
+        {
+          "name": "GET quote (auto best promo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/student/packages/upgrades/quote?sourceEnrollmentId={{sourceEnrollmentId}}&targetPackageId={{targetPackageId}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "student", "packages", "upgrades", "quote"],
+              "query": [
+                { "key": "sourceEnrollmentId", "value": "{{sourceEnrollmentId}}" },
+                { "key": "targetPackageId", "value": "{{targetPackageId}}" }
+              ]
+            },
+            "description": "Omit promocodeId/code → backend auto-applies best valid coupon. No x-website-category-id."
+          },
+          "response": [
+            {
+              "name": "200 with appliedPromo",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}api/website/student/packages/upgrades/quote?sourceEnrollmentId={{sourceEnrollmentId}}&targetPackageId={{targetPackageId}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Upgrade quote fetched successfully\",\n  \"data\": {\n    \"sourceEnrollmentId\": 46596,\n    \"sourcePackage\": { \"id\": 129, \"slug\": \"cat-qa\", \"title\": \"CAT QA Batch\" },\n    \"targetPackage\": {\n      \"id\": 130,\n      \"slug\": \"cat-comprehensive\",\n      \"title\": \"CAT Comprehensive\",\n      \"price\": 28999,\n      \"discountedPrice\": 28999,\n      \"addons\": []\n    },\n    \"salePrice\": 28999,\n    \"listPrice\": 28999,\n    \"bestPromo\": { \"id\": 12, \"code\": \"SAVE20\", \"discountAmount\": 2000 },\n    \"appliedPromo\": { \"id\": 12, \"code\": \"SAVE20\", \"discountAmount\": 2000 },\n    \"promoDiscount\": 2000,\n    \"oldPaidCredit\": 9199.2,\n    \"creditSource\": \"GRAPHY_TXN\",\n    \"upgradePayableAmount\": 17799.8,\n    \"payableAmount\": 17799.8,\n    \"isFree\": false\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET quote (pick promocodeId)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/student/packages/upgrades/quote?sourceEnrollmentId={{sourceEnrollmentId}}&targetPackageId={{targetPackageId}}&promocodeId={{promocodeId}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "student", "packages", "upgrades", "quote"],
+              "query": [
+                { "key": "sourceEnrollmentId", "value": "{{sourceEnrollmentId}}" },
+                { "key": "targetPackageId", "value": "{{targetPackageId}}" },
+                { "key": "promocodeId", "value": "{{promocodeId}}" }
+              ]
+            },
+            "description": "Student picked a listed coupon. Prefer appliedPromo in UI."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/student/packages/upgrades/quote?sourceEnrollmentId={{sourceEnrollmentId}}&targetPackageId={{targetPackageId}}&promocodeId={{promocodeId}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Upgrade quote fetched successfully\",\n  \"data\": {\n    \"appliedPromo\": { \"id\": 12, \"code\": \"SAVE20\", \"discountAmount\": 2000 },\n    \"bestPromo\": { \"id\": 12, \"code\": \"SAVE20\", \"discountAmount\": 2000 },\n    \"promoDiscount\": 2000,\n    \"payableAmount\": 17799.8,\n    \"isFree\": false\n  }\n}"
+            },
+            {
+              "name": "400 not valid for package",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/student/packages/upgrades/quote?sourceEnrollmentId={{sourceEnrollmentId}}&targetPackageId={{targetPackageId}}&promocodeId=999"
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Promocode is not valid for this package\",\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET quote (typed code)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/student/packages/upgrades/quote?sourceEnrollmentId={{sourceEnrollmentId}}&targetPackageId={{targetPackageId}}&code={{promoCode}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "student", "packages", "upgrades", "quote"],
+              "query": [
+                { "key": "sourceEnrollmentId", "value": "{{sourceEnrollmentId}}" },
+                { "key": "targetPackageId", "value": "{{targetPackageId}}" },
+                { "key": "code", "value": "{{promoCode}}" }
+              ]
+            },
+            "description": "Typed code (bulk codes allowed). Do not also send promocodeId."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Upgrade quote fetched successfully\",\n  \"data\": {\n    \"appliedPromo\": { \"id\": 88, \"code\": \"SAVE20\", \"discountAmount\": 2500 },\n    \"promoDiscount\": 2500,\n    \"payableAmount\": 17299.8\n  }\n}"
+            },
+            {
+              "name": "400 invalid promocode",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid promocode\",\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET quote (no promo)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/student/packages/upgrades/quote?sourceEnrollmentId={{sourceEnrollmentId}}&targetPackageId={{targetPackageId}}&promocodeId=null",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "student", "packages", "upgrades", "quote"],
+              "query": [
+                { "key": "sourceEnrollmentId", "value": "{{sourceEnrollmentId}}" },
+                { "key": "targetPackageId", "value": "{{targetPackageId}}" },
+                { "key": "promocodeId", "value": "null" }
+              ]
+            },
+            "description": "promocodeId=null clears promo (no auto-apply)."
+          },
+          "response": [
+            {
+              "name": "200 no promo",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Upgrade quote fetched successfully\",\n  \"data\": {\n    \"bestPromo\": null,\n    \"appliedPromo\": null,\n    \"promoDiscount\": 0,\n    \"payableAmount\": 19799.8,\n    \"isFree\": false\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET target package promocodes (list)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "x-website-category-id", "value": "{{websiteCategoryId}}", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}api/website/student/packages/{{targetPackageId}}/promocodes",
+            "description": "Unchanged endpoint — use for upgrade coupon picker on the TARGET package. Requires x-website-category-id."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Promocodes fetched successfully\",\n  \"data\": {\n    \"packageId\": 130,\n    \"salePrice\": 28999,\n    \"listPrice\": 28999,\n    \"suggestedPromocodeId\": 12,\n    \"items\": [\n      {\n        \"id\": 12,\n        \"code\": \"SAVE20\",\n        \"discountType\": \"FLAT\",\n        \"discountValue\": 2000,\n        \"estimatedDiscount\": 2000,\n        \"estimatedPayable\": 26999,\n        \"applicable\": true,\n        \"autoApply\": true\n      },\n      {\n        \"id\": 15,\n        \"code\": \"FLAT500\",\n        \"discountType\": \"FLAT\",\n        \"discountValue\": 500,\n        \"estimatedDiscount\": 500,\n        \"estimatedPayable\": 28499,\n        \"applicable\": true,\n        \"autoApply\": false\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST checkout with promocodeId",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceEnrollmentId\": {{sourceEnrollmentId}},\n  \"targetPackageId\": {{targetPackageId}},\n  \"stateName\": \"{{stateName}}\",\n  \"promocodeId\": {{promocodeId}},\n  \"addonIds\": []\n}"
+            },
+            "url": "{{baseUrl}}api/website/student/packages/upgrades/checkout",
+            "description": "Pass the same promocodeId/code used on the final quote. Omit both for auto best; null for none."
+          },
+          "response": [
+            {
+              "name": "200 Razorpay",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Package upgrade checkout initiated\",\n  \"data\": {\n    \"mode\": \"RAZORPAY\",\n    \"orderId\": 51,\n    \"orderNumber\": \"ORD-UPG-EXAMPLE\",\n    \"payableAmount\": 17799.8,\n    \"currency\": \"INR\",\n    \"razorpayOrderId\": \"order_Uexample\",\n    \"razorpayKeyId\": \"rzp_test_xxx\"\n  }\n}"
+            },
+            {
+              "name": "200 FREE",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Package upgrade checkout initiated\",\n  \"data\": {\n    \"mode\": \"FREE\",\n    \"orderId\": 52,\n    \"orderNumber\": \"ORD-UPG-FREE\",\n    \"payableAmount\": 0,\n    \"fulfilled\": true\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Banners package headings",
+      "item": [
+        {
+          "name": "GET banner by id (admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}api/website/admin/banners/{{bannerId}}",
+            "description": "New optional fields: packageHeading, packageSubHeading."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Banner fetched successfully\",\n  \"data\": {\n    \"id\": 1,\n    \"pageKey\": \"home\",\n    \"title\": \"Welcome to Rodha\",\n    \"overline\": \"Learn smarter\",\n    \"description\": \"…\",\n    \"packageHeading\": \"Explore CAT packages\",\n    \"packageSubHeading\": \"Live classes + books\",\n    \"redirectUrl\": \"https://rodha.com/packages\",\n    \"isActive\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PUT banner (update headings)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Welcome to Rodha", "type": "text" },
+                { "key": "packageHeading", "value": "Explore CAT packages", "type": "text" },
+                { "key": "packageSubHeading", "value": "Live classes + books", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" }
+              ]
+            },
+            "url": "{{baseUrl}}api/website/admin/banners/{{bannerId}}",
+            "description": "multipart. Also accepts package_heading / package_sub_heading. Empty string clears to null. pageKey cannot change."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Banner updated successfully\",\n  \"data\": {\n    \"id\": 1,\n    \"pageKey\": \"home\",\n    \"title\": \"Welcome to Rodha\",\n    \"packageHeading\": \"Explore CAT packages\",\n    \"packageSubHeading\": \"Live classes + books\",\n    \"isActive\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET home (public banner fields)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": "{{baseUrl}}api/website/home",
+            "description": "Public pages return full banner row including the new optional headings."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Home page fetched successfully\",\n  \"data\": {\n    \"banner\": {\n      \"id\": 1,\n      \"pageKey\": \"home\",\n      \"title\": \"Welcome to Rodha\",\n      \"packageHeading\": \"Explore CAT packages\",\n      \"packageSubHeading\": \"Live classes + books\",\n      \"redirectUrl\": \"https://rodha.com/packages\",\n      \"isActive\": true\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Package rich text description",
+      "item": [
+        {
+          "name": "PUT package description (HTML)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "description",
+                  "value": "<h2>What you get</h2><p>Live classes, <strong>mocks</strong> and books.</p><ul><li>QA</li><li>LRDI</li></ul>",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}api/website/admin/packages/{{packageId}}",
+            "description": "Same PUT as before; HTML is stored as-is (LongText). Field size limit 5MB. Reload via GET by id — list omits description."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Website package updated successfully\",\n  \"data\": {\n    \"id\": 130,\n    \"description\": \"<h2>What you get</h2><p>Live classes, <strong>mocks</strong> and books.</p><ul><li>QA</li><li>LRDI</li></ul>\"\n  }\n}"
+            },
+            {
+              "name": "400 field too large",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"A form field is too large (e.g. rich-text description). Keep under 5 MB or remove embedded images.\",\n  \"errors\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET package by id (includes description)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}api/website/admin/packages/{{packageId}}",
+            "description": "Use this after save — admin list does not return description."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Website package fetched successfully\",\n  \"data\": {\n    \"id\": 130,\n    \"packageTitle\": \"CAT Comprehensive\",\n    \"description\": \"<h2>What you get</h2><p>Live classes…</p>\",\n    \"subjects\": []\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 — Active students dropdown",
+      "item": [
+        {
+          "name": "GET active students (page/limit/search)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/masters/active/students?page=1&limit=20&search=",
+              "host": ["{{baseUrl}}api"],
+              "path": ["masters", "active", "students"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "search", "value": "", "description": "Optional name / email / mobile" }
+              ]
+            },
+            "description": "Same contract; now paginates in SQL (much faster). Max limit 100."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Active students fetched successfully\",\n  \"data\": {\n    \"items\": [\n      { \"id\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\", \"name\": \"Ada Lovelace\", \"email\": \"ada@example.com\" },\n      { \"id\": \"b2c3d4e5-f6a7-8901-bcde-f12345678901\", \"name\": \"Alan Turing\", \"email\": \"alan@example.com\" }\n    ],\n    \"pagination\": { \"page\": 1, \"limit\": 20, \"total\": 1842, \"totalPages\": 93 }\n  }\n}"
+            },
+            {
+              "name": "400 invalid limit",
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid limit value\",\n  \"errors\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 — Subjects (masters; website CMS removed)",
+      "item": [
+        {
+          "name": "GET admin subjects/active (masters)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/subjects/active?categoryId={{categoryId}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "subjects", "active"],
+              "query": [
+                { "key": "categoryId", "value": "{{categoryId}}", "description": "Optional — filter by website category via exam" }
+              ]
+            },
+            "description": "Website subjects CMS CRUD is GONE. This dropdown returns masters subjects. Use these ids on package/course/faculty subjectIds."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Active subjects fetched successfully\",\n  \"data\": [\n    {\n      \"id\": 42,\n      \"name\": \"Quantitative Aptitude\",\n      \"isActive\": true,\n      \"examId\": 7,\n      \"exam\": { \"id\": 7, \"name\": \"CAT\", \"categoryId\": 1 },\n      \"categories\": [{ \"id\": 1, \"name\": \"MBA\", \"slug\": \"mba\", \"title\": \"MBA\", \"isActive\": true }]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET public subjects",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": "{{baseUrl}}api/website/subjects",
+            "description": "Now lists masters subjects (active + active exam/category)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Subjects fetched successfully\",\n  \"data\": [\n    {\n      \"id\": 42,\n      \"name\": \"Quantitative Aptitude\",\n      \"categories\": [{ \"id\": 1, \"name\": \"MBA\", \"slug\": \"mba\" }]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET masters subjects by exam (active)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}api/masters/active/subjects/{{examId}}",
+            "description": "Existing masters lookup — preferred for exam-scoped pickers."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Active subjects fetched successfully\",\n  \"data\": {\n    \"items\": [\n      { \"id\": 42, \"name\": \"Quantitative Aptitude\" }\n    ],\n    \"pagination\": { \"page\": 1, \"limit\": 10, \"total\": 1, \"totalPages\": 1 }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "REMOVED — POST website/admin/subjects",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Old Website Subject\",\n  \"categoryIds\": [1],\n  \"isActive\": true\n}"
+            },
+            "url": "{{baseUrl}}api/website/admin/subjects",
+            "description": "BREAKING: this CMS route no longer exists. Create subjects under /api/masters/subjects instead."
+          },
+          "response": [
+            {
+              "name": "404 Not Found (expected)",
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Not Found\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

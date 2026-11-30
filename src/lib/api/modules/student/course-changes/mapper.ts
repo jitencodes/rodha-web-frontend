@@ -13,6 +13,7 @@ import type {
   CourseChangeRequestsApi,
   CourseChangeRequestsQuery,
   CourseChangeRequestViewModel,
+  CourseChangeSubmitOutcome,
   CourseChangeSummary,
 } from "./types";
 
@@ -28,10 +29,24 @@ export const COURSE_CHANGE_STATUS_OPTIONS: CourseChangeFilterOption[] = [
 
 const BLOCKED_REASONS: readonly CourseChangeBlockedReason[] = [
   "DISABLED",
-  "PENDING_EXISTS",
-  "MAX_REACHED",
+  "ACTIVE_REQUEST_EXISTS",
   "COOLDOWN",
 ];
+
+function mapBlockedReason(value: unknown): CourseChangeBlockedReason | null {
+  // Older API name for an open request.
+  if (value === "PENDING_EXISTS") return "ACTIVE_REQUEST_EXISTS";
+  return BLOCKED_REASONS.find((reason) => reason === value) ?? null;
+}
+
+/** Map `POST /student/course-changes/requests` data to what the UI should say. */
+export function courseChangeSubmitOutcome(
+  data: { status?: string | null; isAutoApproved?: boolean | null } | null | undefined
+): CourseChangeSubmitOutcome {
+  const status = asString(data?.status).toUpperCase();
+  if (status === "APPROVED") return "changed";
+  return data?.isAutoApproved === true ? "processing" : "requested";
+}
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -56,11 +71,13 @@ function formatDate(value: string | null | undefined): string {
 export function mapCourseChangeSummary(
   data: CourseChangeEligibilityApi | null | undefined
 ): CourseChangeSummary {
-  const blockedReason =
-    BLOCKED_REASONS.find((reason) => reason === data?.blockedReason) ?? null;
+  const blockedReason = mapBlockedReason(data?.blockedReason);
   return {
     enabled: data?.enabled === true,
     canRequest: data?.canRequest === true,
+    // Without `mode` (older API) every change is a request.
+    mode: asString(data?.mode).toUpperCase() === "DIRECT" ? "DIRECT" : "REQUEST",
+    used: asCount(data?.used),
     blockedReason,
     blockedMessage: asString(data?.blockedMessage),
     nextAllowedLabel: formatDate(data?.nextAllowedAt),
@@ -210,12 +227,16 @@ export function mapCourseChangeRequest(
     raw === "APPROVED" || raw === "REJECTED" || raw === "CANCELLED"
       ? raw
       : "PENDING";
+  const isAutoApproved = request.isAutoApproved === true;
   return {
     id: request.id,
     status,
     statusLabel:
-      COURSE_CHANGE_STATUS_OPTIONS.find((option) => option.value === status)
-        ?.label ?? status,
+      status === "APPROVED" && isAutoApproved
+        ? "Changed"
+        : COURSE_CHANGE_STATUS_OPTIONS.find((option) => option.value === status)
+            ?.label ?? status,
+    isAutoApproved,
     reason: asString(request.reason),
     adminRemark: status === "REJECTED" ? asString(request.adminRemark) : "",
     packageTitle: asString(request.package?.title),

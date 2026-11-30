@@ -12,11 +12,18 @@ export type CourseChangeStatus =
   | "CANCELLED"
   | "FAILED";
 
+/**
+ * Why the student can't submit right now. Reaching the direct-change limit no
+ * longer blocks: it switches `mode` to REQUEST (`MAX_REACHED` was removed and
+ * `PENDING_EXISTS` became `ACTIVE_REQUEST_EXISTS`).
+ */
 export type CourseChangeBlockedReason =
   | "DISABLED"
-  | "PENDING_EXISTS"
-  | "MAX_REACHED"
+  | "ACTIVE_REQUEST_EXISTS"
   | "COOLDOWN";
+
+/** DIRECT: submitting swaps the course now. REQUEST: it goes to the admin. */
+export type CourseChangeMode = "DIRECT" | "REQUEST";
 
 export interface CourseChangePackageApi {
   id?: number;
@@ -56,6 +63,7 @@ export interface CourseChangeOptionsApi {
 export interface CourseChangeEligibilityApi {
   enabled?: boolean;
   canRequest?: boolean;
+  mode?: CourseChangeMode | string | null;
   blockedReason?: CourseChangeBlockedReason | string | null;
   blockedMessage?: string | null;
   nextAllowedAt?: string | null;
@@ -86,6 +94,8 @@ export interface CourseChangeRequestApi {
   reviewedAt?: string | null;
   cancelledAt?: string | null;
   createdAt?: string | null;
+  /** true: the student changed it directly; false: admin-reviewed request. */
+  isAutoApproved?: boolean | null;
 }
 
 export interface CourseChangeRequestsApi {
@@ -122,14 +132,27 @@ export interface CourseChangeRequestsQuery {
 export interface CourseChangeSummary {
   enabled: boolean;
   canRequest: boolean;
+  mode: CourseChangeMode;
+  /** Changes made so far. */
+  used: number;
   blockedReason: CourseChangeBlockedReason | null;
   blockedMessage: string;
   /** "20 Dec 2026" while in cooldown. */
   nextAllowedLabel: string;
+  /** Direct changes allowed (0 = every change needs approval). */
   max: number;
+  /** Direct changes left. */
   remaining: number;
   pendingRequestId: number | null;
 }
+
+/**
+ * Submit outcome:
+ * - changed:    APPROVED + isAutoApproved, the course is already swapped
+ * - processing: PENDING + isAutoApproved, direct change failed on Graphy, admin follows up
+ * - requested:  PENDING, sent to the admin for review
+ */
+export type CourseChangeSubmitOutcome = "changed" | "processing" | "requested";
 
 export interface CourseChangeFilterOption {
   value: string;
@@ -169,4 +192,6 @@ export interface CourseChangeRequestViewModel {
   /** Review / cancellation date, when there is one. */
   closedLabel: string;
   canCancel: boolean;
+  /** Changed directly by the student (no admin review). */
+  isAutoApproved: boolean;
 }

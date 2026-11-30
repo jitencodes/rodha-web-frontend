@@ -61,13 +61,17 @@ export function mapAddon(
   if (!addon || id == null || !name) return null;
   const type = asType(addon.type);
   const owned = addon.owned === true;
+  const price = asAmount(addon.price);
+  const actual = asAmount(addon.actualPrice);
   return {
     id,
     name,
     type,
     typeLabel: type ? TYPE_LABEL[type] : "Add-on",
     detail: addonDetail(addon, name),
-    price: asAmount(addon.price),
+    price,
+    // Strike-through only makes sense when the list price is higher.
+    actualPrice: actual > price ? actual : null,
     owned,
     selectable:
       !owned && addon.isActive !== false && addon.selectable !== false,
