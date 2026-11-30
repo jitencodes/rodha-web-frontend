@@ -8,10 +8,12 @@ import { AccountContentTypeTabs } from "@/components/account/AccountContentTypeT
 import { AccountLiveClassesSection } from "@/components/account/AccountLiveClassesSection";
 import { AccountPagination } from "@/components/account/AccountPagination";
 import { AccountQuickContentToolbar } from "@/components/account/AccountQuickContentToolbar";
+import { CourseArchiveButton } from "@/components/account/CourseArchiveButton";
 import { CourseChangeCta } from "@/components/account/course-changes/CourseChangeCta";
 import { AccountCourseContentCard } from "@/components/account/course-detail/AccountCourseContentCard";
 import { AccountCourseDetailHeader } from "@/components/account/course-detail/AccountCourseDetailHeader";
 import { AccountCourseProgressCard } from "@/components/account/course-detail/AccountCourseProgressCard";
+import { RichTextContent } from "@/components/ui/RichTextContent";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
   DEFAULT_CONTENT_TYPE,
@@ -261,12 +263,26 @@ export function AccountCourseDetailClient() {
         language={detail.language}
         categoryLabel={detail.categoryLabel}
         openCourseHref={openCourseHref || undefined}
+        archived={detail.archived}
         actions={
-          <CourseChangeCta
-            key={detail.courseId}
-            courseId={detail.courseId}
-            courseTitle={detail.title}
-          />
+          <>
+            <CourseArchiveButton
+              variant="header"
+              courseId={detail.courseId}
+              courseTitle={detail.title}
+              archived={detail.archived}
+              onChanged={(id, archived) =>
+                setDetail((prev) =>
+                  prev?.courseId === id ? { ...prev, archived } : prev
+                )
+              }
+            />
+            <CourseChangeCta
+              key={detail.courseId}
+              courseId={detail.courseId}
+              courseTitle={detail.title}
+            />
+          </>
         }
       />
 
@@ -286,9 +302,11 @@ export function AccountCourseDetailClient() {
           <h2 className="font-montserrat text-[15px] font-bold text-[var(--account-text)]">
             Description
           </h2>
-          <p className="mt-2 text-body-sm leading-relaxed text-[var(--account-text-muted)] whitespace-pre-wrap">
-            {detail.syllabus}
-          </p>
+          <RichTextContent
+            html={detail.syllabus}
+            variant="account"
+            className="mt-2 text-body-sm"
+          />
         </section>
       ) : null}
 

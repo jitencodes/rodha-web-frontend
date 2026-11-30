@@ -23,7 +23,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ClampTooltip | `ClampTooltip.tsx` (line-clamp or single-line `truncate`; flips above/below on viewport space; portal tip) |
 | CountdownTimer | `CountdownTimer.tsx` |
 | Divider | `Divider.tsx` |
-| DropdownSelect | `DropdownSelect.tsx` (optional `variant?: "dark" \| "light"`, `prefixIcon`, `error`; menu portaled to `document.body`) |
+| DropdownSelect | `DropdownSelect.tsx` (optional `variant?: "dark" \| "light" \| "account"`, `prefixIcon`, `error`; `searchable` adds a filter input (prefix matches first, ↑/↓/Enter); menu portaled) |
+| RichTextContent | `RichTextContent.tsx` (CMS editor HTML or plain text → sanitized, themed `.rich-text`; `variant?: "light" \| "account"`) |
 | BottomSheet | `BottomSheet.tsx` (mobile slide-up panel; portaled; body scroll lock) |
 | Input | `Input.tsx` (optional `variant?: "dark" \| "light"`; default dark) |
 | CounsellingCtaButton | `CounsellingCtaButton.tsx` |
@@ -185,7 +186,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ContactForm | `ContactForm.tsx` (light/dark `variant`; +91 phone chrome matching counselling; prefix icons; stub submit) |
 | LeadCaptureForm | `LeadCaptureForm.tsx` (optional light variant, defaultExam, exam year, custom CTA — course Enquire Now) |
 | NewsletterSignup | `NewsletterSignup.tsx` |
-| StateSelectField | `StateSelectField.tsx` (loads `/api/states/dropdown`; wraps `DropdownSelect`) |
+| StateSelectField | `StateSelectField.tsx` (loads `/api/states/dropdown`; wraps searchable `DropdownSelect`) |
 
 ## Auth — `src/components/auth/`
 
@@ -205,13 +206,15 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | CheckoutDrawer | `checkout/CheckoutDrawer.tsx` (right sidebar: guest details → sign in → checkout; `PackageCheckoutProvider` / `usePackageCheckout` open it from any Buy Now) |
 | CheckoutPanel | `checkout/CheckoutPanel.tsx` (`layout` page\|drawer; state in `useCheckout`, blocks in `CheckoutSections`) |
 | AddonPicker | `checkout/AddonPicker.tsx` (selectable add-on rows; checkout + upgrade) |
-| usePayGate | `checkout/usePayGate.tsx` (mobile + state steps before payment; checkout + upgrade) |
+| usePayGate | `checkout/usePayGate.tsx` (mobile by OTP + state steps before payment; checkout + upgrade) |
 | PackageAddonsButton | `checkout/PackageAddonsButton.tsx` (buy add-ons for an owned package) |
 | OrderRetryDelivery | `OrderRetryDelivery.tsx` (retry a failed delivery) |
+| OrderInvoiceButton | `OrderInvoiceButton.tsx` (paid-order invoice: background poll while the PDF generates; click → retry-fulfill + poll, then open) |
+| PendingUpgradeNotice | `PendingUpgradeNotice.tsx` (unpaid upgrade: Complete payment via resume → Razorpay → verify, or Cancel; `compact` for Manage Packages cards) |
 | AccountHeader | `AccountHeader.tsx` (search dialog, Ctrl+K, theme toggle, Live Classroom, profile/Logout) |
 | CourseChangeCta / CourseChangeDialog | `course-changes/*` (request a course change; disabled with a reason when blocked) |
 | CourseChangeRequestsTable | `course-changes/CourseChangeRequestsTable.tsx` (history + Cancel) |
-| AccountContinueWatchingCard `action` | Replaces View with a custom CTA and hides progress / links |
+| AccountContinueWatchingCard `action` / `secondaryAction` | `action` replaces View with a custom CTA and hides progress / links; `secondaryAction` sits beside View |
 | AccountLiveClassCard | `AccountLiveClassCard.tsx` (todayContents / productContents; Graphy SSO open) |
 | AccountLiveClassesSection | `AccountLiveClassesSection.tsx` (hides when empty) |
 | AccountQuickActionTiles | `AccountQuickActionTiles.tsx` (Continue Watching → Quick Content types) |
@@ -219,14 +222,17 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | AccountQuickContentToolbar | `AccountQuickContentToolbar.tsx` (search outside sheet; completion/live/result filters) |
 | AccountThemeProvider | `AccountThemeProvider.tsx` (`data-account-theme`; localStorage; circular transition) |
 | AccountUserProvider | `providers/AccountUserProvider.tsx` (Jotai store + hydrate `userAtom` from `/auth/me`) |
-| UpdateStateDialog | `UpdateStateDialog.tsx` (shows only missing or pencil-edited mobile/state; BFF `PATCH /api/account/state` → `api/auth/me/details`) |
+| UpdateStateDialog | `UpdateStateDialog.tsx` (state only; BFF `PATCH /api/account/state` → `api/auth/me/details`) |
 | RegistrationDialog | `RegistrationDialog.tsx` (3-step student registration A–F / G–J / K–N; masters from GET registration; BFF `POST /api/account/registration` multipart; deadline/overdue banner) |
-| RegistrationGateProvider | `RegistrationGateProvider.tsx` (polls `/api/account/dashboard-status`; 1h dismiss reminder; overdue mandatory on `/account`; mounts on SiteFrame + AccountShell) |
+| StudentGateProvider | `StudentGateProvider.tsx` (email → mobile → registration gate; polls `/api/account/gate-status`; 1h dismiss reminder; overdue blocks `/account`; mounts on SiteFrame + AccountShell; `requestStudentGateCheck()` re-checks) |
+| VerifyContactDialog | `VerifyContactDialog.tsx` (email / mobile OTP: send, enter, resend; used by the gate, pay gate and profile) |
+| OtpField / OtpResend | `forms/OtpField.tsx` (code input + resend line; `useResendCooldown`) |
+| CourseArchiveButton | `CourseArchiveButton.tsx` (Archive / Restore with Undo; `variant` card \| header) |
 | ProfileDetailView | `ProfileDetailView.tsx` (read-only registration detail: hero card, personal/contact/address, Academics / Work / Books tabs) |
 | Account form controls | `forms/AccountTextField`, `AccountSelect` / `AccountMultiSelect` (searchable `react-select` + `accountReactSelectStyles` orange theme), `AccountRadioGroup`, `AccountCheckbox`, `AccountDateField`, `AccountFileUpload` (passport-photo defaults; `accept` / `validate` / `uploadLabel` / `existingFileName` for documents), `AccountFieldShell`; styles in `accountFieldStyles`; menu portal helper `src/lib/account/portal-parent.ts` |
 | EmailUpdateRequestDialog | `EmailUpdateRequestDialog.tsx` (request email update; stub BFF `POST /api/account/email-update-request`) |
 | CheckoutLocationDialog | `CheckoutLocationDialog.tsx` (checkout-only state from GPS or states dropdown; does not update the profile) |
-| RequireStateGate | `RequireStateGate.tsx` (blocking dialog for missing mobile and/or state) |
+| RequireStateGate | `RequireStateGate.tsx` (blocking dialog for a missing state) |
 | AccountPagination | `AccountPagination.tsx` (URL `Pagination` variant from account theme) |
 | AccountContinueWatchingCard | `AccountContinueWatchingCard.tsx` (Time Spent / Valid Till / Language in body; progress + Continue CTA) |
 | AccountContinueCoursesToolbar | `AccountContinueCoursesToolbar.tsx` (Continue tab search/filters + Reset Filters + mobile BottomSheet) |
@@ -245,7 +251,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | OrdersPreviewCard | `OrdersPreviewCard.tsx` (dashboard My Orders preview) |
 | QuickLinksCard | `QuickLinksCard.tsx` (dashboard quick links) |
 | AccountOrdersList | `AccountOrdersList.tsx` (desktop table + mobile cards; payment/order status badges) |
-| AccountProfilePanel | `AccountProfilePanel.tsx` (avatar summary, Complete registration / View Profile, email update request, phone/state pencils, change password) |
+| AccountProfilePanel | `AccountProfilePanel.tsx` (avatar summary, Complete registration / View Profile, email + mobile verify, state pencil, change password) |
 | CartPageClient | `CartPageClient.tsx` (cart/coupon state, recommended rail) |
 | CartItemCard | `CartItemCard.tsx` (line item + remove) |
 | CartOrderSummary | `CartOrderSummary.tsx` (sticky totals, coupon, Continue to Pay) |
@@ -264,13 +270,15 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | useCountdown | `useCountdown.ts` |
 | useCounsellingModal | `useCounsellingModal.ts` |
 | useInView | `useInView.ts` |
-| useRegistrationIncomplete | `useRegistrationIncomplete.ts` (true while the registration gate reports registration not completed) |
+| useRegistrationIncomplete | `useRegistrationIncomplete.ts` (true until registration is submitted, required or not) |
+| useResendCooldown | `useResendCooldown.ts` (seconds until an OTP can be resent) |
 
 ## Lib — `src/lib/`
 
 | Module | File | Role |
 |--------|------|------|
 | constants | `constants.ts` | Site config, categories, trust metrics, value props |
+| rich-text | `rich-text.ts` | `toSafeRichHtml` (strips scripts / handlers / inline styles; external links open in a new tab), `htmlToPlainText` (cards, hero, SEO) |
 | api client | `api/client.ts`, `api/env.ts`, `api/types.ts`, `api/query.ts` | Shared `apiGet` / `apiGetOrNull` / `apiPost`, env, envelope |
 | api announcements | `api/modules/announcements/*` | Active announcements service + mapper |
 | api banners | `api/modules/banners/*` | Shared `mapWebsiteBanner` (video over image) |
