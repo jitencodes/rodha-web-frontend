@@ -87,6 +87,7 @@ export function DiscussionForumAsk({
           <ForumMessageComposer
             placeholder="Write your question details..."
             submitLabel="Post Topic"
+            allowAttachments={false}
             onSubmit={async ({ html }) => {
               if (!selectedGroup) {
                 toast.error("Choose a group for your topic.");

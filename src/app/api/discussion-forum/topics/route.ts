@@ -2,14 +2,12 @@ import { NextResponse } from "next/server";
 
 import { createGroupTopic } from "@/lib/api/modules/groups/service";
 import { toForumPreviewQuestion } from "@/lib/api/modules/groups/ui";
-import { ApiError } from "@/lib/api/types";
-import { clearAuthCookie } from "@/lib/auth/session-cookie";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
 import { getAccessToken } from "@/lib/auth/server-session";
 import {
   revalidateForumFeedPath,
   revalidateForumTopicPaths,
 } from "@/lib/forum/revalidate";
+import { forumRouteError } from "@/lib/forum/route-errors";
 
 export const runtime = "nodejs";
 
@@ -79,25 +77,6 @@ export async function POST(request: Request) {
       data: toForumPreviewQuestion(topic),
     });
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
-      const res = NextResponse.json(
-        { ok: false, error: "Session expired" },
-        { status: error.status }
-      );
-      clearAuthCookie(res);
-      return res;
-    }
-
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : error instanceof Error
-          ? error.message
-          : "Unable to create question";
-
-    return NextResponse.json(
-      { ok: false, error: message },
-      { status: error instanceof ApiError ? 502 : 400 }
-    );
+    return forumRouteError(error, "Unable to create question");
   }
 }

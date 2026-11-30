@@ -148,6 +148,11 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ForumRightRail | `discussion-forum/ForumRightRail.tsx` (Latest / Best Posts from API-ranked lists) |
 | ForumTopicThread | `discussion-forum/ForumTopicThread.tsx` (GMAT post view, nested replies, reactions, edit/delete) |
 | ForumPageHeading / ForumSearchForm / ForumErrorState | `discussion-forum/*` (title + Create Topic, GET search form, retry panel) |
+| ForumSpaceChat | `discussion-forum/ForumSpaceChat.tsx` (study group chat / channel feed: realtime, paging, reactions, edit/delete, members panel) |
+| ForumChatComposer | `discussion-forum/ForumChatComposer.tsx` (chat input, Enter to send, photo / video / file per group permissions, paste + drop) |
+| ForumAttachments / ForumAttachmentTray | `discussion-forum/ForumAttachments.tsx` (image grid + lightbox, video player, file chips), `ForumAttachmentTray.tsx` (picked-file previews) |
+| ForumSpaceList / ForumSpaceMembers / ForumSpaceJoinCard | `discussion-forum/*` (space rows, searchable roster with role badges, invite join card) |
+| ForumSpaceListPage / ForumSpaceDetailPage | `discussion-forum/*` (shared server bodies for the study-group and channel routes) |
 
 ## Cards — `src/components/cards/`
 
@@ -276,6 +281,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Hook | File |
 |------|------|
 | useCountdown | `useCountdown.ts` |
+| useForumAttachments | `useForumAttachments.ts` (validated picked files + preview URLs for forum composers) |
+| useGroupChatRealtime | `useGroupChatRealtime.ts` (Socket.IO room events + typing for one study group / channel) |
 | useCounsellingModal | `useCounsellingModal.ts` |
 | useInView | `useInView.ts` |
 | useRegistrationIncomplete | `useRegistrationIncomplete.ts` (true until registration is submitted, required or not) |
@@ -294,6 +301,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | api courses | `api/modules/courses/*` | Shared `mapCourses` + `mapCourseType` for static slider chips |
 | api faculty | `api/modules/faculty/*` | Listing + by-slug; reuses course/faculty card mappers |
 | forum paths / sidebar / rail | `forum/paths.ts`, `forum/sidebar.ts`, `forum/rail.ts` | Forum route builders, sidebar groups loader, group-scoped Latest/Best lists |
+| forum attachments / sanitize / route errors | `forum/attachments.ts`, `forum/sanitize.ts`, `forum/route-errors.ts` | Attachment type / size / permission rules, allowlist HTML sanitizer, BFF error mapping (403 → 422) |
 | api subjects | `api/modules/subjects/*` | Faculty listing subject filter |
 | api about | `api/modules/about/*` | About banner, journeys, stacks, galleries |
 | api team | `api/modules/team/*` | Team banner, featured faculty, galleries |

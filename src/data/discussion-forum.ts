@@ -10,6 +10,8 @@ export type ForumPreviewAuthor = {
   fullName: string;
   profilePicturePath: string | null;
   reputation?: number;
+  /** `userType` from the API (ADMIN / MENTOR / STUDENT), when sent. */
+  userType?: string | null;
 };
 
 export type ForumPreviewQuestion = {
@@ -31,6 +33,7 @@ export type ForumPreviewAttachment = {
   fileName: string;
   mimeType: string;
   isImage: boolean;
+  isVideo: boolean;
 };
 
 export type ForumPreviewAnswer = {
@@ -46,4 +49,6 @@ export type ForumPreviewAnswer = {
   /** Null for top-level posts; parent id for threaded replies. */
   parentMessageId?: number | null;
   replyCount?: number;
+  /** API status (`active` / `moderated`). */
+  status?: string | null;
 };

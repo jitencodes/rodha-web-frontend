@@ -3,14 +3,17 @@
 import { useId } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Home } from "lucide-react";
+import { ArrowRight, Home, Megaphone, MessagesSquare } from "lucide-react";
 
 import { ForumGroupIcon } from "@/components/sections/discussion-forum/ForumGroupIcon";
 import {
+  FORUM_CHANNELS_PATH,
   FORUM_GROUPS_PATH,
   FORUM_HOME_PATH,
+  FORUM_STUDY_GROUPS_PATH,
   forumGroupPath,
   forumGroupSlugFromPathname,
+  forumSpaceKindFromPathname,
 } from "@/lib/forum/paths";
 import type { ForumSidebarGroup } from "@/lib/forum/sidebar";
 import { cn } from "@/lib/utils";
@@ -19,6 +22,8 @@ type ForumSidebarNavProps = {
   groups: ForumSidebarGroup[];
   /** Total doubt-forum groups from the API (drives "See More"). */
   totalGroups: number;
+  /** Study groups and channels are for logged-in students only. */
+  isLoggedIn?: boolean;
   onNavigate?: () => void;
   className?: string;
 };
@@ -28,10 +33,11 @@ const linkBase =
 const linkIdle = "text-neutral-800 hover:bg-orange-50 hover:text-orange-600";
 const linkActive = "bg-orange-100/70 font-semibold text-orange-600";
 
-/** Left forum navigation: Feed and the (always open) Groups list. */
+/** Left forum navigation: Feed, Your Spaces (logged in) and the Groups list. */
 export function ForumSidebarNav({
   groups,
   totalGroups,
+  isLoggedIn = false,
   onNavigate,
   className,
 }: ForumSidebarNavProps) {
@@ -40,6 +46,7 @@ export function ForumSidebarNav({
   const activeGroupSlug = forumGroupSlugFromPathname(pathname);
   const isHome = pathname === FORUM_HOME_PATH;
   const isGroupsPage = pathname === FORUM_GROUPS_PATH;
+  const spaceKind = forumSpaceKindFromPathname(pathname);
 
   return (
     <nav aria-label="Discussion forum" className={cn("space-y-5", className)}>
@@ -52,6 +59,36 @@ export function ForumSidebarNav({
         <Home className="size-5 shrink-0 text-orange-500" aria-hidden />
         Feed
       </Link>
+
+      {isLoggedIn ? (
+        <div>
+          <h2 className="px-3 py-1.5 text-h4 font-bold text-neutral-900">Your Spaces</h2>
+          <ul className="mt-2 space-y-1">
+            <li>
+              <Link
+                href={FORUM_STUDY_GROUPS_PATH}
+                onClick={onNavigate}
+                aria-current={spaceKind === "study-group" ? "page" : undefined}
+                className={cn(linkBase, spaceKind === "study-group" ? linkActive : linkIdle)}
+              >
+                <MessagesSquare className="size-5 shrink-0 text-orange-500" aria-hidden />
+                Study Groups
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={FORUM_CHANNELS_PATH}
+                onClick={onNavigate}
+                aria-current={spaceKind === "channel" ? "page" : undefined}
+                className={cn(linkBase, spaceKind === "channel" ? linkActive : linkIdle)}
+              >
+                <Megaphone className="size-5 shrink-0 text-orange-500" aria-hidden />
+                Channels
+              </Link>
+            </li>
+          </ul>
+        </div>
+      ) : null}
 
       <div>
         <h2 id={groupsHeadingId} className="px-3 py-1.5 text-h4 font-bold text-neutral-900">

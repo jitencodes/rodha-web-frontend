@@ -14,7 +14,9 @@ import {
   GraduationCap,
   Headset,
   LayoutDashboard,
+  Megaphone,
   Menu,
+  MessagesSquare,
   Search,
   User,
   Users,
@@ -25,11 +27,14 @@ import { ForumSidebarNav } from "@/components/sections/discussion-forum/ForumSid
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import type { ForumSidebarGroup } from "@/lib/forum/sidebar";
 import {
+  FORUM_CHANNELS_PATH,
   FORUM_GROUPS_PATH,
   FORUM_HOME_PATH,
+  FORUM_STUDY_GROUPS_PATH,
   forumGroupPath,
   forumGroupSlugFromPathname,
   forumLoginHref,
+  forumSpaceKindFromPathname,
 } from "@/lib/forum/paths";
 import { cn } from "@/lib/utils";
 
@@ -59,7 +64,8 @@ const navTabActive =
 const navTabIdle = "text-white/85 hover:bg-white/10 hover:text-white";
 
 /**
- * Discussion Forum header (no website nav): logo | Feed · Groups | search |
+ * Discussion Forum header (no website nav): logo | Feed · Groups (· Study
+ * Groups · Channels when logged in, lg+) | search |
  * Rodha Buddy · Sign In · Join Now. Search scope follows the page: inside a
  * group it searches that group's topics; elsewhere it searches groups. There
  * is no cross-group topic search API yet.
@@ -92,10 +98,21 @@ export function ForumHeader({
   const groupSlug = forumGroupSlugFromPathname(pathname);
   const isHome = pathname === FORUM_HOME_PATH;
   const isGroups = pathname === FORUM_GROUPS_PATH;
-  const searchAction = groupSlug ? forumGroupPath(groupSlug) : FORUM_GROUPS_PATH;
+  const spaceKind = forumSpaceKindFromPathname(pathname);
+  const searchAction = groupSlug
+    ? forumGroupPath(groupSlug)
+    : spaceKind === "study-group"
+      ? FORUM_STUDY_GROUPS_PATH
+      : spaceKind === "channel"
+        ? FORUM_CHANNELS_PATH
+        : FORUM_GROUPS_PATH;
   const searchPlaceholder = groupSlug
     ? "Search topics in this group…"
-    : "Search discussion groups…";
+    : spaceKind === "study-group"
+      ? "Search your study groups…"
+      : spaceKind === "channel"
+        ? "Search your channels…"
+        : "Search discussion groups…";
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -161,6 +178,34 @@ export function ForumHeader({
               <Users className="size-5" aria-hidden />
               Groups
             </Link>
+            {isLoggedIn ? (
+              <>
+                <Link
+                  href={FORUM_STUDY_GROUPS_PATH}
+                  aria-current={spaceKind === "study-group" ? "page" : undefined}
+                  className={cn(
+                    navTab,
+                    "hidden lg:inline-flex",
+                    spaceKind === "study-group" ? navTabActive : navTabIdle
+                  )}
+                >
+                  <MessagesSquare className="size-5" aria-hidden />
+                  Study Groups
+                </Link>
+                <Link
+                  href={FORUM_CHANNELS_PATH}
+                  aria-current={spaceKind === "channel" ? "page" : undefined}
+                  className={cn(
+                    navTab,
+                    "hidden lg:inline-flex",
+                    spaceKind === "channel" ? navTabActive : navTabIdle
+                  )}
+                >
+                  <Megaphone className="size-5" aria-hidden />
+                  Channels
+                </Link>
+              </>
+            ) : null}
           </nav>
 
           <form
@@ -281,6 +326,7 @@ export function ForumHeader({
               <ForumSidebarNav
                 groups={sidebarGroups}
                 totalGroups={totalGroups}
+                isLoggedIn={isLoggedIn}
                 onNavigate={() => setDrawerOpen(false)}
               />
               <a

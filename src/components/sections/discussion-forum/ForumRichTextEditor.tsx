@@ -17,6 +17,8 @@ type ForumRichTextEditorProps = {
   className?: string;
   minHeight?: number;
   disabled?: boolean;
+  /** False removes the inline image button (group blocks images). */
+  allowImages?: boolean;
 };
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -37,6 +39,7 @@ export function ForumRichTextEditor({
   className,
   minHeight = 120,
   disabled = false,
+  allowImages = true,
 }: ForumRichTextEditorProps) {
   const modules = useMemo(
     () => ({
@@ -45,7 +48,7 @@ export function ForumRichTextEditor({
           [{ header: [1, 2, 3, false] }],
           ["bold", "italic", "underline", "strike"],
           [{ list: "ordered" }, { list: "bullet" }],
-          ["link", "image", "formula", "table"],
+          allowImages ? ["link", "image", "formula", "table"] : ["link", "formula", "table"],
           ["clean"],
         ],
         handlers: {
@@ -130,7 +133,7 @@ export function ForumRichTextEditor({
         },
       },
     }),
-    []
+    [allowImages]
   );
 
   const formats = [
@@ -141,7 +144,7 @@ export function ForumRichTextEditor({
     "strike",
     "list",
     "link",
-    "image",
+    ...(allowImages ? ["image"] : []),
   ];
 
   return (

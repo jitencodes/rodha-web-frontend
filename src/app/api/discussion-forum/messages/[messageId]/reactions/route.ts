@@ -9,11 +9,9 @@ import type {
   ForumMessageViewModel,
   ForumReactionType,
 } from "@/lib/api/modules/groups/types";
-import { ApiError } from "@/lib/api/types";
-import { clearAuthCookie } from "@/lib/auth/session-cookie";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { revalidateForumTopicPaths } from "@/lib/forum/revalidate";
+import { forumRouteError } from "@/lib/forum/route-errors";
 
 export const runtime = "nodejs";
 
@@ -65,31 +63,8 @@ function reactionPayload(message: ForumMessageViewModel, meta: ReactionMeta) {
   return toForumPreviewAnswer(message, meta.topicId);
 }
 
-function unauthorizedResponse(status: number) {
-  const res = NextResponse.json(
-    { ok: false, error: "Session expired" },
-    { status }
-  );
-  clearAuthCookie(res);
-  return res;
-}
-
 function errorResponse(error: unknown, fallback: string) {
-  if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
-    return unauthorizedResponse(error.status);
-  }
-
-  const message =
-    error instanceof ApiError
-      ? error.message
-      : error instanceof Error
-        ? error.message
-        : fallback;
-
-  return NextResponse.json(
-    { ok: false, error: message },
-    { status: error instanceof ApiError ? 502 : 400 }
-  );
+  return forumRouteError(error, fallback);
 }
 
 /** Add / change reaction. Body `{ reaction_type, topic_id?, topic_slug?, forum_slug? }`. */

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronDown,
-  FileText,
   LogIn,
   MessageSquareReply,
   Pencil,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ForumAttachments } from "@/components/sections/discussion-forum/ForumAttachments";
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
 import { ForumMessageComposer } from "@/components/sections/discussion-forum/ForumMessageComposer";
 import {
@@ -25,7 +25,6 @@ import {
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type {
   ForumPreviewAnswer,
-  ForumPreviewAttachment,
   ForumPreviewQuestion,
 } from "@/data/discussion-forum";
 import { fetchAuthed } from "@/lib/auth/session-expired";
@@ -49,6 +48,9 @@ type ForumTopicThreadProps = {
   loginHref: string;
   signupHref: string;
   createTopicHref: string;
+  /** Media the viewer may attach in this group (`canSendImage` / `canSendVideo`). */
+  canSendImage?: boolean;
+  canSendVideo?: boolean;
 };
 
 type ApiResult<T> = { ok?: boolean; error?: string; data?: T } | null;
@@ -66,57 +68,6 @@ function formatStamp(iso: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function Attachments({ attachments }: { attachments: ForumPreviewAttachment[] }) {
-  if (!attachments.length) return null;
-  const images = attachments.filter((item) => item.isImage);
-  const files = attachments.filter((item) => !item.isImage);
-
-  return (
-    <div className="mt-3 space-y-2">
-      {images.length ? (
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {images.map((attachment) => (
-            <li key={attachment.id}>
-              <a
-                href={attachment.filePath}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block overflow-hidden rounded-[6px] border border-neutral-200 bg-section-cream"
-              >
-                {/* Native img: attachment hosts vary (S3 / CDN). */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={attachment.filePath}
-                  alt={attachment.fileName}
-                  loading="lazy"
-                  className="aspect-video w-full object-contain"
-                />
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {files.length ? (
-        <ul className="space-y-1.5">
-          {files.map((attachment) => (
-            <li key={attachment.id}>
-              <a
-                href={attachment.filePath}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex max-w-full items-center gap-2 rounded-[6px] border border-neutral-200 bg-section-cream px-2.5 py-1.5 text-caption text-neutral-700 transition-colors hover:border-orange-400 hover:text-orange-600"
-              >
-                <FileText className="size-3.5 shrink-0" aria-hidden />
-                <span className="truncate">{attachment.fileName}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
 }
 
 /** Card header: author avatar + name, with a meta line (badge / timestamp) below. */
@@ -169,6 +120,8 @@ export function ForumTopicThread({
   loginHref,
   signupHref,
   createTopicHref,
+  canSendImage = true,
+  canSendVideo = false,
 }: ForumTopicThreadProps) {
   const router = useRouter();
   const [posts, setPosts] = useState<ForumPreviewAnswer[]>(initialPosts);
@@ -513,7 +466,7 @@ export function ForumTopicThread({
                     dangerouslySetInnerHTML={{ __html: post.content }}
                   />
                 ) : null}
-                <Attachments attachments={post.attachments} />
+                <ForumAttachments attachments={post.attachments} />
               </>
             )}
           </div>
@@ -593,6 +546,8 @@ export function ForumTopicThread({
             <ForumMessageComposer
               placeholder="Write your reply..."
               submitLabel="Post Reply"
+              canSendImage={canSendImage}
+              canSendVideo={canSendVideo}
               onSubmit={(payload) => submitPost(payload, post.id)}
             />
           </div>
@@ -711,6 +666,8 @@ export function ForumTopicThread({
           <ForumMessageComposer
             placeholder="Share your answer or thoughts..."
             submitLabel="Post Reply"
+            canSendImage={canSendImage}
+            canSendVideo={canSendVideo}
             onSubmit={(payload) => submitPost(payload, null)}
           />
         ) : (

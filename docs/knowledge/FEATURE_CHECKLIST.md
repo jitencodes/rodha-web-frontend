@@ -182,6 +182,8 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Forum group `/discussion-forum/[slug]` | Complete | Topic table, search, sort, pagination; Likes/Views columns appear when the API adds them |
 | Forum topic `/discussion-forum/[slug]/[topic]` | Complete | Threaded replies, reactions, reply/edit/delete; topic-level likes pending API |
 | Forum create topic `/discussion-forum/ask`, `/[slug]/ask` | Complete | `POST …/topics` `{ title, content }`, login required |
+| Forum study groups `/discussion-forum/study-groups[/id]` | Complete | Logged in. `group_chat` list + realtime chat, invite join, media per `canSendImage` / `canSendVideo` |
+| Forum channels `/discussion-forum/channels[/id]` | Complete | Logged in. `broadcast_channel` list + read-only realtime feed with reactions |
 
 ---
 

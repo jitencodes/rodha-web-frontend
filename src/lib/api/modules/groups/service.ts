@@ -13,10 +13,23 @@ import {
   mapForumMessageList,
   mapForumMessageReactionResult,
   mapGroupDetail,
+  mapGroupMediaPermissions,
+  mapGroupMembership,
+  mapGroupSpaceDetail,
+  mapGroupSpaceList,
   mapForumTopic,
   mapForumTopicList,
 } from "./mapper";
 import type {
+  AppGroupType,
+  GetGroupMessagesParams,
+  GetGroupSpacesParams,
+  GroupJoinApi,
+  GroupMediaPermissions,
+  GroupMembershipApi,
+  GroupMembershipViewModel,
+  GroupSpaceDetailViewModel,
+  GroupSpaceListViewModel,
   DoubtForumApi,
   DoubtForumListApi,
   DoubtForumListViewModel,
@@ -41,10 +54,154 @@ import type {
 } from "./types";
 
 const PATH = "api/app/groups";
-/** The website only exposes discussion forums (not group chats / channels). */
+/** Public forum type. Study groups and channels are logged-in only. */
 const GROUP_TYPE = "doubt_forum";
 const LOOKUP_PAGE_SIZE = 20;
 const LOOKUP_MAX_PAGES = 10;
+
+function groupRefPath(groupRef: number | string): string | null {
+  const ref = String(groupRef).trim();
+  if (!ref) return null;
+  return `${PATH}/${encodeURIComponent(ref)}`;
+}
+
+/**
+ * Logged-in study groups (`group_chat`) or channels (`broadcast_channel`).
+ * The API returns only the groups the user is a member of.
+ */
+export async function getGroupSpaces(
+  groupType: Exclude<AppGroupType, "doubt_forum">,
+  params: GetGroupSpacesParams
+): Promise<GroupSpaceListViewModel | null> {
+  if (!params.accessToken.trim()) return null;
+
+  const query = buildApiQuery({
+    page: params.page ?? 1,
+    limit: params.limit ?? LOOKUP_PAGE_SIZE,
+    group_type: groupType,
+    search: params.search?.trim(),
+    sort_by: params.sortBy,
+    sort_order: params.sortOrder,
+  });
+
+  const data = await apiGetOrNull<DoubtForumListApi>(`${PATH}${query}`, {
+    accessToken: params.accessToken,
+    cache: "no-store",
+  });
+  return mapGroupSpaceList(data);
+}
+
+/**
+ * Study group / channel detail with members and media permissions.
+ * Returns null when the group is missing, private to the viewer (API 404) or
+ * of another type than `expectedType`.
+ */
+export async function getGroupSpaceDetail(
+  groupRef: number | string,
+  accessToken: string,
+  expectedType?: AppGroupType
+): Promise<GroupSpaceDetailViewModel | null> {
+  const path = groupRefPath(groupRef);
+  if (!path || !accessToken.trim()) return null;
+
+  const data = await apiGetOrNull<DoubtForumApi>(path, {
+    accessToken,
+    cache: "no-store",
+  });
+  const mapped = mapGroupSpaceDetail(data);
+  if (!mapped) return null;
+  if (expectedType && mapped.type && mapped.type !== expectedType) return null;
+  return mapped;
+}
+
+/**
+ * `canSendImage` / `canSendVideo` for the logged-in user in any group
+ * (used by forum topic replies). Defaults apply when the call fails.
+ */
+export async function getGroupMediaPermissions(
+  groupRef: number | string,
+  accessToken: string
+): Promise<GroupMediaPermissions> {
+  const path = groupRefPath(groupRef);
+  if (!path || !accessToken.trim()) return mapGroupMediaPermissions(null);
+
+  const data = await apiGetOrNull<DoubtForumApi>(path, {
+    accessToken,
+    cache: "no-store",
+  });
+  return mapGroupMediaPermissions(data);
+}
+
+/** Invite-link gate: `GET api/app/groups/:groupRef/membership`. */
+export async function getGroupMembership(
+  groupRef: number | string,
+  accessToken: string
+): Promise<GroupMembershipViewModel | null> {
+  const path = groupRefPath(groupRef);
+  if (!path || !accessToken.trim()) return null;
+
+  const data = await apiGetOrNull<GroupMembershipApi>(`${path}/membership`, {
+    accessToken,
+    cache: "no-store",
+  });
+  return mapGroupMembership(data);
+}
+
+/** Self-join from an invite link. Idempotent when already a member. */
+export async function joinGroup(
+  groupId: number,
+  accessToken: string
+): Promise<{ alreadyMember: boolean }> {
+  if (!accessToken.trim()) throw new Error("Not authenticated");
+  if (!Number.isFinite(groupId) || groupId <= 0) throw new Error("Invalid group");
+
+  const data = await apiPost<GroupJoinApi, Record<string, never>>(
+    `${PATH}/${groupId}/join`,
+    {},
+    { accessToken }
+  );
+  return { alreadyMember: data?.alreadyMember === true };
+}
+
+/** Update the member's `lastReadAt`. */
+export async function markGroupRead(
+  groupId: number,
+  accessToken: string
+): Promise<void> {
+  if (!accessToken.trim()) throw new Error("Not authenticated");
+  if (!Number.isFinite(groupId) || groupId <= 0) throw new Error("Invalid group");
+
+  await apiPost<unknown, Record<string, never>>(
+    `${PATH}/${groupId}/read`,
+    {},
+    { accessToken }
+  );
+}
+
+/**
+ * Study group / channel messages (`group_id` only). Page 1 with
+ * `sortOrder: "desc"` is the newest page; callers reverse it for display.
+ */
+export async function getGroupMessages(
+  params: GetGroupMessagesParams
+): Promise<ForumMessageListViewModel | null> {
+  const groupId = params.groupId;
+  if (!Number.isFinite(groupId) || groupId <= 0) return null;
+  if (!params.accessToken.trim()) return null;
+
+  const query = buildApiQuery({
+    group_id: groupId,
+    sort_order: params.sortOrder ?? "desc",
+    page: params.page ?? 1,
+    limit: params.limit ?? 30,
+  });
+
+  const data = await apiGetOrNull<ForumMessageListApi>(`${PATH}/messages${query}`, {
+    cache: "no-store",
+    accessToken: params.accessToken,
+  });
+  return mapForumMessageList(data);
+}
 
 export async function getDoubtForums(
   params: GetDoubtForumsParams = {}
@@ -250,7 +407,9 @@ export async function postGroupMessage(
   params: PostForumMessageParams
 ): Promise<ForumMessageViewModel> {
   const groupId = params.groupId;
-  const topicSlug = decodeURIComponent(params.topicSlug).trim();
+  const topicSlug = params.topicSlug
+    ? decodeURIComponent(params.topicSlug).trim()
+    : "";
   const content = params.content.trim();
 
   if (!accessToken.trim()) {
@@ -259,9 +418,6 @@ export async function postGroupMessage(
   if (!Number.isFinite(groupId) || groupId <= 0) {
     throw new Error("Invalid group");
   }
-  if (!topicSlug) {
-    throw new Error("Invalid topic");
-  }
   if (!content && !(params.files?.length)) {
     throw new Error("Write a message before posting.");
   }
@@ -269,13 +425,16 @@ export async function postGroupMessage(
   const form = new FormData();
   form.append("group_id", String(groupId));
   form.append("content", content || "");
-  form.append("topic_slug", topicSlug);
-  if (
-    typeof params.parentMessageId === "number" &&
-    Number.isFinite(params.parentMessageId) &&
-    params.parentMessageId > 0
-  ) {
-    form.append("parent_message_id", String(params.parentMessageId));
+  // Forum replies carry a topic (+ optional parent); study-group messages don't.
+  if (topicSlug) {
+    form.append("topic_slug", topicSlug);
+    if (
+      typeof params.parentMessageId === "number" &&
+      Number.isFinite(params.parentMessageId) &&
+      params.parentMessageId > 0
+    ) {
+      form.append("parent_message_id", String(params.parentMessageId));
+    }
   }
 
   for (const file of params.files ?? []) {

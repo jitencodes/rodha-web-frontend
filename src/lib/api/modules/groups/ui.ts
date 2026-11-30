@@ -46,7 +46,9 @@ export function toForumPreviewAnswer(
       id: message.author.id,
       fullName: message.author.fullName,
       profilePicturePath: message.author.profilePicturePath,
+      userType: message.author.userType,
     },
+    status: message.status,
     reactionTypeCount: {
       like: message.likeCount,
       dislike: message.dislikeCount,
@@ -58,6 +60,7 @@ export function toForumPreviewAnswer(
       fileName: attachment.fileName,
       mimeType: attachment.mimeType,
       isImage: attachment.isImage,
+      isVideo: attachment.isVideo,
     })),
     parentMessageId: message.parentMessageId,
     replyCount: message.replyCount,

@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-11-27 (rich text descriptions, searchable state select, category slider card height)
+**Last updated:** 2026-11-30 (forum study groups + channels, group image/video permissions)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,13 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Forum study groups + channels, image / video permissions (2026-11-30):** brings back the study groups (`group_chat`) and channels (`broadcast_channel`) removed on 2026-11-17, for logged-in users, in the light forum theme.
+  - **Routes:** `/discussion-forum/study-groups` and `/discussion-forum/channels` (search, pagination, empty states) plus `/[groupId]` chat pages. Guests go to login. A non-member on an invite link sees `ForumSpaceJoinCard` (`POST …/:id/join`); archived groups can't be joined. A channel id under `/study-groups` (or the reverse) redirects to the right section. Nav: header tabs (lg+, logged in) and a "Your Spaces" sidebar block.
+  - **Chat (`ForumSpaceChat`):** newest 30 messages on the server, older pages on scroll up (`/api/discussion-forum/groups/:id/messages`), day separators, author runs, own bubbles on the right, Admin / Mentor badges, linkified text, sanitized HTML for portal posts (`sanitizeForumHtml`), like / dislike, edit (4h) and delete of own messages, "N new messages" pill, archived banner, members + about panel (side column on xl, drawer below). Realtime through the restored `useGroupChatRealtime`: new / edited / deleted / reactions / typing / archived / group deleted, plus a resync after reconnect. Read state: `POST …/:id/read` on open and after new messages.
+  - **Channels:** announcement cards, no composer (members can't post), reactions on.
+  - **Media permissions:** `GET api/app/groups/:ref` → `canSendImage` / `canSendVideo` (defaults: images on, videos off). The chat composer (`ForumChatComposer`) and the forum reply composer (`ForumMessageComposer`, via the topic page) hide the Photo / Video buttons, and the Quill image button, when not allowed. `src/lib/forum/attachments.ts` checks type and size in the browser and in the route handler: images and files up to 10 MB, MP4 / MOV / WebM videos up to 25 MB, 5 files per message. Paste and drag-and-drop use the same checks. `ForumAttachments` renders image grids (lightbox), inline video players and file chips in chat and topic threads.
+  - **An API 403 no longer logs the user out:** `forumRouteError` turns it (e.g. "You are not allowed to send videos in this group") into a 422 carrying the API message, shown as a toast. Before, `fetchAuthed` treated any 403 as an expired session. All `/api/discussion-forum/*` routes use it.
+  - **Create Topic** composer no longer offers attachments (the topic API is JSON only and dropped them).
 - **Rich text descriptions, searchable state select, slider cards (2026-11-27):**
   - **Descriptions:** the package description on `/courses/[slug]` and the course description (`syllabus`) on `/account/courses/:id` render as editor content through `RichTextContent` (paragraphs, lists, links, headings; website and account themes). Plain-text descriptions still render as paragraphs. The hardcoded "Check our demo classes for free" link is removed; admins add it inside the description. The hero snippet and `shortDescription` (cards, SEO) use `htmlToPlainText`.
   - **State select:** `StateSelectField` (auth, guest checkout, checkout location, update state) uses `DropdownSelect searchable`: the filter input is focused on open, prefix matches come first, ↑/↓/Enter select.

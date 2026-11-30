@@ -1,0 +1,236 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import type { ForumPreviewAnswer } from "@/data/discussion-forum";
+import { mapForumMessage } from "@/lib/api/modules/groups/mapper";
+import type { ForumMessageApi } from "@/lib/api/modules/groups/types";
+import { toForumPreviewAnswer } from "@/lib/api/modules/groups/ui";
+import { bindGroupChat, emitGroupTyping } from "@/lib/realtime/socket";
+import type { ReactionUpdatedEvent, TypingEvent } from "@/lib/realtime/types";
+
+const TYPING_IDLE_MS = 2500;
+const TYPING_HIDE_MS = 5000;
+
+type Typer = {
+  name: string;
+  timeoutId: number;
+};
+
+type UseGroupChatRealtimeOptions = {
+  groupId: number;
+  enabled: boolean;
+  /** Typing indicator (study groups only; channel members can't post). */
+  typing?: boolean;
+  currentUserId?: string | null;
+  onNew: (message: ForumPreviewAnswer) => void;
+  onEdited: (message: ForumPreviewAnswer) => void;
+  onDeleted: (messageId: number) => void;
+  onReaction: (message: ForumPreviewAnswer) => void;
+  onArchived: (isArchived: boolean) => void;
+  onGroupGone: () => void;
+  /** Re-sync after a reconnect (events may have been missed). */
+  refetch: () => void;
+};
+
+function toChatMessage(raw: ForumMessageApi, groupId: number): ForumPreviewAnswer | null {
+  if (typeof raw.groupId === "number" && raw.groupId !== groupId) return null;
+  const mapped = mapForumMessage(raw);
+  return mapped ? toForumPreviewAnswer(mapped, 0) : null;
+}
+
+function isMessage(value: unknown): value is ForumMessageApi {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as ForumMessageApi).id === "number"
+  );
+}
+
+function typingLabelFrom(names: string[]): string | null {
+  if (names.length === 0) return null;
+  if (names.length === 1) return `${names[0]} is typing…`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;
+  return "Several people are typing…";
+}
+
+/**
+ * Socket.IO room for one study group / channel. Joins on mount, re-joins on
+ * reconnect, and removes its listeners on cleanup so they never stack.
+ */
+export function useGroupChatRealtime({
+  groupId,
+  enabled,
+  typing = true,
+  currentUserId = null,
+  onNew,
+  onEdited,
+  onDeleted,
+  onReaction,
+  onArchived,
+  onGroupGone,
+  refetch,
+}: UseGroupChatRealtimeOptions): {
+  typingLabel: string | null;
+  notifyTyping: () => void;
+  stopTyping: () => void;
+} {
+  const [typingLabel, setTypingLabel] = useState<string | null>(null);
+  const typersRef = useRef<Map<string, Typer>>(new Map());
+  const typingIdleRef = useRef<number | null>(null);
+  const isTypingRef = useRef(false);
+  const handlersRef = useRef({
+    onNew,
+    onEdited,
+    onDeleted,
+    onReaction,
+    onArchived,
+    onGroupGone,
+    refetch,
+  });
+
+  useEffect(() => {
+    handlersRef.current = {
+      onNew,
+      onEdited,
+      onDeleted,
+      onReaction,
+      onArchived,
+      onGroupGone,
+      refetch,
+    };
+  });
+
+  const typingEnabled = enabled && typing;
+
+  const publishTyping = useCallback(() => {
+    const names = [...typersRef.current.values()].map((typer) => typer.name);
+    setTypingLabel(typingLabelFrom(names));
+  }, []);
+
+  const stopTyping = useCallback(() => {
+    if (typingIdleRef.current !== null) {
+      window.clearTimeout(typingIdleRef.current);
+      typingIdleRef.current = null;
+    }
+    if (!isTypingRef.current) return;
+    isTypingRef.current = false;
+    emitGroupTyping(groupId, false);
+  }, [groupId]);
+
+  const notifyTyping = useCallback(() => {
+    if (!typingEnabled) return;
+    if (!isTypingRef.current) {
+      isTypingRef.current = true;
+      emitGroupTyping(groupId, true);
+    }
+    if (typingIdleRef.current !== null) {
+      window.clearTimeout(typingIdleRef.current);
+    }
+    typingIdleRef.current = window.setTimeout(() => {
+      isTypingRef.current = false;
+      typingIdleRef.current = null;
+      emitGroupTyping(groupId, false);
+    }, TYPING_IDLE_MS);
+  }, [groupId, typingEnabled]);
+
+  useEffect(() => {
+    if (!enabled || !Number.isFinite(groupId) || groupId <= 0) return;
+
+    const typers = typersRef.current;
+
+    const clearTyper = (userId: string) => {
+      const existing = typers.get(userId);
+      if (!existing) return;
+      window.clearTimeout(existing.timeoutId);
+      typers.delete(userId);
+    };
+
+    const onTyping = (payload: TypingEvent) => {
+      if (!typingEnabled || !payload || payload.groupId !== groupId) return;
+      const userId = String(payload.userId ?? "");
+      if (!userId || userId === currentUserId) return;
+      clearTyper(userId);
+      if (!payload.isTyping) {
+        publishTyping();
+        return;
+      }
+      const timeoutId = window.setTimeout(() => {
+        typers.delete(userId);
+        publishTyping();
+      }, TYPING_HIDE_MS);
+      typers.set(userId, {
+        name: payload.user?.fullName?.trim() || "Someone",
+        timeoutId,
+      });
+      publishTyping();
+    };
+
+    const unbind = bindGroupChat(
+      groupId,
+      {
+        onNew: (raw) => {
+          if (!isMessage(raw)) return;
+          const message = toChatMessage(raw, groupId);
+          if (!message) return;
+          // A new message ends that member's typing state.
+          if (message.author.id) {
+            clearTyper(message.author.id);
+            publishTyping();
+          }
+          handlersRef.current.onNew(message);
+        },
+        onEdited: (raw) => {
+          if (!isMessage(raw)) return;
+          const message = toChatMessage(raw, groupId);
+          if (message) handlersRef.current.onEdited(message);
+        },
+        onDeleted: (raw) => {
+          if (!isMessage(raw)) return;
+          if (typeof raw.groupId === "number" && raw.groupId !== groupId) return;
+          handlersRef.current.onDeleted(raw.id);
+        },
+        onReaction: (payload: ReactionUpdatedEvent) => {
+          const raw = payload?.message;
+          if (!isMessage(raw)) return;
+          const message = toChatMessage(raw, groupId);
+          if (message) handlersRef.current.onReaction(message);
+        },
+        onArchived: (payload) => {
+          if (!payload || payload.groupId !== groupId) return;
+          handlersRef.current.onArchived(Boolean(payload.isArchived));
+        },
+        onDeletedGroup: (payload) => {
+          if (!payload || payload.groupId !== groupId) return;
+          handlersRef.current.onGroupGone();
+        },
+        onTyping,
+      },
+      {
+        refetch: () => handlersRef.current.refetch(),
+        close: () => handlersRef.current.onGroupGone(),
+      }
+    );
+
+    return () => {
+      if (typingIdleRef.current !== null) {
+        window.clearTimeout(typingIdleRef.current);
+        typingIdleRef.current = null;
+      }
+      if (isTypingRef.current) {
+        isTypingRef.current = false;
+        emitGroupTyping(groupId, false);
+      }
+      for (const typer of typers.values()) window.clearTimeout(typer.timeoutId);
+      typers.clear();
+      setTypingLabel(null);
+      unbind();
+    };
+  }, [currentUserId, enabled, groupId, publishTyping, typingEnabled]);
+
+  return {
+    typingLabel: typingEnabled ? typingLabel : null,
+    notifyTyping,
+    stopTyping,
+  };
+}

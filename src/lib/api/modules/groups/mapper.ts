@@ -1,4 +1,7 @@
+import { isForumVideoAttachment } from "@/lib/forum/attachments";
+
 import type {
+  AppGroupType,
   DoubtForumApi,
   DoubtForumCreatorViewModel,
   DoubtForumListApi,
@@ -23,9 +26,15 @@ import type {
   ForumTopicListViewModel,
   ForumTopicViewModel,
   GroupDetailViewModel,
+  GroupMediaPermissions,
   GroupMemberApi,
   GroupMemberRoleApi,
   GroupMemberViewModel,
+  GroupMembershipApi,
+  GroupMembershipViewModel,
+  GroupSpaceDetailViewModel,
+  GroupSpaceListViewModel,
+  GroupSpaceViewModel,
 } from "./types";
 
 function asCount(value: number | null | undefined): number {
@@ -89,6 +98,7 @@ function mapAuthor(
     id: author?.id?.trim() || "",
     fullName: author?.fullName?.trim() || "Member",
     profilePicturePath: asHttpUrl(author?.profilePicturePath),
+    userType: author?.userType?.trim() || null,
   };
 }
 
@@ -260,12 +270,15 @@ export function mapForumMessageAttachment(
       ? attachment.id
       : Number.NaN;
 
+  const isVideo = isForumVideoAttachment(mimeType, fileName, filePath);
+
   return {
     id: Number.isFinite(id) ? id : filePath.length,
     filePath,
     fileName,
     mimeType,
-    isImage: isImageMime(mimeType, fileName, filePath),
+    isImage: !isVideo && isImageMime(mimeType, fileName, filePath),
+    isVideo,
   };
 }
 
@@ -424,5 +437,106 @@ export function mapGroupDetail(
     ...base,
     memberCount: base.memberCount || members.length,
     members,
+  };
+}
+
+const APP_GROUP_TYPES: readonly AppGroupType[] = [
+  "doubt_forum",
+  "group_chat",
+  "broadcast_channel",
+];
+
+export function mapAppGroupType(value: string | null | undefined): AppGroupType | null {
+  const key = value?.trim().toLowerCase() ?? "";
+  return (APP_GROUP_TYPES as readonly string[]).includes(key)
+    ? (key as AppGroupType)
+    : null;
+}
+
+/**
+ * Media permissions for the logged-in user. The API resolves `canSendImage` /
+ * `canSendVideo` on the detail payload; when they are missing (older API) the
+ * create-time defaults apply: images on, videos off.
+ */
+export function mapGroupMediaPermissions(
+  data: Pick<DoubtForumApi, "canSendImage" | "canSendVideo"> | null | undefined
+): GroupMediaPermissions {
+  return {
+    canSendImage: typeof data?.canSendImage === "boolean" ? data.canSendImage : true,
+    canSendVideo: data?.canSendVideo === true,
+  };
+}
+
+/** Study group / channel row. Unlike forums, archived groups stay visible (read-only). */
+export function mapGroupSpace(group: DoubtForumApi): GroupSpaceViewModel | null {
+  if (group.deletedAt) return null;
+  const name = group.name?.trim() ?? "";
+  if (!name || !Number.isFinite(group.id)) return null;
+
+  return {
+    id: group.id,
+    name,
+    description: group.description?.trim() ?? "",
+    type: mapAppGroupType(group.type),
+    iconUrl: asHttpUrl(group.groupIcon),
+    memberCount: asCount(group.memberCount),
+    lastActivityAt: group.lastActivityAt?.trim() || null,
+    lastMessagePreview: toForumPlainText(group.lastMessagePreview) || null,
+    isArchived: group.isArchived === true,
+    createdBy: mapCreator(group.createdByUser),
+    ...mapGroupMediaPermissions(group),
+  };
+}
+
+export function mapGroupSpaceList(
+  data: DoubtForumListApi | null | undefined
+): GroupSpaceListViewModel | null {
+  if (!data) return null;
+
+  const items = (data.items ?? [])
+    .map((item) => mapGroupSpace(item))
+    .filter((item): item is GroupSpaceViewModel => item !== null);
+
+  return {
+    items,
+    page: data.pagination?.page ?? 1,
+    limit: data.pagination?.limit ?? 20,
+    total: data.pagination?.total ?? items.length,
+    totalPages: data.pagination?.totalPages ?? (items.length ? 1 : 0),
+  };
+}
+
+export function mapGroupSpaceDetail(
+  data: DoubtForumApi | null | undefined
+): GroupSpaceDetailViewModel | null {
+  const base = data ? mapGroupSpace(data) : null;
+  if (!base) return null;
+
+  // Strip email: the chat UI never shows it (PII, docs/discussion-api-gaps.md A3.1).
+  const members = mapGroupMembers(data?.members).map((member) => ({
+    ...member,
+    email: null,
+  }));
+  return {
+    ...base,
+    memberCount: base.memberCount || members.length,
+    members,
+  };
+}
+
+export function mapGroupMembership(
+  data: GroupMembershipApi | null | undefined
+): GroupMembershipViewModel | null {
+  const groupId = data?.groupId;
+  if (typeof groupId !== "number" || !Number.isFinite(groupId) || groupId <= 0) {
+    return null;
+  }
+
+  return {
+    groupId,
+    groupName: data?.groupName?.trim() || "Group",
+    groupType: mapAppGroupType(data?.groupType),
+    isArchived: data?.isArchived === true,
+    isMember: data?.isMember === true,
   };
 }

@@ -8,11 +8,13 @@ import {
   toForumPreviewAnswer,
   toForumPreviewAnswers,
 } from "@/lib/api/modules/groups/ui";
-import { ApiError } from "@/lib/api/types";
-import { clearAuthCookie } from "@/lib/auth/session-cookie";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
 import { getAccessToken } from "@/lib/auth/server-session";
+import {
+  FORUM_MAX_ATTACHMENTS,
+  validateForumAttachment,
+} from "@/lib/forum/attachments";
 import { revalidateForumTopicPaths } from "@/lib/forum/revalidate";
+import { forumRouteError } from "@/lib/forum/route-errors";
 
 export const runtime = "nodejs";
 
@@ -79,7 +81,10 @@ export async function GET(request: Request) {
 
 /**
  * POST multipart → `api/app/groups/messages`.
- * Forum reply: `group_id` + `topic_slug` (+ optional `parent_message_id` / `files`).
+ * - Forum reply: `group_id` + `topic_slug` (+ optional `parent_message_id`).
+ * - Study group message: `group_id` only.
+ * Both accept `files`. Type and size are checked here; whether the group
+ * allows images / videos is enforced by the API (403 → toast message).
  */
 export async function POST(request: Request) {
   const accessToken = await getAccessToken();
@@ -103,29 +108,47 @@ export async function POST(request: Request) {
       .getAll("files")
       .filter((entry): entry is File => entry instanceof File && entry.size > 0);
 
-    if (!groupId || !topicSlug) {
+    if (!groupId) {
       return NextResponse.json(
-        { ok: false, error: "group_id and topic_slug are required." },
+        { ok: false, error: "group_id is required." },
         { status: 400 }
       );
     }
 
     if (!content && files.length === 0) {
       return NextResponse.json(
-        { ok: false, error: "Write a message before posting." },
+        { ok: false, error: "Write a message before sending." },
         { status: 400 }
       );
     }
 
+    if (files.length > FORUM_MAX_ATTACHMENTS) {
+      return NextResponse.json(
+        { ok: false, error: `You can attach up to ${FORUM_MAX_ATTACHMENTS} files.` },
+        { status: 400 }
+      );
+    }
+
+    for (const file of files) {
+      // Permissions are the API's call; only type + size are checked here.
+      const error = validateForumAttachment(file, {
+        canSendImage: true,
+        canSendVideo: true,
+      });
+      if (error) {
+        return NextResponse.json({ ok: false, error }, { status: 400 });
+      }
+    }
+
     const message = await postGroupMessage(accessToken, {
       groupId,
-      topicSlug,
+      topicSlug: topicSlug || null,
       content,
-      parentMessageId,
+      parentMessageId: topicSlug ? parentMessageId : null,
       files,
     });
 
-    if (forumSlug) {
+    if (forumSlug && topicSlug) {
       revalidateForumTopicPaths(forumSlug, topicSlug);
     }
 
@@ -134,25 +157,6 @@ export async function POST(request: Request) {
       data: toForumPreviewAnswer(message, topicId ?? 0),
     });
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
-      const res = NextResponse.json(
-        { ok: false, error: "Session expired" },
-        { status: error.status }
-      );
-      clearAuthCookie(res);
-      return res;
-    }
-
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : error instanceof Error
-          ? error.message
-          : "Unable to send message";
-
-    return NextResponse.json(
-      { ok: false, error: message },
-      { status: error instanceof ApiError ? 502 : 400 }
-    );
+    return forumRouteError(error, "Unable to send message");
   }
 }

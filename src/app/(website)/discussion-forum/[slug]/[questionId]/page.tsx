@@ -6,6 +6,7 @@ import { ForumRightRail } from "@/components/sections/discussion-forum/ForumRigh
 import { ForumTopicThread } from "@/components/sections/discussion-forum/ForumTopicThread";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import {
+  getGroupMediaPermissions,
   getGroupTopic,
   getGroupTopicThread,
 } from "@/lib/api/modules/groups/service";
@@ -60,7 +61,7 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
 
   const [accessToken, sessionUser] = await Promise.all([getAccessToken(), getSessionUser()]);
 
-  const [topic, thread, rail] = await Promise.all([
+  const [topic, thread, rail, media] = await Promise.all([
     getGroupTopic(forum.slug, topicSlug, forum.id),
     getGroupTopicThread({
       groupId: forum.id,
@@ -71,6 +72,8 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
       accessToken: accessToken ?? undefined,
     }),
     loadGroupRail(forum.id),
+    // canSendImage / canSendVideo are resolved per user, so only when logged in.
+    accessToken ? getGroupMediaPermissions(forum.id, accessToken) : null,
   ]);
 
   if (!topic) notFound();
@@ -109,6 +112,8 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
         loginHref={forumLoginHref(topicPath)}
         signupHref="/signup"
         createTopicHref={forumGroupAskPath(forum.slug)}
+        canSendImage={media?.canSendImage}
+        canSendVideo={media?.canSendVideo}
       />
     </ForumPageLayout>
   );

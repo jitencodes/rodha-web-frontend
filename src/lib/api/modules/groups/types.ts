@@ -25,6 +25,91 @@ export interface DoubtForumApi {
   createdByUser?: DoubtForumUserApi | null;
   /** Present on `GET api/app/groups/:id` detail. */
   members?: GroupMemberApi[] | null;
+  /** User types allowed to send images (`STUDENT` / `MENTOR`). Admin-managed. */
+  imageAllowedFor?: string[] | null;
+  /** User types allowed to send videos (`STUDENT` / `MENTOR`). Admin-managed. */
+  videoAllowedFor?: string[] | null;
+  /** Detail only: already resolved by the API for the logged-in user. */
+  canSendImage?: boolean | null;
+  /** Detail only: already resolved by the API for the logged-in user. */
+  canSendVideo?: boolean | null;
+}
+
+/** App group types (`group_type` query on `GET api/app/groups`). */
+export type AppGroupType = "doubt_forum" | "group_chat" | "broadcast_channel";
+
+/** Media the logged-in user may attach in one group (`GET api/app/groups/:ref`). */
+export interface GroupMediaPermissions {
+  canSendImage: boolean;
+  canSendVideo: boolean;
+}
+
+/** A study group (`group_chat`) or channel (`broadcast_channel`). */
+export interface GroupSpaceViewModel extends GroupMediaPermissions {
+  id: number;
+  name: string;
+  description: string;
+  type: AppGroupType | null;
+  iconUrl: string | null;
+  memberCount: number;
+  lastActivityAt: string | null;
+  lastMessagePreview: string | null;
+  isArchived: boolean;
+  createdBy: DoubtForumCreatorViewModel | null;
+}
+
+export interface GroupSpaceDetailViewModel extends GroupSpaceViewModel {
+  members: GroupMemberViewModel[];
+}
+
+export interface GroupSpaceListViewModel {
+  items: GroupSpaceViewModel[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface GetGroupSpacesParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sortBy?: DoubtForumSortBy;
+  sortOrder?: "asc" | "desc";
+  accessToken: string;
+}
+
+/** `GET api/app/groups/:groupRef/membership` */
+export interface GroupMembershipApi {
+  groupId?: number | null;
+  groupName?: string | null;
+  groupType?: string | null;
+  isArchived?: boolean | null;
+  isMember?: boolean | null;
+}
+
+export interface GroupMembershipViewModel {
+  groupId: number;
+  groupName: string;
+  groupType: AppGroupType | null;
+  isArchived: boolean;
+  isMember: boolean;
+}
+
+/** `POST api/app/groups/:groupRef/join` */
+export interface GroupJoinApi {
+  alreadyMember?: boolean | null;
+  groupId?: number | null;
+  groupName?: string | null;
+}
+
+/** Study group / channel wall: `group_id` only, no topic. */
+export interface GetGroupMessagesParams {
+  groupId: number;
+  page?: number;
+  limit?: number;
+  sortOrder?: "asc" | "desc";
+  accessToken: string;
 }
 
 export interface DoubtForumListApi {
@@ -142,6 +227,8 @@ export interface ForumTopicAuthorViewModel {
   id: string;
   fullName: string;
   profilePicturePath: string | null;
+  /** `userType` (ADMIN / MENTOR / STUDENT) when the API sends it. */
+  userType: string | null;
 }
 
 /** Latest reply on a topic (`lastMessage`). Drives the "Last post" column. */
@@ -250,7 +337,8 @@ export interface CreateForumTopicParams {
 
 export interface PostForumMessageParams {
   groupId: number;
-  topicSlug: string;
+  /** Required for `doubt_forum`; omitted for study groups. */
+  topicSlug?: string | null;
   content: string;
   /** Threaded reply target; omit for a top-level reply. */
   parentMessageId?: number | null;
@@ -344,6 +432,7 @@ export interface ForumMessageAttachmentViewModel {
   fileName: string;
   mimeType: string;
   isImage: boolean;
+  isVideo: boolean;
 }
 
 export interface ForumMessageViewModel {

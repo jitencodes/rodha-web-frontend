@@ -14,6 +14,14 @@ Format:
 
 ---
 
+### 2026-11-30 — Study groups and channels return to the website (logged in)
+- **Decision:** `group_chat` and `broadcast_channel` are back as `/discussion-forum/study-groups` and `/discussion-forum/channels`, opened by numeric id, for logged-in users only, in the light forum theme. This reverses the "discussion-only" scope of 2026-11-17. Image / video buttons follow `canSendImage` / `canSendVideo` from `GET api/app/groups/:ref`. Type and size are checked in the browser and in the BFF; the API has the final say (403 → toast). Forum BFF routes map an API 403 to 422 so `fetchAuthed` does not end the session.
+- **Rationale:** Product request. Group chats may have no `seoSlug`, so ids are used. Permission errors are not session errors.
+- **Alternatives considered:** Nesting under a forum slug as before (`/[slug]/groups/[id]`), rejected because groups don't belong to a forum. Uploading from the browser straight to the API, rejected because the token would live in client JS (`/api/realtime/token` is the only exception).
+- **Consequences:** `study-groups` and `channels` are reserved forum segments. Uploads go through the Next route handler, so any proxy in front of the app must accept request bodies of at least 25 MB (up to 5 × 25 MB per message). Chat times render after hydration (time zone), with a skeleton during SSR.
+
+---
+
 ### 2026-11-23 — Course change listing works before the API does
 - **Decision:** The service sends the requested listing params and uses `data.options` / `data.pagination` when present; otherwise it filters and pages the full response, retrying without the params after a 400.
 - **Rationale:** The UI ships now and moves to server listing with no frontend release.
@@ -625,7 +633,7 @@ Format:
 ### 2026-11-17: Discussion Forum is light (dual tone) and discussion-only
 - **Decision:** The forum uses the light website surfaces (cream page, white cards, beige zebra rows) with dark header, footer and title bands, matching the website mixed theme. The public website exposes only `doubt_forum` discussions; study groups (`group_chat`) and channels (`broadcast_channel`) are removed from the website.
 - **Rationale:** Product request for theme consistency with the main site; group chats and channels are not part of the website scope.
-- **Consequences:** Forum components use neutral/orange light classes, not the dark `bg-bg-*` / `text-text-*` tokens. Group chat / channel APIs stay available to the app, but the website has no UI or service code for them.
+- **Consequences:** Forum components use neutral/orange light classes, not the dark `bg-bg-*` / `text-text-*` tokens. Group chat / channel APIs stay available to the app, but the website has no UI or service code for them. *(Scope part superseded on 2026-11-30: study groups and channels are back for logged-in users.)*
 
 ---
 
