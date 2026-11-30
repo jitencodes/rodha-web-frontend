@@ -1,6 +1,6 @@
 import { io, type Socket } from "socket.io-client";
 
-import { getRealtimeServerUrl } from "@/lib/api/env";
+import { getRealtimePath, getRealtimeServerUrl } from "@/lib/api/env";
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import { expireSessionClient } from "@/lib/auth/session-expired";
 
@@ -21,9 +21,9 @@ let personalHandlers: PersonalRealtimeHandlers | null = null;
 
 function emitJoin(groupId: number) {
   socket?.emit("group:join", { groupId }, (res?: RealtimeAck) => {
-    if (res && res.ok === false && res.message) {
-      console.warn(res.message);
-    }
+    if (!res || res.ok !== false) return;
+    // e.g. "You must be a group member" after a removal: stop live updates.
+    if (openChat?.groupId === groupId) openChat.lostAccess(res.message);
   });
 }
 
@@ -80,6 +80,7 @@ function ensureSocket(token: string): Socket | null {
 
   if (!socket) {
     socket = io(url, {
+      path: getRealtimePath(),
       auth: { token },
       transports: ["websocket"],
       autoConnect: false,
@@ -163,19 +164,33 @@ export function closeOpenGroupChat(groupId: number): void {
   openChat.close();
 }
 
+/** `group:user_removed` for the open chat: switch it to read-only. */
+export function revokeOpenGroupChat(groupId: number): void {
+  if (openChat?.groupId !== groupId) return;
+  const chat = openChat;
+  openChat = null; // never re-join a room we were removed from
+  chat.lostAccess();
+}
+
 /**
- * Join the open group_chat room and listen for room events.
+ * Join the open group_chat room and listen for room events. Realtime is for
+ * `group_chat` only; channels and forums stay on REST.
  * Re-joins on reconnect. Cleanup leaves the room and removes listeners.
  */
 export function bindGroupChat(
   groupId: number,
   handlers: GroupRoomHandlers,
-  session: { refetch: () => void; close: () => void }
+  session: {
+    refetch: () => void;
+    close: () => void;
+    lostAccess: (message?: string) => void;
+  }
 ): () => void {
   const chat: OpenGroupChat = {
     groupId,
     refetch: session.refetch,
     close: session.close,
+    lostAccess: session.lostAccess,
   };
   openChat = chat;
 

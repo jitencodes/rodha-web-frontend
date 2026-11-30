@@ -51,6 +51,8 @@ export type OpenGroupChat = {
   groupId: number;
   refetch: () => void;
   close: () => void;
+  /** Removed from the group, or the join was refused: read-only. */
+  lostAccess: (message?: string) => void;
 };
 
 export type PersonalRealtimeHandlers = {

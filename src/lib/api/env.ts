@@ -16,10 +16,19 @@ export function getApiBaseUrl(): string | null {
 }
 
 /**
- * Socket.IO server origin. The REST base includes a path (`/rodha/`);
- * the socket connects to the host only, on the default `/socket.io` path.
+ * Socket.IO server origin. Defaults to the API host (the REST base includes a
+ * path, `/rodha/`, the socket does not). `NEXT_PUBLIC_REALTIME_URL` overrides
+ * it when the socket is served from another origin.
  */
 export function getRealtimeServerUrl(): string | null {
+  const override = process.env.NEXT_PUBLIC_REALTIME_URL?.trim();
+  if (override) {
+    try {
+      return new URL(override).origin;
+    } catch {
+      return null;
+    }
+  }
   const base = getApiBaseUrl();
   if (!base) return null;
   try {
@@ -27,6 +36,16 @@ export function getRealtimeServerUrl(): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Socket.IO path on that origin: `/socket.io` (not under `/rodha/api`).
+ * `NEXT_PUBLIC_REALTIME_PATH` overrides it if a proxy mounts it elsewhere.
+ */
+export function getRealtimePath(): string {
+  const raw = process.env.NEXT_PUBLIC_REALTIME_PATH?.trim();
+  if (!raw) return "/socket.io";
+  return raw.startsWith("/") ? raw : `/${raw}`;
 }
 
 export function getApiSource(): string {

@@ -20,7 +20,7 @@ type Typer = {
 type UseGroupChatRealtimeOptions = {
   groupId: number;
   enabled: boolean;
-  /** Typing indicator (study groups only; channel members can't post). */
+  /** Typing indicator. */
   typing?: boolean;
   currentUserId?: string | null;
   onNew: (message: ForumPreviewAnswer) => void;
@@ -29,6 +29,8 @@ type UseGroupChatRealtimeOptions = {
   onReaction: (message: ForumPreviewAnswer) => void;
   onArchived: (isArchived: boolean) => void;
   onGroupGone: () => void;
+  /** Removed from the group (or join refused): read-only from now on. */
+  onAccessLost: (message?: string) => void;
   /** Re-sync after a reconnect (events may have been missed). */
   refetch: () => void;
 };
@@ -55,7 +57,7 @@ function typingLabelFrom(names: string[]): string | null {
 }
 
 /**
- * Socket.IO room for one study group / channel. Joins on mount, re-joins on
+ * Socket.IO room for one group chat (`group_chat` only). Joins on mount, re-joins on
  * reconnect, and removes its listeners on cleanup so they never stack.
  */
 export function useGroupChatRealtime({
@@ -69,6 +71,7 @@ export function useGroupChatRealtime({
   onReaction,
   onArchived,
   onGroupGone,
+  onAccessLost,
   refetch,
 }: UseGroupChatRealtimeOptions): {
   typingLabel: string | null;
@@ -86,6 +89,7 @@ export function useGroupChatRealtime({
     onReaction,
     onArchived,
     onGroupGone,
+    onAccessLost,
     refetch,
   });
 
@@ -97,6 +101,7 @@ export function useGroupChatRealtime({
       onReaction,
       onArchived,
       onGroupGone,
+      onAccessLost,
       refetch,
     };
   });
@@ -209,6 +214,7 @@ export function useGroupChatRealtime({
       {
         refetch: () => handlersRef.current.refetch(),
         close: () => handlersRef.current.onGroupGone(),
+        lostAccess: (message) => handlersRef.current.onAccessLost(message),
       }
     );
 

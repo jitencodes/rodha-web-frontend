@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
+import { FORUM_HOME_PATH } from "@/lib/forum/paths";
 import {
-  closeOpenGroupChat,
   connectRealtime,
+  revokeOpenGroupChat,
   setPersonalHandlers,
 } from "@/lib/realtime/socket";
 
@@ -13,15 +14,22 @@ import {
 export function RealtimeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const pathnameRef = useRef(pathname);
 
   useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
+
+  useEffect(() => {
+    // Group lists only render under the forum; elsewhere nothing to refresh.
+    const refreshForum = () => {
+      if (pathnameRef.current.startsWith(FORUM_HOME_PATH)) router.refresh();
+    };
     setPersonalHandlers({
-      onUserAdded: () => {
-        router.refresh();
-      },
+      onUserAdded: refreshForum,
       onUserRemoved: (groupId) => {
-        closeOpenGroupChat(groupId);
-        router.refresh();
+        revokeOpenGroupChat(groupId);
+        refreshForum();
       },
     });
     return () => setPersonalHandlers(null);

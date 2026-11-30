@@ -24,6 +24,7 @@ import {
   MessageSquareText,
   ShieldCheck,
   UserRound,
+  UserX,
   Loader2,
   Megaphone,
   Paperclip,
@@ -285,6 +286,8 @@ export function ForumSpaceChat({
   const [totalPages, setTotalPages] = useState(initialTotalPages);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [archived, setArchived] = useState(space.isArchived);
+  /** Removed from the group while it was open (`group:user_removed`). */
+  const [removed, setRemoved] = useState(false);
   const [unseen, setUnseen] = useState(0);
   const [panelOpen, setPanelOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -302,8 +305,9 @@ export function ForumSpaceChat({
   const goneRef = useRef(false);
 
   const hasOlder = oldestPage < totalPages;
-  const canPost = !isChannel && !archived;
-  const canReact = !archived;
+  const readOnly = archived || removed;
+  const canPost = !isChannel && !readOnly;
+  const canReact = !readOnly;
 
   // ── Read receipts ────────────────────────────────────────────────────────
   const markRead = useCallback(() => {
@@ -412,8 +416,9 @@ export function ForumSpaceChat({
 
   const { typingLabel, notifyTyping, stopTyping } = useGroupChatRealtime({
     groupId: space.id,
-    enabled: true,
-    typing: !isChannel,
+    // Socket rooms are for group chats only; channels use REST (see below).
+    enabled: !isChannel,
+    typing: true,
     currentUserId,
     onNew: (message) => {
       const mine = Boolean(currentUserId && message.author.id === currentUserId);
@@ -442,8 +447,28 @@ export function ForumSpaceChat({
       router.push(listPath);
       router.refresh();
     },
+    onAccessLost: (message) => {
+      if (removed) return;
+      setRemoved(true);
+      toast.info(message || "You were removed from this group. You can still read past messages.");
+      router.refresh();
+    },
     refetch: () => void syncLatest(),
   });
+
+  // Channels have no socket room: pick up new posts when the tab is back in view.
+  useEffect(() => {
+    if (!isChannel) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void syncLatest();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [isChannel, syncLatest]);
 
   useEffect(() => {
     if (!canPost) stopTyping();
@@ -636,7 +661,7 @@ export function ForumSpaceChat({
                 <Pencil className="size-3" aria-hidden />
               </button>
             ) : null}
-            {!archived ? (
+            {!readOnly ? (
               <button
                 type="button"
                 onClick={() => setDeleteId(message.id)}
@@ -841,7 +866,7 @@ export function ForumSpaceChat({
 
   const emptyLabel = isChannel
     ? "No posts in this channel yet. New announcements will show up here."
-    : archived
+    : readOnly
       ? "No messages in this group."
       : "No messages yet. Say hello and start the conversation!";
 
@@ -982,7 +1007,12 @@ export function ForumSpaceChat({
         </div>
 
         <footer className="border-t border-neutral-100 bg-white p-2.5 sm:p-3">
-          {archived ? (
+          {removed && !archived ? (
+            <p className="flex items-center justify-center gap-2 rounded-lg bg-neutral-50 px-3 py-2.5 text-center text-caption text-neutral-600">
+              <UserX className="size-4 shrink-0" aria-hidden />
+              You&apos;re no longer a member of this group. You can read past messages, but not send new ones.
+            </p>
+          ) : archived ? (
             <p className="flex items-center justify-center gap-2 rounded-lg bg-neutral-50 px-3 py-2.5 text-center text-caption text-neutral-600">
               <Archive className="size-4 shrink-0" aria-hidden />
               This {isChannel ? "channel" : "group"} is archived. You can read messages, but not send new ones.
@@ -990,7 +1020,7 @@ export function ForumSpaceChat({
           ) : isChannel ? (
             <p className="flex items-center justify-center gap-2 rounded-lg bg-orange-50/70 px-3 py-2.5 text-center text-caption text-neutral-700">
               <Megaphone className="size-4 shrink-0 text-orange-500" aria-hidden />
-              Only admins post in this channel. New posts appear here as soon as they are shared.
+              Only admins post in this channel. New posts show up when you open or come back to it.
             </p>
           ) : (
             <ForumChatComposer

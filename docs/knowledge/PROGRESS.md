@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Group chat realtime per `docs/Groups_Socket_IO 1.md` (2026-11-30):** Socket.IO rooms only for `group_chat` (channels refresh over REST on focus / tab return). Explicit `/socket.io` path, overridable with `NEXT_PUBLIC_REALTIME_URL` / `NEXT_PUBLIC_REALTIME_PATH`. `group:user_removed` (or a refused `group:join`) switches the open chat to read-only and is never re-joined; `group:user_added` / removed refresh forum pages only. **Dev blocker:** `https://innowrap.co.in/socket.io` returns Apache 404, so the proxy must forward `/socket.io` with WebSocket upgrade (or set the env overrides).
 - **Forum naming, API rails, chat panel (2026-11-30):**
   - **Labels:** doubt-forum groups now show as **Forum** (header tab, sidebar heading, Create Topic picker, `/discussion-forum/groups` page "Forums"), study groups as **Groups**, channels unchanged. URLs are unchanged (`/groups`, `/study-groups`, `/channels`).
   - **Right rail:** Latest Posts / Best Posts come from the API `latest_topics` / `trending_topics` (sent only with `x-source: web`) on the forum list (Feed, Forums page), group detail (forum page) and topic detail (topic page, current topic excluded). `buildForumRail` links each topic to its forum by `groupId`, looking unknown forums up by id. Every `groups` service call now sends `x-source: web`.
