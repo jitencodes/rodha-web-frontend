@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
    * `output: "standalone"` is set (vercel/next.js#96646).
    */
   output: process.env.VERCEL ? undefined : "standalone",
+  // Socket.IO polling breaks on 308 trailing-slash redirects (seen on Vercel).
+  skipTrailingSlashRedirect: true,
   env: {
     NEXT_PUBLIC_BUILD_TIME: buildTime,
     // Force-inline at build time (Vercel/GitLab). Adding the var in the dashboard
@@ -75,35 +77,6 @@ images: {
     },
   ],
 },
-  /**
-   * Proxy Socket.IO through the Next origin so HTTPS pages can reach a plain
-   * HTTP socket host without mixed-content blocks. Browser dials
-   * `/socket.io` on this site; Node rewrites to SOCKET_BASE_URL.
-   */
-  async rewrites() {
-    const socketTarget =
-      process.env.NEXT_PUBLIC_SOCKET_BASE_URL?.trim() ||
-      process.env.NEXT_PUBLIC_REALTIME_URL?.trim() ||
-      "";
-    let origin = "";
-    try {
-      origin = socketTarget ? new URL(socketTarget).origin : "";
-    } catch {
-      origin = "";
-    }
-    if (!origin || !/^https?:\/\//i.test(origin)) return [];
-    return [
-      {
-        source: "/socket.io",
-        destination: `${origin}/socket.io`,
-      },
-      {
-        source: "/socket.io/:path*",
-        destination: `${origin}/socket.io/:path*`,
-      },
-    ];
-  },
-
   async redirects() {
     const homeRedirects =
       defaultHomePath === "/"

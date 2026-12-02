@@ -665,9 +665,9 @@ Format:
 - **Consequences:** Push is inactive until Firebase env + backend API are both live. Empty Firebase env disables the provider entirely.
 
 ### 2026-12-02 — Same-origin Socket.IO proxy for HTTPS sites
-- **Decision:** When `NEXT_PUBLIC_SOCKET_BASE_URL` is plain HTTP and the page is HTTPS, the client dials `window.location.origin` + `/socket.io`. `next.config` rewrites that path to the HTTP Node host. Group chat `bindGroupChat` also calls `connectRealtime()`.
-- **Rationale:** Browsers block mixed content (HTTPS → HTTP WS/XHR). The public API domain still does not forward `/socket.io`.
-- **Consequences:** Polling through the Next rewrite is the reliable path; prefer TLS on the socket host later. Chat shows a “new messages / Scroll to bottom” pill when the user is not at the bottom.
+- **Decision:** When `NEXT_PUBLIC_SOCKET_BASE_URL` is plain HTTP and the page is HTTPS, the client dials same-origin `/api/realtime/socket` (polling only). A Route Handler proxies to the Node `/socket.io` host. Vercel `/socket.io` rewrites were abandoned (404 / 308 trailing-slash).
+- **Rationale:** Browsers block mixed content (HTTPS → HTTP). Vercel rewrite to `/socket.io` did not proxy Engine.IO correctly on the preview host.
+- **Consequences:** Prefer a real `wss://` socket host later. Ensure `NEXT_PUBLIC_SOCKET_BASE_URL` is set in Vercel env. `maxDuration=60` on the proxy helps long-poll.
 
 ### 2026-11-23 — One checkout session for the sidebar and the checkout page
 - **Decision:** `src/lib/checkout/load-session.ts` builds a `CheckoutSession` (cart, add-ons, offers, discount state, student) for `/account/checkout` and `/api/checkout/session`. `useCheckout` + `CheckoutPanel` render both. Opening the sidebar re-adds the line (live prices, best promocode) and carries over still-valid add-ons and a better typed coupon.

@@ -29,13 +29,20 @@ export function getSocketProxyTarget(): string | null {
 }
 
 /**
- * Socket.IO origin the browser should dial.
+ * Where the browser should dial Socket.IO.
  *
- * HTTPS pages cannot open `http://` socket hosts (mixed content). In that case
- * we return the page origin and Next.js rewrites `/socket.io` to the HTTP host.
+ * HTTPS pages cannot open plain `http://` socket hosts (mixed content). In that
+ * case we dial same-origin and use `/api/realtime/socket` which proxies to the
+ * Node host (Vercel rewrites to `/socket.io` are unreliable — 404/308).
  */
-export function getRealtimeServerUrl(): string | null {
+export function getRealtimeConnection(): {
+  url: string;
+  path: string;
+  sameOriginProxy: boolean;
+} | null {
   const target = getSocketProxyTarget();
+  const configuredPath = getConfiguredRealtimePath();
+
   if (typeof window !== "undefined") {
     if (target) {
       try {
@@ -44,9 +51,17 @@ export function getRealtimeServerUrl(): string | null {
           window.location.protocol === "https:" &&
           parsed.protocol === "http:"
         ) {
-          return window.location.origin;
+          return {
+            url: window.location.origin,
+            path: "/api/realtime/socket",
+            sameOriginProxy: true,
+          };
         }
-        return parsed.origin;
+        return {
+          url: parsed.origin,
+          path: configuredPath,
+          sameOriginProxy: false,
+        };
       } catch {
         return null;
       }
@@ -54,46 +69,58 @@ export function getRealtimeServerUrl(): string | null {
     const base = getApiBaseUrl();
     if (!base) return null;
     try {
-      return new URL(base).origin;
+      return {
+        url: new URL(base).origin,
+        path: configuredPath,
+        sameOriginProxy: false,
+      };
     } catch {
       return null;
     }
   }
 
-  // SSR / config: prefer the configured socket host, else the API origin.
-  if (target) return target;
+  // SSR helpers (rewrites / diagnostics).
+  if (target) {
+    return { url: target, path: configuredPath, sameOriginProxy: false };
+  }
   const base = getApiBaseUrl();
   if (!base) return null;
   try {
-    return new URL(base).origin;
+    return {
+      url: new URL(base).origin,
+      path: configuredPath,
+      sameOriginProxy: false,
+    };
   } catch {
     return null;
   }
 }
 
-/** True when the browser must use same-origin + rewrite (HTTPS → HTTP socket). */
-export function usesSameOriginSocketProxy(): boolean {
-  if (typeof window === "undefined") return false;
-  const target = getSocketProxyTarget();
-  if (!target) return false;
-  try {
-    const parsed = new URL(target);
-    return (
-      window.location.protocol === "https:" && parsed.protocol === "http:"
-    );
-  } catch {
-    return false;
-  }
+/** @deprecated Prefer `getRealtimeConnection().url`. */
+export function getRealtimeServerUrl(): string | null {
+  return getRealtimeConnection()?.url ?? null;
 }
 
-/**
- * Socket.IO path on that origin: `/socket.io` (not under `/rodha/api`).
- * `NEXT_PUBLIC_REALTIME_PATH` overrides it if a proxy mounts it elsewhere.
- */
-export function getRealtimePath(): string {
+/** True when the browser must use the same-origin API proxy (HTTPS → HTTP). */
+export function usesSameOriginSocketProxy(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(getRealtimeConnection()?.sameOriginProxy);
+}
+
+function getConfiguredRealtimePath(): string {
   const raw = process.env.NEXT_PUBLIC_REALTIME_PATH?.trim();
   if (!raw) return "/socket.io";
   return raw.startsWith("/") ? raw : `/${raw}`;
+}
+
+/**
+ * Socket.IO path the client should use (may be the API proxy path on HTTPS).
+ */
+export function getRealtimePath(): string {
+  if (typeof window !== "undefined") {
+    return getRealtimeConnection()?.path ?? getConfiguredRealtimePath();
+  }
+  return getConfiguredRealtimePath();
 }
 
 export function getApiSource(): string {

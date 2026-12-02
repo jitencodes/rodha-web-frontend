@@ -1,10 +1,6 @@
 import { io, type Socket } from "socket.io-client";
 
-import {
-  getRealtimePath,
-  getRealtimeServerUrl,
-  usesSameOriginSocketProxy,
-} from "@/lib/api/env";
+import { getRealtimeConnection } from "@/lib/api/env";
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import { expireSessionClient } from "@/lib/auth/session-expired";
 
@@ -83,11 +79,14 @@ function bindLifecycle(target: Socket) {
 }
 
 function ensureSocket(token: string): Socket | null {
-  const url = getRealtimeServerUrl();
-  if (!url || typeof window === "undefined") return null;
+  if (typeof window === "undefined") return null;
+  const connection = getRealtimeConnection();
+  if (!connection) return null;
+  const { url, path, sameOriginProxy } = connection;
+  const boundKey = `${url}${path}`;
 
-  // Recreate when the resolved origin changes (e.g. after a bad first attempt).
-  if (socket && boundUrl && boundUrl !== url) {
+  // Recreate when the resolved origin/path changes (e.g. after a bad attempt).
+  if (socket && boundUrl && boundUrl !== boundKey) {
     socket.removeAllListeners();
     socket.disconnect();
     socket = null;
@@ -100,21 +99,21 @@ function ensureSocket(token: string): Socket | null {
     if (/ngrok/i.test(url)) {
       extraHeaders["ngrok-skip-browser-warning"] = "true";
     }
-    const sameOriginProxy = usesSameOriginSocketProxy();
     socket = io(url, {
-      path: getRealtimePath(),
+      path,
       auth: { token },
-      // Next.js rewrites proxy HTTP polling reliably; WS upgrade often fails.
+      // Same-origin API proxy is HTTP-only (no WS upgrade through Route Handlers).
       transports: sameOriginProxy
-        ? ["polling", "websocket"]
+        ? ["polling"]
         : ["websocket", "polling"],
+      upgrade: !sameOriginProxy,
       autoConnect: false,
       reconnection: true,
-      reconnectionAttempts: 8,
-      reconnectionDelay: 800,
+      reconnectionAttempts: 12,
+      reconnectionDelay: 1000,
       extraHeaders,
     });
-    boundUrl = url;
+    boundUrl = boundKey;
     bindLifecycle(socket);
     if (roomHandlers) attachRoom(socket, roomHandlers);
   }
