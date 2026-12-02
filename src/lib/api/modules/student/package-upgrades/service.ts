@@ -1,6 +1,6 @@
 import { apiGet, apiPost } from "@/lib/api/client";
 import { buildApiQuery } from "@/lib/api/query";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 import {
   mapEnrolledPackages,
   mapUpgradeQuote,
@@ -31,7 +31,7 @@ export async function getStudentEnrolledPackages(
   const data = await apiGet<EnrolledPackagesListApi>(PACKAGES_PATH, {
     accessToken,
     cache: "no-store",
-    headers: websiteCategoryHeaders(websiteCategoryId),
+    headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
   });
   return mapEnrolledPackages(data?.items);
 }
@@ -61,7 +61,7 @@ export async function getUpgradeQuote(
   const data = await apiGet<UpgradeQuoteApi>(`${UPGRADES_PATH}/quote${qs}`, {
     accessToken,
     cache: "no-store",
-    headers: websiteCategoryHeaders(websiteCategoryId),
+    headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
   });
   return mapUpgradeQuote(data);
 }
@@ -90,7 +90,7 @@ export async function checkoutPackageUpgrade(
       accessToken,
       headers: {
         "x-channel": "WEB",
-        ...websiteCategoryHeaders(websiteCategoryId),
+        ...await preferredWebsiteCategoryHeaders(websiteCategoryId),
       },
     }
   );
@@ -106,7 +106,7 @@ export async function verifyPackageUpgradePayment(
     body,
     {
       accessToken,
-      headers: websiteCategoryHeaders(websiteCategoryId),
+      headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
     }
   );
 }

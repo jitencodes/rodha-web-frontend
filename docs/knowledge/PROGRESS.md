@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-11-30 (forum study groups + channels, group image/video permissions)
+**Last updated:** 2026-12-02 (dynamic exam category + Graphy multi-account SSO)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,10 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Dynamic exam category + Graphy multi-account SSO (2026-12-02):**
+  - Shared `ExamSwitcher` on website Header and AccountHeader; selection synced via `rodha_website_category_id` cookie + jotai.
+  - Account/student APIs use `preferredWebsiteCategoryHeaders()` (selected id, else default `1`) instead of a static MBA header.
+  - Graphy SSO BFF/upstream pass `websiteCategoryId` per Multi Account Postman collection; Live Classroom uses the selected exam.
 - **Nov 30 API changes (website, 2026-11-30)** (`docs/FE_INTEGRATION_NOV30_API_CHANGES.md`, course-change auto-approval, add-on actual price):
   - **Add-on price drop:** `actualPrice` mapped on every add-on; `AddonPicker` shows it struck through with % off next to the offer `price` (only when higher).
   - **Upgrade promo codes:** upgrade summary has a coupon box + listed offers of the target package (`GET /packages/:id/promocodes`). Each change re-quotes via `GET /api/account/packages/upgrades/quote` (`promocodeId` / `code` / `promocodeId=null`); checkout sends the same choice. Quote reads `appliedPromo` (falls back to `bestPromo`).

@@ -1,6 +1,6 @@
 import { apiGet } from "@/lib/api/client";
 import { SOFT_BLOCK_STATUS } from "@/lib/api/soft-block";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 import { ApiError } from "@/lib/api/types";
 import {
   mapContinueWatchingItems,
@@ -140,7 +140,7 @@ export async function getStudentDashboard(
     const data = await apiGet<DashboardApi>("api/website/student/dashboard", {
       accessToken,
       cache: "no-store",
-      headers: websiteCategoryHeaders(),
+      headers: await preferredWebsiteCategoryHeaders(),
     });
     return mapDashboardPayload(data ?? {});
   } catch (error) {

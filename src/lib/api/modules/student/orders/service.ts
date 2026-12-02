@@ -8,7 +8,7 @@ import type {
   AccountPaymentStatus,
 } from "@/lib/account/types";
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 
 interface OrderItemApi {
   title?: string;
@@ -164,7 +164,7 @@ export async function getStudentOrders(
     {
       accessToken,
       cache: "no-store",
-      headers: websiteCategoryHeaders(websiteCategoryId),
+      headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
     }
   );
   return {
@@ -184,7 +184,7 @@ export async function getStudentOrderInvoiceUrl(
     {
       accessToken,
       cache: "no-store",
-      headers: websiteCategoryHeaders(),
+      headers: await preferredWebsiteCategoryHeaders(),
     }
   );
   return readInvoicePdfUrl(order);
@@ -205,7 +205,7 @@ export async function retryOrderFulfillment(
   const data = await apiPost<RetryFulfillApi | null, Record<string, never>>(
     `api/website/student/orders/${encodeURIComponent(orderId)}/retry-fulfill`,
     {},
-    { accessToken, headers: websiteCategoryHeaders() }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders() }
   );
   return { invoicePdfUrl: data?.invoice?.pdfUrl?.trim() || null };
 }

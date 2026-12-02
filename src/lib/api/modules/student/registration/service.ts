@@ -5,7 +5,7 @@ import {
   getApiSource,
 } from "@/lib/api/env";
 import { ApiError, type ApiEnvelope } from "@/lib/api/types";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 import { mapStudentRegistrationForm } from "./mapper";
 import type {
   RegistrationFormApi,
@@ -22,7 +22,7 @@ export async function getStudentRegistration(
       {
         accessToken,
         cache: "no-store",
-        headers: websiteCategoryHeaders(websiteCategoryId),
+        headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
       }
     );
     return mapStudentRegistrationForm(data ?? {});
@@ -48,7 +48,7 @@ export async function submitStudentRegistration(
     Accept: "application/json",
     "x-source": getApiSource(),
     Authorization: `Bearer ${accessToken}`,
-    ...websiteCategoryHeaders(websiteCategoryId),
+    ...await preferredWebsiteCategoryHeaders(websiteCategoryId),
   };
   const apiKey = getApiKey();
   if (apiKey) headers["x-api-key"] = apiKey;

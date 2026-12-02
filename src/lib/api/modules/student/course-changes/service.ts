@@ -1,7 +1,7 @@
 import { apiGet, apiPost } from "@/lib/api/client";
 import { buildApiQuery } from "@/lib/api/query";
 import { ApiError } from "@/lib/api/types";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 import {
   COURSE_CHANGE_PAGE_SIZE,
   courseChangeSubmitOutcome,
@@ -23,11 +23,11 @@ import type {
 
 const BASE_PATH = "api/website/student/course-changes";
 
-function authed(accessToken: string) {
+async function authed(accessToken: string) {
   return {
     accessToken,
     cache: "no-store" as const,
-    headers: websiteCategoryHeaders(),
+    headers: await preferredWebsiteCategoryHeaders(),
   };
 }
 
@@ -37,7 +37,7 @@ export async function getCourseChangeSummary(
 ): Promise<CourseChangeSummary> {
   const data = await apiGet<CourseChangeEligibilityApi>(
     `${BASE_PATH}/eligibility`,
-    authed(accessToken)
+    await authed(accessToken)
   );
   return mapCourseChangeSummary(data);
 }
@@ -63,7 +63,7 @@ export async function getCourseChangeOptions(
   try {
     data = await apiGet<CourseChangeEligibilityApi>(
       `${BASE_PATH}/eligibility${qs}`,
-      authed(accessToken)
+      await authed(accessToken)
     );
   } catch (error) {
     // Listing params not accepted yet → fall through to the plain call.
@@ -74,7 +74,7 @@ export async function getCourseChangeOptions(
     // Without server listing, read every package so the package filter is complete.
     data = await apiGet<CourseChangeEligibilityApi>(
       `${BASE_PATH}/eligibility`,
-      authed(accessToken)
+      await authed(accessToken)
     );
   }
   const view = mapCourseChangeOptions(data, { ...query, limit });
@@ -123,13 +123,13 @@ export async function getCourseChangeRequests(
   try {
     data = await apiGet<CourseChangeRequestsApi>(
       `${BASE_PATH}/requests${qs}`,
-      authed(accessToken)
+      await authed(accessToken)
     );
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 400) throw error;
     data = await apiGet<CourseChangeRequestsApi>(
       `${BASE_PATH}/requests`,
-      authed(accessToken)
+      await authed(accessToken)
     );
   }
   return mapCourseChangeRequests(data, query);
@@ -146,7 +146,7 @@ export async function submitCourseChange(
   const data = await apiPost<CourseChangeRequestApi, CourseChangeSubmitBody>(
     `${BASE_PATH}/requests`,
     body,
-    { accessToken, headers: websiteCategoryHeaders() }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders() }
   );
   return courseChangeSubmitOutcome(data);
 }
@@ -158,6 +158,6 @@ export async function cancelCourseChange(
   await apiPost<CourseChangeRequestApi, Record<string, never>>(
     `${BASE_PATH}/requests/${requestId}/cancel`,
     {},
-    { accessToken, headers: websiteCategoryHeaders() }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders() }
   );
 }

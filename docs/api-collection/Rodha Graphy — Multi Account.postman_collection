@@ -1,0 +1,1058 @@
+{
+  "info": {
+    "_postman_id": "7640d9cd-ce19-4182-92fd-2141fce54699",
+    "name": "Rodha Graphy — Multi Account + Webhooks",
+    "description": "Multi Graphy account (MBA=1, CLAT=3, IPMAT=4, SSC=5) sync, SSO, cron, and inbound webhooks.\n\n**Docs:** `docs/GRAPHY_WEBHOOKS.md`, `docs/GRAPHY_MODULE1.md`, `docs/GRAPHY_MODULE2.md`\n\n**Env (Rodha Local):**\n- `baseUrl` = `http://localhost:5000/rodha/`\n- `websiteCategoryId` = `1|3|4|5`\n- `graphyWebhookSecret1|3|4|5` = match `GRAPHY[_N]_WEBHOOK_SECRET`\n- `adminAccessToken` / `studentAccessToken`\n\n**Graphy dashboard webhook URL examples:**\n- MBA: `{{baseUrl}}api/graphy/webhooks/1?token={{graphyWebhookSecret1}}`\n- CLAT: `{{baseUrl}}api/graphy/webhooks/3?token={{graphyWebhookSecret3}}`\n- IPMAT: `{{baseUrl}}api/graphy/webhooks/4?token={{graphyWebhookSecret4}}`\n- SSC: `{{baseUrl}}api/graphy/webhooks/5?token={{graphyWebhookSecret5}}`\n\nOmit `websiteCategoryId` on admin sync = fan-out to **all configured** Graphy accounts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "21766569"
+  },
+  "item": [
+    {
+      "name": "00 Auth",
+      "item": [
+        {
+          "name": "Admin login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json()?.data;",
+                  "if (data?.accessToken) {",
+                  "  pm.environment.set('adminAccessToken', data.accessToken);",
+                  "  pm.collectionVariables.set('adminAccessToken', data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/auth/admin/login",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "auth",
+                "admin",
+                "login"
+              ]
+            },
+            "description": "Saves `adminAccessToken` for sync APIs."
+          },
+          "response": []
+        },
+        {
+          "name": "Student login (website)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const data = pm.response.json()?.data;",
+                  "if (data?.accessToken) {",
+                  "  pm.environment.set('studentAccessToken', data.accessToken);",
+                  "  pm.collectionVariables.set('studentAccessToken', data.accessToken);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{studentEmail}}\",\n  \"password\": \"{{studentPassword}}\",\n  \"is_web\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/auth/user/login",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "auth",
+                "user",
+                "login"
+              ]
+            },
+            "description": "Returns `graphy` SSO for `defaultWebsiteCategoryId` (fallback 1). Saves `studentAccessToken`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 SSO (per category)",
+      "item": [
+        {
+          "name": "SSO JSON — default category (profile default / 1)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sso?format=json",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sso"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ]
+            },
+            "description": "Omitting websiteCategoryId → student's defaultWebsiteCategoryId (schema default 1)."
+          },
+          "response": []
+        },
+        {
+          "name": "SSO JSON — MBA (1)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sso?format=json&websiteCategoryId=1",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sso"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "websiteCategoryId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "SSO JSON — CLAT (3)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sso?format=json&websiteCategoryId=3",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sso"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "websiteCategoryId",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": "Creates/links Graphy learner on CLAT account if missing (find by email → create)."
+          },
+          "response": []
+        },
+        {
+          "name": "SSO JSON — IPMAT (4)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sso?format=json&websiteCategoryId=4",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sso"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "websiteCategoryId",
+                  "value": "4"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "SSO JSON — SSC (5)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sso?format=json&websiteCategoryId=5",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sso"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                },
+                {
+                  "key": "websiteCategoryId",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "SSO launch — body websiteCategoryId",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}},\n  \"landingPath\": \"/\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sso/launch",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sso",
+                "launch"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Graphy devices",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/learners/reset-device",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "learners",
+                "reset-device"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 Admin sync (all accounts vs one)",
+      "item": [
+        {
+          "name": "Sync status",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/status?websiteCategoryId={{websiteCategoryId}}",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "status"
+              ],
+              "query": [
+                {
+                  "key": "websiteCategoryId",
+                  "value": "{{websiteCategoryId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync packages — ALL configured accounts",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/packages",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "packages"
+              ]
+            },
+            "description": "Fans out to every category with MID+API_KEY in env."
+          },
+          "response": []
+        },
+        {
+          "name": "Sync packages — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/packages",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "packages"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync courses — ALL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/courses",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "courses"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync courses — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/courses",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "courses"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync promocodes — ALL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/promocodes",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "promocodes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync promocodes — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/promocodes",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "promocodes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync transactions — ALL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/transactions",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "transactions"
+              ]
+            },
+            "description": "After first completed cycle, cron uses ~2-day incremental window; webhooks cover live Success Transaction."
+          },
+          "response": []
+        },
+        {
+          "name": "Sync transactions — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/transactions",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "transactions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync active-learners — ALL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/active-learners",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "active-learners"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync active-learners — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/active-learners",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "active-learners"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync course-progress — ALL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/course-progress",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "course-progress"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync course-progress — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/course-progress",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "course-progress"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync product-contents — ALL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/product-contents",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "product-contents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync product-contents — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/product-contents",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "product-contents"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync liveclass-learners — ALL",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/liveclass-learners",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "liveclass-learners"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sync liveclass-learners — one category",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"websiteCategoryId\": {{websiteCategoryId}}\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/graphy/sync/liveclass-learners",
+              "host": [
+                "{{baseUrl}}api"
+              ],
+              "path": [
+                "graphy",
+                "sync",
+                "liveclass-learners"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Omit body / websiteCategoryId = all configured Graphy accounts. Pass `{ \"websiteCategoryId\": 3 }` for one account."
+    }
+  ],
+  "variable": [
+    {
+      "key": "websiteCategoryId",
+      "value": "1"
+    },
+    {
+      "key": "graphyWebhookSecret1",
+      "value": ""
+    },
+    {
+      "key": "graphyWebhookSecret3",
+      "value": ""
+    },
+    {
+      "key": "graphyWebhookSecret4",
+      "value": ""
+    },
+    {
+      "key": "graphyWebhookSecret5",
+      "value": ""
+    },
+    {
+      "key": "graphyProductId",
+      "value": ""
+    },
+    {
+      "key": "studentAccessToken",
+      "value": ""
+    },
+    {
+      "key": "adminAccessToken",
+      "value": ""
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {
   HEADER_NAV,
 } from "@/lib/constants";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { usePathname } from "next/navigation";
 
 interface MobileNavProps {
@@ -54,8 +55,13 @@ export function MobileNav({
   onSearch,
 }: MobileNavProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const { selectedCategory, selectCategory } = useSelectedWebsiteCategory({
+    pathnameSlug: activeCategorySlug,
+  });
   const activeCategory =
-    categories.find((cat) => cat.slug === activeCategorySlug) ?? null;
+    selectedCategory ??
+    categories.find((cat) => cat.slug === activeCategorySlug) ??
+    null;
 
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
 
@@ -105,12 +111,15 @@ export function MobileNav({
                   : "Choose your exam"}
               </p>
               {categories.map((cat) => {
-                const isActive = cat.slug === activeCategorySlug;
+                const isActive = activeCategory?.id === cat.id;
                 return (
                   <Link
                     key={cat.id}
                     href={`/category/${cat.slug}`}
-                    onClick={() => setIsOpen(false)}
+                    onClick={() => {
+                      selectCategory(cat);
+                      setIsOpen(false);
+                    }}
                     className={cn(
                       "block py-2.5 text-body font-medium transition-colors",
                       isActive

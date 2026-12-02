@@ -654,6 +654,11 @@ Format:
 - **Rationale:** Backend requires the header on account-side vertical APIs (discount form, checkout); sending it consistently avoids missing-header 400s.
 - **Consequences:** Buy Now BFF reads `categoryId` query / header (default 1). Verify accepts `websiteCategoryId` in the JSON body like pay.
 
+### 2026-12-02 — Selected exam vertical drives account APIs + Graphy SSO
+- **Decision:** Website Header and AccountHeader share an exam switcher. Selection is stored in `rodha_website_category_id` (cookie) + `selectedWebsiteCategoryIdAtom`. Student APIs without a package vertical use `preferredWebsiteCategoryHeaders()` (cookie, else `1`). Graphy SSO sends `?websiteCategoryId=` for the selected vertical (Multi Account collection).
+- **Rationale:** Multi-Graphy accounts (MBA=1, CLAT=3, IPMAT=4, SSC=5) need the live exam context, not a hardcoded MBA default.
+- **Consequences:** Switching exam on account refreshes SSR data; on the website it navigates to `/category/:slug` and keeps the preference. Package-scoped calls still prefer the package's own `websiteCategoryId`.
+
 ### 2026-11-23 — One checkout session for the sidebar and the checkout page
 - **Decision:** `src/lib/checkout/load-session.ts` builds a `CheckoutSession` (cart, add-ons, offers, discount state, student) for `/account/checkout` and `/api/checkout/session`. `useCheckout` + `CheckoutPanel` render both. Opening the sidebar re-adds the line (live prices, best promocode) and carries over still-valid add-ons and a better typed coupon.
 - **Rationale:** The sidebar must match the checkout page in features and errors without a second implementation.

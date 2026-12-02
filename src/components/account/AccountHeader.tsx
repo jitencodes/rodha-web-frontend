@@ -18,11 +18,13 @@ import {
 import { useAccountTheme } from "@/components/account/AccountThemeProvider";
 import { GlobalSearchDialog } from "@/components/layout/GlobalSearchDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
 import { accountQuickLinks } from "@/lib/search/quick-links";
 import { getInitials } from "@/lib/initials";
 import { getGraphyDashboardUrl } from "@/lib/constants";
 import { withSsoToken } from "@/lib/auth/sso";
 import { expireSessionClient, isUnauthorizedStatus } from "@/lib/auth/session-expired";
+import { readPreferredWebsiteCategoryIdClient } from "@/lib/api/website-category-preference";
 import { disconnectRealtime } from "@/lib/realtime/socket";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_SEARCH_PLACEHOLDER } from "@/data/account/user";
@@ -36,9 +38,14 @@ export type AccountHeaderUser = {
 type AccountHeaderProps = {
   onMenuClick: () => void;
   user: AccountHeaderUser;
+  showExamSwitcher?: boolean;
 };
 
-export function AccountHeader({ onMenuClick, user }: AccountHeaderProps) {
+export function AccountHeader({
+  onMenuClick,
+  user,
+  showExamSwitcher = false,
+}: AccountHeaderProps) {
   const router = useRouter();
   const { theme, toggleTheme } = useAccountTheme();
   const profileRef = useRef<HTMLDivElement>(null);
@@ -94,7 +101,10 @@ export function AccountHeader({ onMenuClick, user }: AccountHeaderProps) {
     if (graphyPending) return;
     setGraphyPending(true);
     try {
-      const res = await fetch("/api/graphy/sso");
+      const categoryId = readPreferredWebsiteCategoryIdClient();
+      const res = await fetch(
+        `/api/graphy/sso?websiteCategoryId=${encodeURIComponent(String(categoryId))}`
+      );
       if (isUnauthorizedStatus(res.status)) {
         await expireSessionClient();
         return;
@@ -162,6 +172,14 @@ export function AccountHeader({ onMenuClick, user }: AccountHeaderProps) {
           >
             <Search className="size-5" strokeWidth={1.75} />
           </button>
+
+          {showExamSwitcher ? (
+            <ExamSwitcher
+              variant="account"
+              onSelectMode="refresh"
+              className="min-w-0"
+            />
+          ) : null}
 
           <button
             type="button"

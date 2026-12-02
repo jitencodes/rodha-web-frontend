@@ -1,5 +1,5 @@
 import { apiGet, apiPostFormData } from "@/lib/api/client";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 import { mapDiscountConfig, mapDiscountCurrent } from "./mapper";
 import type {
   DiscountConfigApi,
@@ -15,11 +15,11 @@ const BASE_PATH = "api/website/student/discount-requests";
 
 type CategoryId = number | string | null | undefined;
 
-function authed(accessToken: string, categoryId: CategoryId) {
+async function authed(accessToken: string, categoryId: CategoryId) {
   return {
     accessToken,
     cache: "no-store" as const,
-    headers: websiteCategoryHeaders(categoryId),
+    headers: await preferredWebsiteCategoryHeaders(categoryId),
   };
 }
 
@@ -29,7 +29,7 @@ export async function getDiscountRequestConfig(
 ): Promise<DiscountConfigViewModel> {
   const data = await apiGet<DiscountConfigApi>(
     `${BASE_PATH}/config`,
-    authed(accessToken, categoryId)
+    await authed(accessToken, categoryId)
   );
   return mapDiscountConfig(data);
 }
@@ -42,7 +42,7 @@ export async function getCurrentDiscountRequest(
 ): Promise<DiscountCurrentViewModel> {
   const data = await apiGet<DiscountRequestCurrentApi>(
     `${BASE_PATH}/current?packageId=${encodeURIComponent(String(packageId))}`,
-    authed(accessToken, categoryId)
+    await authed(accessToken, categoryId)
   );
   return mapDiscountCurrent(data);
 }
@@ -70,7 +70,7 @@ export async function getMyDiscountRequests(
 ): Promise<DiscountRequestApi[]> {
   const data = await apiGet<DiscountRequestListApi>(
     BASE_PATH,
-    authed(accessToken, categoryId)
+    await authed(accessToken, categoryId)
   );
   return data?.items ?? [];
 }
@@ -82,7 +82,7 @@ export async function getMyDiscountRequest(
 ): Promise<DiscountRequestApi> {
   return apiGet<DiscountRequestApi>(
     `${BASE_PATH}/${encodeURIComponent(String(id))}`,
-    authed(accessToken, categoryId)
+    await authed(accessToken, categoryId)
   );
 }
 
@@ -95,7 +95,7 @@ export async function getMyDiscountRequestFileLink(
 ): Promise<DiscountRequestFileLinkApi> {
   return apiGet<DiscountRequestFileLinkApi>(
     `${BASE_PATH}/${encodeURIComponent(String(id))}/files/${encodeURIComponent(String(fileId))}`,
-    authed(accessToken, categoryId)
+    await authed(accessToken, categoryId)
   );
 }
 
@@ -106,7 +106,7 @@ export async function submitDiscountRequest(
 ): Promise<DiscountRequestApi> {
   return apiPostFormData<DiscountRequestApi>(BASE_PATH, form, {
     accessToken,
-    headers: websiteCategoryHeaders(categoryId),
+    headers: await preferredWebsiteCategoryHeaders(categoryId),
   });
 }
 
@@ -119,6 +119,6 @@ export async function resubmitDiscountRequest(
   return apiPostFormData<DiscountRequestApi>(
     `${BASE_PATH}/${encodeURIComponent(String(id))}/resubmit`,
     form,
-    { accessToken, headers: websiteCategoryHeaders(categoryId) }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders(categoryId) }
   );
 }

@@ -48,6 +48,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | CounsellingModalProvider | `CounsellingModalProvider.tsx` |
 | FloatingCounsellingCta | `FloatingCounsellingCta.tsx` |
 | Header | `Header.tsx` (no login control; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
+| ExamSwitcher | `ExamSwitcher.tsx` (`variant?: "website" \| "account"`; cookie + jotai selected vertical; navigate or refresh) |
 | MobileNav | `MobileNav.tsx` (mirrors header destinations; no Login / Sign Up) |
 | PromotionalBanner | `PromotionalBanner.tsx` (API announcements; 3D flip; countdown when `endAt`) |
 | PromoDialog | `PromoDialog.tsx` (once per 24h; `promotional-banner` API; IMAGE→link; VIDEO thumbnail→autoplay 1.5s; lead form when logged out) |
@@ -281,6 +282,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Hook | File |
 |------|------|
 | useCountdown | `useCountdown.ts` |
+| useSelectedWebsiteCategory | `useSelectedWebsiteCategory.ts` (cookie + jotai selected exam vertical for headers / APIs) |
 | useForumAttachments | `useForumAttachments.ts` (validated picked files + preview URLs for forum composers) |
 | useGroupChatRealtime | `useGroupChatRealtime.ts` (Socket.IO room events + typing for one study group / channel) |
 | useCounsellingModal | `useCounsellingModal.ts` |
