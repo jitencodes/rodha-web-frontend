@@ -1,6 +1,6 @@
 import { apiGet } from "@/lib/api/client";
 import { SOFT_BLOCK_STATUS } from "@/lib/api/soft-block";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 import { ApiError } from "@/lib/api/types";
 import {
   mapContinueWatchingItems,

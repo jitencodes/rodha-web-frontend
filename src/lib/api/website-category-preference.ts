@@ -1,9 +1,8 @@
 /**
- * Selected exam vertical for student APIs + Graphy SSO.
- * Shared by website Header and AccountHeader via cookie + jotai.
+ * Client-safe selected-exam cookie helpers.
+ * Server cookie reads live in `website-category-preference.server.ts`
+ * (do not import that file from Client Components).
  */
-
-import { cookies } from "next/headers";
 
 export const WEBSITE_CATEGORY_COOKIE = "rodha_website_category_id";
 
@@ -40,12 +39,6 @@ export function writePreferredWebsiteCategoryIdClient(categoryId: number): void 
   document.cookie = `${WEBSITE_CATEGORY_COOKIE}=${id}; Path=/; Max-Age=${COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
 }
 
-/** Server: preferred category from cookie (falls back to MBA = 1). */
-export async function getPreferredWebsiteCategoryId(): Promise<number> {
-  try {
-    const jar = await cookies();
-    return parseCategoryId(jar.get(WEBSITE_CATEGORY_COOKIE)?.value);
-  } catch {
-    return FALLBACK_ID;
-  }
+export function parsePreferredWebsiteCategoryId(value: unknown): number {
+  return parseCategoryId(value);
 }

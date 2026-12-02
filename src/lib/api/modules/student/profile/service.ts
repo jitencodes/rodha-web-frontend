@@ -6,11 +6,9 @@ import {
 } from "@/lib/api/env";
 import { ApiError, type ApiEnvelope } from "@/lib/api/types";
 import type { StudentProfileDetailApi } from "@/lib/api/modules/student/registration/types";
-import {
-  preferredWebsiteCategoryHeaders,
-  resolveWebsiteCategoryId,
-} from "@/lib/api/website-category";
-import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference";
+import { resolveWebsiteCategoryId } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
 import { mapStudentProfileDetail } from "./mapper";
 import type { StudentProfileViewModel } from "./types";
 

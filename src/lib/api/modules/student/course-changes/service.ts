@@ -1,7 +1,7 @@
 import { apiGet, apiPost } from "@/lib/api/client";
 import { buildApiQuery } from "@/lib/api/query";
 import { ApiError } from "@/lib/api/types";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 import {
   COURSE_CHANGE_PAGE_SIZE,
   courseChangeSubmitOutcome,

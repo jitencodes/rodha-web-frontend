@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/api/modules/auth/service";
 import { getActiveCategories } from "@/lib/api/modules/categories/service";
 import { getStudentProfile } from "@/lib/api/modules/student/profile/service";
 import type { AuthUserViewModel } from "@/lib/api/modules/auth/types";
-import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
 import { getAccessToken, getSessionUser } from "@/lib/auth/server-session";
 import { isUnauthorizedError } from "@/lib/auth/require-student";
 import "@/components/account/account-theme.css";
