@@ -30,7 +30,7 @@ export async function POST(request: Request, context: RouteContext) {
       accessToken,
       id,
       form,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json({ ok: true, data }, { status: 201 });
   } catch (error) {

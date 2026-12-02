@@ -11,7 +11,7 @@ import type {
   VerifyPaymentRequest,
   VerifyPaymentResponseApi,
 } from "@/lib/api/modules/student/cart/types";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 
 const CART_PATH = "api/website/student/cart";
 const CHECKOUT_PATH = "api/website/student/checkout";
@@ -24,7 +24,7 @@ export async function getStudentCart(
   return apiGet<StudentCartApi>(CART_PATH, {
     accessToken,
     cache: "no-store",
-    headers: websiteCategoryHeaders(websiteCategoryId),
+    headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
   });
 }
 
@@ -34,7 +34,7 @@ export async function clearStudentCart(
 ): Promise<StudentCartApi> {
   return apiDelete<StudentCartApi>(CART_PATH, {
     accessToken,
-    headers: websiteCategoryHeaders(websiteCategoryId),
+    headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
   });
 }
 
@@ -47,7 +47,7 @@ export async function addPackageToCart(
   return apiPost<StudentCartApi, { packageId: number; addonIds?: number[] }>(
     `${CART_PATH}/items`,
     { packageId, ...(addonIds.length ? { addonIds } : {}) },
-    { accessToken, headers: websiteCategoryHeaders(websiteCategoryId) }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders(websiteCategoryId) }
   );
 }
 
@@ -65,7 +65,7 @@ export async function setCartItemPromocode(
   return apiPatch<StudentCartApi, CartItemPromocodeBody>(
     `${CART_PATH}/items/${cartItemId}`,
     body,
-    { accessToken, headers: websiteCategoryHeaders(websiteCategoryId) }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders(websiteCategoryId) }
   );
 }
 
@@ -79,7 +79,7 @@ export async function setCartItemAddons(
   return apiPatch<StudentCartApi, { addonIds: number[] }>(
     `${CART_PATH}/items/${cartItemId}`,
     { addonIds },
-    { accessToken, headers: websiteCategoryHeaders(websiteCategoryId) }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders(websiteCategoryId) }
   );
 }
 
@@ -91,7 +91,7 @@ export async function removeCartItem(
 ): Promise<StudentCartApi> {
   return apiDelete<StudentCartApi>(`${CART_PATH}/items/${cartItemId}`, {
     accessToken,
-    headers: websiteCategoryHeaders(websiteCategoryId),
+    headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
   });
 }
 
@@ -105,7 +105,7 @@ export async function getPackagePromocodes(
     {
       accessToken,
       cache: "no-store",
-      headers: websiteCategoryHeaders(websiteCategoryId),
+      headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
     }
   );
 }
@@ -123,7 +123,7 @@ export async function checkoutStudentCart(
       accessToken,
       headers: {
         "x-channel": "WEB",
-        ...websiteCategoryHeaders(websiteCategoryId),
+        ...await preferredWebsiteCategoryHeaders(websiteCategoryId),
       },
     }
   );
@@ -137,6 +137,6 @@ export async function verifyRazorpayPayment(
   return apiPost<VerifyPaymentResponseApi, VerifyPaymentRequest>(
     VERIFY_PATH,
     body,
-    { accessToken, headers: websiteCategoryHeaders(websiteCategoryId) }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders(websiteCategoryId) }
   );
 }

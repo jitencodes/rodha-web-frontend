@@ -23,7 +23,7 @@ export async function GET(request: Request, context: RouteContext) {
       accessToken,
       id,
       fileId,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json(
       { ok: true, data },

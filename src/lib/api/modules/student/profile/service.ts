@@ -6,7 +6,11 @@ import {
 } from "@/lib/api/env";
 import { ApiError, type ApiEnvelope } from "@/lib/api/types";
 import type { StudentProfileDetailApi } from "@/lib/api/modules/student/registration/types";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import {
+  preferredWebsiteCategoryHeaders,
+  resolveWebsiteCategoryId,
+} from "@/lib/api/website-category";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference";
 import { mapStudentProfileDetail } from "./mapper";
 import type { StudentProfileViewModel } from "./types";
 
@@ -22,7 +26,7 @@ export async function getStudentProfile(
       {
         accessToken,
         cache: "no-store",
-        headers: websiteCategoryHeaders(websiteCategoryId),
+        headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
       }
     );
     return mapStudentProfileDetail(data ?? {});
@@ -46,7 +50,7 @@ export async function updateStudentPassword(
       currentPassword,
       newPassword,
     },
-    { accessToken, headers: websiteCategoryHeaders(websiteCategoryId) }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders(websiteCategoryId) }
   );
 }
 
@@ -108,21 +112,32 @@ export async function updateProfilePicture(
   return envelope.data;
 }
 
-export async function getGraphySso(accessToken: string): Promise<{
+export async function getGraphySso(
+  accessToken: string,
+  websiteCategoryId?: number | string | null
+): Promise<{
   ssoToken: string;
   ssoUrl: string;
   graphyLearnerId: string;
 } | null> {
+  const categoryId = String(
+    websiteCategoryId != null && String(websiteCategoryId).trim() !== ""
+      ? resolveWebsiteCategoryId(websiteCategoryId)
+      : await getPreferredWebsiteCategoryId()
+  );
   const data = await apiGet<{
     graphy?: {
       ssoToken?: string;
       ssoUrl?: string;
       graphyLearnerId?: string;
     };
-  }>("api/graphy/sso?format=json", {
-    accessToken,
-    cache: "no-store",
-  });
+  }>(
+    `api/graphy/sso?format=json&websiteCategoryId=${encodeURIComponent(categoryId)}`,
+    {
+      accessToken,
+      cache: "no-store",
+    }
+  );
 
   const graphy = data.graphy;
   if (!graphy) return null;

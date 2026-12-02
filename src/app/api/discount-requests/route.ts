@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   try {
     const items = await getMyDiscountRequests(
       accessToken,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json({ ok: true, items });
   } catch (error) {
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const data = await submitDiscountRequest(
       accessToken,
       form,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json({ ok: true, data }, { status: 201 });
   } catch (error) {

@@ -21,7 +21,7 @@ export async function GET(request: Request, context: RouteContext) {
     const data = await getMyDiscountRequest(
       accessToken,
       id,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json({ ok: true, data });
   } catch (error) {

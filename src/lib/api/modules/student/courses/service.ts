@@ -25,7 +25,7 @@ import type {
 } from "@/lib/api/modules/student/courses/types";
 import { parseQuickActionType } from "@/lib/account/course-content-filters";
 import type { ContinueWatchingItem } from "@/lib/account/types";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
 
 const COURSES_PATH = "api/website/student/courses";
 
@@ -83,7 +83,7 @@ export async function getStudentCourses(
   const data = await apiGet<StudentCoursesListDataApi>(`${COURSES_PATH}${qs}`, {
     accessToken,
     cache: "no-store",
-    headers: websiteCategoryHeaders(),
+    headers: await preferredWebsiteCategoryHeaders(),
   });
 
   return {
@@ -115,7 +115,7 @@ export async function setStudentCourseArchived(
   const data = await apiPatch<StudentCourseArchiveApi, { archived: boolean }>(
     `${COURSES_PATH}/${encodeURIComponent(courseId)}/archive`,
     { archived },
-    { accessToken, headers: websiteCategoryHeaders() }
+    { accessToken, headers: await preferredWebsiteCategoryHeaders() }
   );
   return data?.archivedAt ?? null;
 }
@@ -142,7 +142,7 @@ export async function getStudentCourseDetail(
     {
       accessToken,
       cache: "no-store",
-      headers: websiteCategoryHeaders(),
+      headers: await preferredWebsiteCategoryHeaders(),
     }
   );
   return mapStudentCourseDetail(data);
@@ -162,7 +162,7 @@ export async function getStudentCourseFilterOptions(
       {
         accessToken,
         cache: "no-store",
-        headers: websiteCategoryHeaders(),
+        headers: await preferredWebsiteCategoryHeaders(),
       }
     );
     return mapStudentCourseFilterOptions(data);
@@ -190,7 +190,7 @@ export async function getStudentCourseChapterOptions(
       {
         accessToken,
         cache: "no-store",
-        headers: websiteCategoryHeaders(),
+        headers: await preferredWebsiteCategoryHeaders(),
       }
     );
     return mapStudentCourseChapterOptions(data.items);
@@ -237,7 +237,7 @@ export async function getQuickActions(
     {
       accessToken,
       cache: "no-store",
-      headers: websiteCategoryHeaders(),
+      headers: await preferredWebsiteCategoryHeaders(),
     }
   );
 
