@@ -21,7 +21,9 @@ export function getApiBaseUrl(): string | null {
  * it when the socket is served from another origin.
  */
 export function getRealtimeServerUrl(): string | null {
-  const override = process.env.NEXT_PUBLIC_REALTIME_URL?.trim();
+  const override =
+    process.env.NEXT_PUBLIC_REALTIME_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SOCKET_BASE_URL?.trim();
   if (override) {
     try {
       return new URL(override).origin;

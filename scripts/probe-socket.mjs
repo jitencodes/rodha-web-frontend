@@ -18,7 +18,9 @@ function readEnv(name) {
 }
 
 function resolveOrigin() {
-  const override = readEnv("NEXT_PUBLIC_REALTIME_URL");
+  const override =
+    readEnv("NEXT_PUBLIC_REALTIME_URL") ||
+    readEnv("NEXT_PUBLIC_SOCKET_BASE_URL");
   if (override) {
     try {
       return new URL(override).origin;
