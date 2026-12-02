@@ -23,6 +23,10 @@ const nextConfig: NextConfig = {
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "",
     NEXT_PUBLIC_GTM_ID: process.env.NEXT_PUBLIC_GTM_ID ?? "",
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "",
+    NEXT_PUBLIC_SOCKET_BASE_URL:
+      process.env.NEXT_PUBLIC_SOCKET_BASE_URL ?? "",
+    NEXT_PUBLIC_REALTIME_URL: process.env.NEXT_PUBLIC_REALTIME_URL ?? "",
+    NEXT_PUBLIC_REALTIME_PATH: process.env.NEXT_PUBLIC_REALTIME_PATH ?? "",
   },
 images: {
   // Keep only if your existing S3/NAT64 setup requires it.
@@ -71,6 +75,35 @@ images: {
     },
   ],
 },
+  /**
+   * Proxy Socket.IO through the Next origin so HTTPS pages can reach a plain
+   * HTTP socket host without mixed-content blocks. Browser dials
+   * `/socket.io` on this site; Node rewrites to SOCKET_BASE_URL.
+   */
+  async rewrites() {
+    const socketTarget =
+      process.env.NEXT_PUBLIC_SOCKET_BASE_URL?.trim() ||
+      process.env.NEXT_PUBLIC_REALTIME_URL?.trim() ||
+      "";
+    let origin = "";
+    try {
+      origin = socketTarget ? new URL(socketTarget).origin : "";
+    } catch {
+      origin = "";
+    }
+    if (!origin || !/^https?:\/\//i.test(origin)) return [];
+    return [
+      {
+        source: "/socket.io",
+        destination: `${origin}/socket.io`,
+      },
+      {
+        source: "/socket.io/:path*",
+        destination: `${origin}/socket.io/:path*`,
+      },
+    ];
+  },
+
   async redirects() {
     const homeRedirects =
       defaultHomePath === "/"

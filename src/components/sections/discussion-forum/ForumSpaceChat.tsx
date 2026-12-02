@@ -289,6 +289,7 @@ export function ForumSpaceChat({
   /** Removed from the group while it was open (`group:user_removed`). */
   const [removed, setRemoved] = useState(false);
   const [unseen, setUnseen] = useState(0);
+  const [nearBottom, setNearBottom] = useState(true);
   const [panelOpen, setPanelOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState("");
@@ -353,6 +354,8 @@ export function ForumSpaceChat({
     const el = listRef.current;
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+    nearBottomRef.current = true;
+    setNearBottom(true);
     setUnseen(0);
   };
 
@@ -928,8 +931,11 @@ export function ForumSpaceChat({
             className="h-full overflow-y-auto overscroll-contain bg-section-cream/60 px-3 pb-4 sm:px-5"
             onScroll={(event) => {
               const el = event.currentTarget;
-              nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
-              if (nearBottomRef.current && unseen) {
+              const atBottom =
+                el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;
+              nearBottomRef.current = atBottom;
+              setNearBottom(atBottom);
+              if (atBottom && unseen) {
                 setUnseen(0);
                 scheduleRead();
               }
@@ -994,14 +1000,16 @@ export function ForumSpaceChat({
             )}
           </div>
 
-          {unseen > 0 ? (
+          {!nearBottom ? (
             <button
               type="button"
               onClick={() => scrollToBottom()}
-              className="btn-primary absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full px-3 text-caption font-semibold shadow-lg"
+              className="absolute bottom-3 left-1/2 z-20 inline-flex h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-orange-200 bg-white px-3.5 text-caption font-semibold text-orange-700 shadow-[0_8px_24px_rgba(15,23,42,0.12)] transition hover:border-orange-300 hover:bg-orange-50"
             >
-              <ArrowDown className="size-3.5" aria-hidden />
-              {unseen} new {unseen === 1 ? "message" : "messages"}
+              <ArrowDown className="size-3.5 shrink-0" aria-hidden />
+              {unseen > 0
+                ? `${unseen} new ${unseen === 1 ? "message" : "messages"}`
+                : "Scroll to bottom"}
             </button>
           ) : null}
         </div>

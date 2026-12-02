@@ -1,6 +1,10 @@
 import { io, type Socket } from "socket.io-client";
 
-import { getRealtimePath, getRealtimeServerUrl } from "@/lib/api/env";
+import {
+  getRealtimePath,
+  getRealtimeServerUrl,
+  usesSameOriginSocketProxy,
+} from "@/lib/api/env";
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import { expireSessionClient } from "@/lib/auth/session-expired";
 
@@ -18,6 +22,7 @@ let unauthorizedHandled = false;
 let openChat: OpenGroupChat | null = null;
 let roomHandlers: GroupRoomHandlers | null = null;
 let personalHandlers: PersonalRealtimeHandlers | null = null;
+let boundUrl: string | null = null;
 
 function emitJoin(groupId: number) {
   socket?.emit("group:join", { groupId }, (res?: RealtimeAck) => {
@@ -81,20 +86,35 @@ function ensureSocket(token: string): Socket | null {
   const url = getRealtimeServerUrl();
   if (!url || typeof window === "undefined") return null;
 
+  // Recreate when the resolved origin changes (e.g. after a bad first attempt).
+  if (socket && boundUrl && boundUrl !== url) {
+    socket.removeAllListeners();
+    socket.disconnect();
+    socket = null;
+    boundUrl = null;
+  }
+
   if (!socket) {
     const extraHeaders: Record<string, string> = {};
     // Free ngrok interstitial can block the Engine.IO handshake.
     if (/ngrok/i.test(url)) {
       extraHeaders["ngrok-skip-browser-warning"] = "true";
     }
+    const sameOriginProxy = usesSameOriginSocketProxy();
     socket = io(url, {
       path: getRealtimePath(),
       auth: { token },
-      // Prefer websocket; fall back to polling when the proxy blocks upgrades.
-      transports: ["websocket", "polling"],
+      // Next.js rewrites proxy HTTP polling reliably; WS upgrade often fails.
+      transports: sameOriginProxy
+        ? ["polling", "websocket"]
+        : ["websocket", "polling"],
       autoConnect: false,
+      reconnection: true,
+      reconnectionAttempts: 8,
+      reconnectionDelay: 800,
       extraHeaders,
     });
+    boundUrl = url;
     bindLifecycle(socket);
     if (roomHandlers) attachRoom(socket, roomHandlers);
   }
@@ -160,7 +180,12 @@ export async function connectRealtime(): Promise<void> {
 /** Drop the shared connection. Call on logout. */
 export function disconnectRealtime(): void {
   currentToken = null;
-  socket?.disconnect();
+  boundUrl = null;
+  if (socket) {
+    socket.removeAllListeners();
+    socket.disconnect();
+    socket = null;
+  }
 }
 
 export function setPersonalHandlers(
@@ -208,6 +233,12 @@ export function bindGroupChat(
   roomHandlers = handlers;
   if (socket) attachRoom(socket, handlers);
   if (socket?.connected) emitJoin(groupId);
+
+  // Ensure the shared connection is up (RealtimeProvider may not have finished).
+  void connectRealtime().then(() => {
+    if (openChat !== chat) return;
+    if (socket?.connected) emitJoin(groupId);
+  });
 
   return () => {
     emitGroupTyping(groupId, false);

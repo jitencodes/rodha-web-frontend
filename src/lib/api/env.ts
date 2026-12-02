@@ -15,30 +15,74 @@ export function getApiBaseUrl(): string | null {
   return raw.endsWith("/") ? raw : `${raw}/`;
 }
 
-/**
- * Socket.IO server origin.
- * Prefer `NEXT_PUBLIC_SOCKET_BASE_URL` (direct host/IP) so the browser does not
- * hit the REST API domain — that proxy often 404s `/socket.io` and triggers CORS.
- * `NEXT_PUBLIC_REALTIME_URL` is an alias. Only if both are empty do we fall back
- * to the API origin (which still requires `/socket.io` to be proxied).
- */
-export function getRealtimeServerUrl(): string | null {
+/** Direct Socket.IO host from env (may be plain HTTP). */
+export function getSocketProxyTarget(): string | null {
   const override =
     process.env.NEXT_PUBLIC_SOCKET_BASE_URL?.trim() ||
     process.env.NEXT_PUBLIC_REALTIME_URL?.trim();
-  if (override) {
+  if (!override) return null;
+  try {
+    return new URL(override).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Socket.IO origin the browser should dial.
+ *
+ * HTTPS pages cannot open `http://` socket hosts (mixed content). In that case
+ * we return the page origin and Next.js rewrites `/socket.io` to the HTTP host.
+ */
+export function getRealtimeServerUrl(): string | null {
+  const target = getSocketProxyTarget();
+  if (typeof window !== "undefined") {
+    if (target) {
+      try {
+        const parsed = new URL(target);
+        if (
+          window.location.protocol === "https:" &&
+          parsed.protocol === "http:"
+        ) {
+          return window.location.origin;
+        }
+        return parsed.origin;
+      } catch {
+        return null;
+      }
+    }
+    const base = getApiBaseUrl();
+    if (!base) return null;
     try {
-      return new URL(override).origin;
+      return new URL(base).origin;
     } catch {
       return null;
     }
   }
+
+  // SSR / config: prefer the configured socket host, else the API origin.
+  if (target) return target;
   const base = getApiBaseUrl();
   if (!base) return null;
   try {
     return new URL(base).origin;
   } catch {
     return null;
+  }
+}
+
+/** True when the browser must use same-origin + rewrite (HTTPS → HTTP socket). */
+export function usesSameOriginSocketProxy(): boolean {
+  if (typeof window === "undefined") return false;
+  const target = getSocketProxyTarget();
+  if (!target) return false;
+  try {
+    const parsed = new URL(target);
+    return (
+      window.location.protocol === "https:" && parsed.protocol === "http:"
+    );
+  } catch {
+    return false;
   }
 }
 
@@ -83,7 +127,6 @@ export function getPurchaseToastMs(): number {
   );
 }
 
-/** Pause between one recent-purchase toast closing and the next one opening. */
 export function getPurchaseToastGapMs(): number {
   return readPositiveInt(
     process.env.NEXT_PUBLIC_PURCHASE_TOAST_GAP_MS,
@@ -91,18 +134,14 @@ export function getPurchaseToastGapMs(): number {
   );
 }
 
-function readPositiveInt(raw: string | undefined, fallback: number): number {
-  const trimmed = raw?.trim();
-  if (!trimmed) return fallback;
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+export function getApiRevalidateSeconds(): number {
+  return readPositiveInt(
+    process.env.API_REVALIDATE_SECONDS,
+    DEFAULT_REVALIDATE_SECONDS
+  );
 }
 
-export function getApiRevalidateSeconds(): number {
-  const raw = process.env.API_REVALIDATE_SECONDS?.trim();
-  if (!raw) return DEFAULT_REVALIDATE_SECONDS;
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed >= 0
-    ? parsed
-    : DEFAULT_REVALIDATE_SECONDS;
+function readPositiveInt(raw: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(String(raw ?? ""), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }

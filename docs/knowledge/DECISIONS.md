@@ -664,6 +664,11 @@ Format:
 - **Rationale:** Forum/channels rely on FCM (Socket.IO is `group_chat` only). FE can ship permission + token acquisition while backend finishes the upsert endpoint.
 - **Consequences:** Push is inactive until Firebase env + backend API are both live. Empty Firebase env disables the provider entirely.
 
+### 2026-12-02 — Same-origin Socket.IO proxy for HTTPS sites
+- **Decision:** When `NEXT_PUBLIC_SOCKET_BASE_URL` is plain HTTP and the page is HTTPS, the client dials `window.location.origin` + `/socket.io`. `next.config` rewrites that path to the HTTP Node host. Group chat `bindGroupChat` also calls `connectRealtime()`.
+- **Rationale:** Browsers block mixed content (HTTPS → HTTP WS/XHR). The public API domain still does not forward `/socket.io`.
+- **Consequences:** Polling through the Next rewrite is the reliable path; prefer TLS on the socket host later. Chat shows a “new messages / Scroll to bottom” pill when the user is not at the bottom.
+
 ### 2026-11-23 — One checkout session for the sidebar and the checkout page
 - **Decision:** `src/lib/checkout/load-session.ts` builds a `CheckoutSession` (cart, add-ons, offers, discount state, student) for `/account/checkout` and `/api/checkout/session`. `useCheckout` + `CheckoutPanel` render both. Opening the sidebar re-adds the line (live prices, best promocode) and carries over still-valid add-ons and a better typed coupon.
 - **Rationale:** The sidebar must match the checkout page in features and errors without a second implementation.

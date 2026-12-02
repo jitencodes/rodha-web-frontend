@@ -332,7 +332,7 @@ Update this file after every meaningful implementation task.
 
 | Item | Owner | Impact |
 |------|-------|--------|
-| Public API hosts do not proxy `/socket.io` (`innowrap.co.in` / `api.rodha.co.in` → poll/404) | Backend / infra | Dev can point `NEXT_PUBLIC_REALTIME_URL` / `NEXT_PUBLIC_SOCKET_BASE_URL` at a live Node origin (verified `http://65.2.106.71:5000` → handshake `unauthorized` with probe token). Production still needs the reverse proxy to forward `/socket.io` with WebSocket upgrade. |
+| Public API hosts do not proxy `/socket.io` | Backend / infra | Mitigated on the website: HTTPS pages use same-origin `/socket.io` rewritten to `NEXT_PUBLIC_SOCKET_BASE_URL` (plain HTTP Node host). Prefer a proper TLS/proxy later. |
 | Student FCM token upsert API | Backend | FE obtains + caches token; `POST api/website/student/fcm-token` still pending |
 | Transparent faculty / student PNGs | Client | Course/Faculty/Results cutout look |
 | Graphy / ThinkExam / Buddy URLs | Client | CTA targets |
