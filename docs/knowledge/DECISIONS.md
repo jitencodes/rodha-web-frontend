@@ -706,3 +706,8 @@ Format:
 - **Decision:** The sidebar and profile "Complete registration" buttons show until the form is submitted. The popup and the block follow `required` / `overdue` (registrationActive package, not submitted).
 - **Rationale:** Product decision: students with no registrationActive package may still fill the form.
 - **Consequences:** Without an enrolled package, Course / Batch Enrolled show "—" and Books is hidden unless the API sets `requiresBooks`.
+
+### 2026-12-02 — One Jotai store per shell
+- **Decision:** Account and website shells use the single `WebsiteStoreProvider` store. Nested providers (e.g. `AccountUserProvider`) hydrate atoms into it and never mount their own `<Provider>`.
+- **Rationale:** A nested store hid the account ExamSwitcher and pinned the selected category to the default.
+- **Consequences:** Client callers without a known package vertical send no category header, so BFFs read the selected-exam cookie.

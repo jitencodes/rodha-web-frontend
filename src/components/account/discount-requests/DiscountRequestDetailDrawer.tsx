@@ -18,7 +18,7 @@ import type {
   DiscountRequestFileLinkApi,
   DiscountRequestSchoolApi,
 } from "@/lib/api/modules/student/discount-requests/types";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { explicitWebsiteCategoryHeaders } from "@/lib/api/website-category";
 import { fetchAuthed } from "@/lib/auth/session-expired";
 
 type DiscountRequestDetailDrawerProps = {
@@ -31,7 +31,7 @@ type DiscountRequestDetailDrawerProps = {
 };
 
 function categoryHeaders(request: DiscountRequestApi | null) {
-  return websiteCategoryHeaders(request?.item?.websiteCategoryId);
+  return explicitWebsiteCategoryHeaders(request?.item?.websiteCategoryId);
 }
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {

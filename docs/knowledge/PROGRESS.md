@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-02 (student notifications dropdown + FCM register/unregister)
+**Last updated:** 2026-12-02 (account ExamSwitcher restored; category header fallbacks fixed)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.

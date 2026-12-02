@@ -17,6 +17,18 @@ export function resolveWebsiteCategoryId(value: unknown): number {
   return toCategoryId(value) ?? DEFAULT_WEBSITE_CATEGORY_ID;
 }
 
+/**
+ * Header only when an explicit id is known (e.g. the package vertical).
+ * Otherwise sends nothing, so the BFF falls back to the selected-exam cookie
+ * instead of pinning the default category.
+ */
+export function explicitWebsiteCategoryHeaders(
+  categoryId?: number | string | null
+): Record<string, string> {
+  const id = toCategoryId(categoryId);
+  return id ? { [WEBSITE_CATEGORY_HEADER]: String(id) } : {};
+}
+
 export function websiteCategoryHeaders(
   categoryId?: number | string | null
 ): Record<string, string> {
