@@ -16,14 +16,16 @@ export function getApiBaseUrl(): string | null {
 }
 
 /**
- * Socket.IO server origin. Defaults to the API host (the REST base includes a
- * path, `/rodha/`, the socket does not). `NEXT_PUBLIC_REALTIME_URL` overrides
- * it when the socket is served from another origin.
+ * Socket.IO server origin.
+ * Prefer `NEXT_PUBLIC_SOCKET_BASE_URL` (direct host/IP) so the browser does not
+ * hit the REST API domain — that proxy often 404s `/socket.io` and triggers CORS.
+ * `NEXT_PUBLIC_REALTIME_URL` is an alias. Only if both are empty do we fall back
+ * to the API origin (which still requires `/socket.io` to be proxied).
  */
 export function getRealtimeServerUrl(): string | null {
   const override =
-    process.env.NEXT_PUBLIC_REALTIME_URL?.trim() ||
-    process.env.NEXT_PUBLIC_SOCKET_BASE_URL?.trim();
+    process.env.NEXT_PUBLIC_SOCKET_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_REALTIME_URL?.trim();
   if (override) {
     try {
       return new URL(override).origin;
