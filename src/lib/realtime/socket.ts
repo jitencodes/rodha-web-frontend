@@ -56,6 +56,9 @@ function bindLifecycle(target: Socket) {
   });
 
   target.on("connect_error", (err: Error) => {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[realtime] connect_error", err.message);
+    }
     if (err.message !== "unauthorized" || unauthorizedHandled) return;
     unauthorizedHandled = true;
     disconnectRealtime();
@@ -79,11 +82,18 @@ function ensureSocket(token: string): Socket | null {
   if (!url || typeof window === "undefined") return null;
 
   if (!socket) {
+    const extraHeaders: Record<string, string> = {};
+    // Free ngrok interstitial can block the Engine.IO handshake.
+    if (/ngrok/i.test(url)) {
+      extraHeaders["ngrok-skip-browser-warning"] = "true";
+    }
     socket = io(url, {
       path: getRealtimePath(),
       auth: { token },
-      transports: ["websocket"],
+      // Prefer websocket; fall back to polling when the proxy blocks upgrades.
+      transports: ["websocket", "polling"],
       autoConnect: false,
+      extraHeaders,
     });
     bindLifecycle(socket);
     if (roomHandlers) attachRoom(socket, roomHandlers);
@@ -218,4 +228,9 @@ export function bindGroupChat(
 export function emitGroupTyping(groupId: number, isTyping: boolean): void {
   if (!socket?.connected || !Number.isFinite(groupId)) return;
   socket.emit("typing", { groupId, isTyping });
+}
+
+/** Dev / diagnostics — whether the shared socket is live. */
+export function isRealtimeConnected(): boolean {
+  return Boolean(socket?.connected);
 }

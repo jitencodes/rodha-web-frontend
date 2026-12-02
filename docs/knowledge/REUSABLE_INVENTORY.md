@@ -283,6 +283,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 |------|------|
 | useCountdown | `useCountdown.ts` |
 | useSelectedWebsiteCategory | `useSelectedWebsiteCategory.ts` (cookie + jotai selected exam vertical for headers / APIs) |
+| FCM helpers | `src/lib/firebase/config.ts`, `messaging.ts` — web push token + SW registration |
+| FcmProvider | `providers/FcmProvider.tsx` (logged-in FCM token sync; no-op without Firebase env) |
 | useForumAttachments | `useForumAttachments.ts` (validated picked files + preview URLs for forum composers) |
 | useGroupChatRealtime | `useGroupChatRealtime.ts` (Socket.IO room events + typing for one study group / channel) |
 | useCounsellingModal | `useCounsellingModal.ts` |
