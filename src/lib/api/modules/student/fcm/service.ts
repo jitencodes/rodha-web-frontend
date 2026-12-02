@@ -1,34 +1,42 @@
-import { apiPost } from "@/lib/api/client";
+import {
+  registerFcmToken,
+  unregisterFcmToken,
+} from "@/lib/api/modules/notifications/service";
 import { ApiError } from "@/lib/api/types";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
-
-/**
- * Upstream path once the backend ships FCM token upsert.
- * Until then the BFF soft-fails and keeps the token client-side.
- */
-const FCM_TOKEN_PATH = "api/website/student/fcm-token";
 
 export type RegisterFcmTokenInput = {
   token: string;
-  platform?: "web";
+  platform?: "web" | "ios" | "android";
 };
 
 /**
- * Register / refresh the browser FCM token with the student API.
- * Throws ApiError when the upstream rejects; 404 means "not ready yet".
+ * Register / refresh the browser FCM token (`POST api/notifications/fcm/register`).
+ * Soft-fails 404/501 so older environments without the route still boot.
  */
 export async function registerStudentFcmToken(
   accessToken: string,
   input: RegisterFcmTokenInput
 ): Promise<{ ok: true } | { ok: false; pending: true }> {
   try {
-    await apiPost(FCM_TOKEN_PATH, {
+    await registerFcmToken(accessToken, {
       token: input.token,
       platform: input.platform ?? "web",
-    }, {
-      accessToken,
-      headers: await preferredWebsiteCategoryHeaders(),
     });
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 404 || error.status === 501)) {
+      return { ok: false, pending: true };
+    }
+    throw error;
+  }
+}
+
+export async function unregisterStudentFcmToken(
+  accessToken: string,
+  token: string
+): Promise<{ ok: true } | { ok: false; pending: true }> {
+  try {
+    await unregisterFcmToken(accessToken, token);
     return { ok: true };
   } catch (error) {
     if (error instanceof ApiError && (error.status === 404 || error.status === 501)) {
