@@ -8,7 +8,7 @@ import type {
   AccountPaymentStatus,
 } from "@/lib/account/types";
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 
 interface OrderItemApi {
   title?: string;

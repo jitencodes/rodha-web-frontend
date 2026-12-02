@@ -5,7 +5,7 @@ import {
   getApiSource,
 } from "@/lib/api/env";
 import { ApiError, type ApiEnvelope } from "@/lib/api/types";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 import { mapStudentRegistrationForm } from "./mapper";
 import type {
   RegistrationFormApi,

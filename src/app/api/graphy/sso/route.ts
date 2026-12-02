@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { getGraphySso } from "@/lib/api/modules/student/profile/service";
 import { resolveWebsiteCategoryId } from "@/lib/api/website-category";
-import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
 import { ApiError } from "@/lib/api/types";
 
 export const runtime = "nodejs";

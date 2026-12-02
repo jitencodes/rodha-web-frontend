@@ -1,5 +1,5 @@
 import { apiGet, apiPostFormData } from "@/lib/api/client";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 import { mapDiscountConfig, mapDiscountCurrent } from "./mapper";
 import type {
   DiscountConfigApi,

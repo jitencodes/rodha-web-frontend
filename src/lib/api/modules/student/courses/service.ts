@@ -25,7 +25,7 @@ import type {
 } from "@/lib/api/modules/student/courses/types";
 import { parseQuickActionType } from "@/lib/account/course-content-filters";
 import type { ContinueWatchingItem } from "@/lib/account/types";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 
 const COURSES_PATH = "api/website/student/courses";
 

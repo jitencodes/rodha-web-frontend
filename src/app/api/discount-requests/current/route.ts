@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentDiscountRequest } from "@/lib/api/modules/student/discount-requests/service";
-import { readWebsiteCategoryId } from "@/lib/api/website-category";
+import { readWebsiteCategoryId } from "@/lib/api/website-category.server";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { bffErrorResponse, bffUnauthorized } from "@/lib/http/bff-response";
 

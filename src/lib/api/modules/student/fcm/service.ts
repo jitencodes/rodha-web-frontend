@@ -1,6 +1,6 @@
 import { apiPost } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 
 /**
  * Upstream path once the backend ships FCM token upsert.

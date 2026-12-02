@@ -6,7 +6,7 @@ import {
   clearStudentCart,
 } from "@/lib/api/modules/student/cart/service";
 import { ApiError } from "@/lib/api/types";
-import { readWebsiteCategoryId } from "@/lib/api/website-category";
+import { readWebsiteCategoryId } from "@/lib/api/website-category.server";
 import { publicUrl } from "@/lib/http/public-origin";
 
 export const runtime = "nodejs";

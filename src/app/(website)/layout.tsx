@@ -10,7 +10,7 @@ import { getActiveAnnouncements } from "@/lib/api/modules/announcements/service"
 import { getActiveCategories } from "@/lib/api/modules/categories/service";
 import { getPromotionalBanner } from "@/lib/api/modules/promotional-banner/service";
 import { getRecentPurchases } from "@/lib/api/modules/recent-purchases/service";
-import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
 import { getAccessToken } from "@/lib/auth/server-session";
 
 export default async function WebsiteLayout({

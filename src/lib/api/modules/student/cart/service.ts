@@ -11,7 +11,7 @@ import type {
   VerifyPaymentRequest,
   VerifyPaymentResponseApi,
 } from "@/lib/api/modules/student/cart/types";
-import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 
 const CART_PATH = "api/website/student/cart";
 const CHECKOUT_PATH = "api/website/student/checkout";
