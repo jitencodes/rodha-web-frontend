@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, Loader2 } from "lucide-react";
 
 import type { NotificationViewModel } from "@/lib/api/modules/notifications/types";
-import { formatForumRelativeTime } from "@/lib/forum/format";
+import { formatRelativeTime } from "@/lib/relative-time";
 import { fetchAuthed, isUnauthorizedStatus } from "@/lib/auth/session-expired";
 import { cn } from "@/lib/utils";
 
@@ -160,7 +160,7 @@ export function AccountNotificationsDropdown({
                       ) : null}
                       {item.createdAt ? (
                         <p className="mt-1 text-[11px] text-[var(--account-text-muted)]">
-                          {formatForumRelativeTime(item.createdAt)}
+                          {formatRelativeTime(item.createdAt)}
                         </p>
                       ) : null}
                     </div>
