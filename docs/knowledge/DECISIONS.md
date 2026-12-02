@@ -660,9 +660,14 @@ Format:
 - **Consequences:** Switching exam on account refreshes SSR data; on the website it navigates to `/category/:slug` and keeps the preference. Package-scoped calls still prefer the package's own `websiteCategoryId`.
 
 ### 2026-12-02 — Web FCM scaffold before backend token API
-- **Decision:** Integrate Firebase Messaging on the website now (`FcmProvider`, generated SW, BFF `/api/account/fcm-token`). When upstream `api/website/student/fcm-token` is missing (404/501), treat registration as `pending` and keep the token in `localStorage`.
+- **Decision:** Integrate Firebase Messaging on the website now (`FcmProvider`, generated SW, BFF `/api/account/fcm-token`). When upstream FCM routes are missing (404/501), treat registration as `pending` and keep the token in `localStorage`.
 - **Rationale:** Forum/channels rely on FCM (Socket.IO is `group_chat` only). FE can ship permission + token acquisition while backend finishes the upsert endpoint.
 - **Consequences:** Push is inactive until Firebase env + backend API are both live. Empty Firebase env disables the provider entirely.
+
+### 2026-12-02 — Student notifications via list API (no unread count)
+- **Decision:** Account Bell loads `GET api/notifications/student/list` through BFF `/api/account/notifications`. Opening the dropdown clears a local unread hint; there is no separate mark-read or unread-count endpoint (list fetch marks returned items seen). FCM register/unregister use `api/notifications/fcm/register|unregister`.
+- **Rationale:** Matches shipped notifications API. Unread badge is best-effort from foreground FCM (`rodha:fcm-message`) only.
+- **Consequences:** Refreshing without opening the dropdown does not clear server-side `seen`. Admin/mentor list paths stay unused on the student shell.
 
 ### 2026-12-02 — Same-origin Socket.IO proxy for HTTPS sites
 - **Decision:** When `NEXT_PUBLIC_SOCKET_BASE_URL` is plain HTTP and the page is HTTPS, the client dials same-origin `/api/realtime/socket` (polling only). A Route Handler proxies to the Node `/socket.io` host. Vercel `/socket.io` rewrites were abandoned (404 / 308 trailing-slash).

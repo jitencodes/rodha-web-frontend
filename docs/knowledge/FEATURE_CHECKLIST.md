@@ -92,7 +92,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Shell (sidebar + header + main) | Complete | `AccountShell` under `/account`; public chrome only in `(website)` layout |
 | Scoped light/dark theme | Complete | `data-account-theme` + circular transition; no `html.dark` |
 | Sidebar nav + mobile drawer | Complete | Products accordion, cart badge, Need Help; Escape/overlay close |
-| Header chrome | Complete | Mobile search overlay, Ctrl+K, theme, notifications dot, Live Dashboard, profile/Logout |
+| Header chrome | Complete | Mobile search overlay, Ctrl+K, theme, live notifications dropdown (`student/list` + FCM hint), Live Dashboard, profile/Logout |
 | Settings stub | Complete | `/account/settings` placeholder card |
 | Courses tabs | Complete | `/account/courses?tab=continue\|archived\|buy` (+ aliases); Continue/Buy search + Postman filters + mobile bottom sheet; Continue cards + Buy `CourseCardV2`; theme-aware pagination |
 | Manage Packages | Complete | `/account/packages` enrolled list (`CourseCardV2` + Available upgrades); `/account/packages/upgrade` targets + quote summary; free/Razorpay via upgrade checkout BFF; `pendingUpgrade` (Razorpay closed unpaid) → Complete payment (resume) / Cancel upgrade on the card and upgrade page |

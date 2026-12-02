@@ -225,7 +225,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | OrderRetryDelivery | `OrderRetryDelivery.tsx` (retry a failed delivery) |
 | OrderInvoiceButton | `OrderInvoiceButton.tsx` (paid-order invoice: background poll while the PDF generates; click → retry-fulfill + poll, then open) |
 | PendingUpgradeNotice | `PendingUpgradeNotice.tsx` (unpaid upgrade: Complete payment via resume → Razorpay → verify, or Cancel; `compact` for Manage Packages cards) |
-| AccountHeader | `AccountHeader.tsx` (search dialog, Ctrl+K, theme toggle, Live Classroom, profile/Logout) |
+| AccountHeader | `AccountHeader.tsx` (search dialog, Ctrl+K, theme toggle, notifications dropdown, Live Classroom, profile/Logout) |
+| AccountNotificationsDropdown | `AccountNotificationsDropdown.tsx` (Bell + list from `/api/account/notifications`; FCM unread hint) |
 | CourseChangeCta / CourseChangeDialog | `course-changes/*` (request a course change; disabled with a reason when blocked) |
 | CourseChangeRequestsTable | `course-changes/CourseChangeRequestsTable.tsx` (history + Cancel) |
 | AccountContinueWatchingCard `action` / `secondaryAction` | `action` replaces View with a custom CTA and hides progress / links; `secondaryAction` sits beside View |
@@ -284,7 +285,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | useCountdown | `useCountdown.ts` |
 | useSelectedWebsiteCategory | `useSelectedWebsiteCategory.ts` (cookie + jotai selected exam vertical for headers / APIs) |
 | FCM helpers | `src/lib/firebase/config.ts`, `messaging.ts` — web push token + SW registration |
-| FcmProvider | `providers/FcmProvider.tsx` (logged-in FCM token sync; no-op without Firebase env) |
+| FcmProvider | `providers/FcmProvider.tsx` (logged-in FCM register via `/api/account/fcm-token`; foreground → `rodha:fcm-message`; no-op without Firebase env) |
 | useForumAttachments | `useForumAttachments.ts` (validated picked files + preview URLs for forum composers) |
 | useGroupChatRealtime | `useGroupChatRealtime.ts` (Socket.IO room events + typing for one study group / channel) |
 | useCounsellingModal | `useCounsellingModal.ts` |
@@ -312,6 +313,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | api legal | `api/modules/legal/*` | Legal HTML + TOC from headings |
 | api contact | `api/modules/contact/*` | CMS contact POST (proxied by `/api/leads`) |
 | api auth | `api/modules/auth/*` | Student signup/login/google; session mapped; cookie set in Route Handlers |
+| api notifications | `api/modules/notifications/*` | Student list + FCM register/unregister; BFF `/api/account/notifications`, `/api/account/fcm-token` |
 | api home | `api/modules/home/*` | Get Home service + homepage view-model mapper |
 | content-listings | `content-listings.ts` | Shared listing query and pagination query for results, testimonials, stories, and resources |
 | course-filters | `course-filters.ts` | Course type chips/dropdowns + paid/free helpers (`isCourseFree`, `isTestSeriesFree`) |

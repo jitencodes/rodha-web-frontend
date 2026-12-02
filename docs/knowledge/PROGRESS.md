@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-02 (FCM scaffold + socket probe on discussion branch)
+**Last updated:** 2026-12-02 (student notifications dropdown + FCM register/unregister)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,10 +9,13 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Student notifications + FCM register/unregister (2026-12-02):**
+  - Account header Bell opens `AccountNotificationsDropdown` → `GET /api/account/notifications` → `api/notifications/student/list` (opening the list marks items seen; no separate unread-count API).
+  - FCM: `POST`/`DELETE /api/account/fcm-token` → `api/notifications/fcm/register|unregister`; register on login via `FcmProvider`, unregister on logout; foreground pushes set a local unread hint (`rodha:fcm-message`).
+  - Module: `src/lib/api/modules/notifications/*` (+ thin student FCM wrapper). Soft-fail 404/501 kept for older envs.
 - **Firebase FCM web scaffold (2026-12-02, `feat/discussion-channels-groups-media`):**
-  - `firebase` SDK + `FcmProvider` (logged-in only); SW at `/firebase-messaging-sw.js`; BFF `POST /api/account/fcm-token` soft-fails when upstream is 404/501.
+  - `firebase` SDK + `FcmProvider` (logged-in only); SW at `/firebase-messaging-sw.js`; BFF `POST /api/account/fcm-token`.
   - Env: `NEXT_PUBLIC_FIREBASE_*` + `NEXT_PUBLIC_FIREBASE_VAPID_KEY` in `.env.example` / `.env.production`.
-  - Backend token upsert still pending — client caches the token locally until the API is ready.
 - **Dynamic exam category + Graphy multi-account SSO (2026-12-02):**
   - Shared `ExamSwitcher` on website Header and AccountHeader; selection synced via `rodha_website_category_id` cookie + jotai.
   - Account/student APIs use `preferredWebsiteCategoryHeaders()` (selected id, else default `1`) instead of a static MBA header.
@@ -333,7 +336,7 @@ Update this file after every meaningful implementation task.
 | Item | Owner | Impact |
 |------|-------|--------|
 | Public API hosts do not proxy `/socket.io` | Backend / infra | Mitigated on the website: HTTPS pages use same-origin `/socket.io` rewritten to `NEXT_PUBLIC_SOCKET_BASE_URL` (plain HTTP Node host). Prefer a proper TLS/proxy later. |
-| Student FCM token upsert API | Backend | FE obtains + caches token; `POST api/website/student/fcm-token` still pending |
+| Admin / mentor notification lists | Product | Student list + FCM register/unregister wired; admin/mentor list endpoints exist but are unused on the student account UI |
 | Transparent faculty / student PNGs | Client | Course/Faculty/Results cutout look |
 | Graphy / ThinkExam / Buddy URLs | Client | CTA targets |
 | Category-specific hero photos | Client | Unique hero visuals per exam |
@@ -347,5 +350,5 @@ Update this file after every meaningful implementation task.
 - Non-MBA landings share CAT hero photo until dedicated assets arrive
 - Faculty detail body cards still use dark `card-base` islands on light section shells (intentional mixed theme)
 - Course detail curriculum/pricing are defaults until per-course JSON overrides are authored
-- Account module: Continue to Pay / notifications / Settings preferences / cart badge live sync / profile APIs still out of scope (static demo only)
+- Account module: Continue to Pay / Settings preferences / cart badge live sync still out of scope (static demo only); notifications list is live for students
 - Account search is presentational (Ctrl+K focuses input; no results)

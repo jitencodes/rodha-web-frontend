@@ -16,6 +16,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAccountTheme } from "@/components/account/AccountThemeProvider";
+import { AccountNotificationsDropdown } from "@/components/account/AccountNotificationsDropdown";
 import { GlobalSearchDialog } from "@/components/layout/GlobalSearchDialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
@@ -25,6 +26,10 @@ import { getGraphyDashboardUrl } from "@/lib/constants";
 import { withSsoToken } from "@/lib/auth/sso";
 import { expireSessionClient, isUnauthorizedStatus } from "@/lib/auth/session-expired";
 import { readPreferredWebsiteCategoryIdClient } from "@/lib/api/website-category-preference";
+import {
+  clearCachedFcmToken,
+  readCachedFcmToken,
+} from "@/lib/firebase/messaging";
 import { disconnectRealtime } from "@/lib/realtime/socket";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_SEARCH_PLACEHOLDER } from "@/data/account/user";
@@ -54,9 +59,20 @@ export function AccountHeader({
   const [loggingOut, setLoggingOut] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [graphyPending, setGraphyPending] = useState(false);
+  const [fcmUnreadHint, setFcmUnreadHint] = useState(
+    Boolean(user.hasUnreadNotifications)
+  );
 
   const displayName = user.fullName?.trim() || "Student";
   const avatarUrl = user.avatarUrl?.trim() || "";
+
+  useEffect(() => {
+    function onPush() {
+      setFcmUnreadHint(true);
+    }
+    window.addEventListener("rodha:fcm-message", onPush);
+    return () => window.removeEventListener("rodha:fcm-message", onPush);
+  }, []);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -88,6 +104,15 @@ export function AccountHeader({
     setLoggingOut(true);
     try {
       disconnectRealtime();
+      const fcmToken = readCachedFcmToken();
+      if (fcmToken) {
+        await fetch("/api/account/fcm-token", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: fcmToken }),
+        }).catch(() => undefined);
+        clearCachedFcmToken();
+      }
       await fetch("/api/auth/logout", { method: "POST" });
       router.push("/login");
       router.refresh();
@@ -202,18 +227,10 @@ export function AccountHeader({
             )}
           </button>
 
-          {/* Notifications — hidden for now
-          <button
-            type="button"
-            className="relative inline-flex size-10 items-center justify-center rounded-[var(--account-radius)] text-[var(--account-text)] hover:bg-[var(--account-nav-hover)]"
-            aria-label="Notifications"
-          >
-            <Bell className="size-5" strokeWidth={1.75} />
-            {user.hasUnreadNotifications ? (
-              <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-[var(--account-accent)]" />
-            ) : null}
-          </button>
-          */}
+          <AccountNotificationsDropdown
+            hasUnreadHint={fcmUnreadHint}
+            onOpened={() => setFcmUnreadHint(false)}
+          />
 
           <a
             href="/api/buddy/auto-login"

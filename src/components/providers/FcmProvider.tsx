@@ -12,6 +12,8 @@ import {
   subscribeForegroundMessages,
 } from "@/lib/firebase/messaging";
 
+export const FCM_MESSAGE_EVENT = "rodha:fcm-message";
+
 function isLoggedIn(): boolean {
   if (typeof document === "undefined") return false;
   return document.cookie
@@ -27,13 +29,14 @@ async function syncTokenWithBackend(token: string): Promise<void> {
       body: JSON.stringify({ token, platform: "web" }),
     });
   } catch {
-    // Backend may be pending; token stays cached locally.
+    // Soft-fail — token stays cached locally for a later retry.
   }
 }
 
 /**
- * Obtains an FCM token for logged-in students when Firebase env is set.
- * Safe no-op when credentials are missing or the browser blocks notifications.
+ * Obtains an FCM token for logged-in students when Firebase env is set,
+ * registers it via `POST api/notifications/fcm/register`, and surfaces
+ * foreground pushes to the account header badge.
  */
 export function FcmProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -74,6 +77,9 @@ export function FcmProvider({ children }: { children: ReactNode }) {
         if (process.env.NODE_ENV === "development") {
           console.info("[fcm] foreground message", payload);
         }
+        window.dispatchEvent(
+          new CustomEvent(FCM_MESSAGE_EVENT, { detail: payload })
+        );
       });
     })();
 
@@ -84,7 +90,6 @@ export function FcmProvider({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    // Warm cache read so a later sync can skip getToken when unchanged.
     if (isFirebaseConfigured() && isLoggedIn()) {
       void readCachedFcmToken();
     }
