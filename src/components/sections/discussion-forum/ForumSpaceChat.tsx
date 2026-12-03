@@ -55,7 +55,9 @@ import {
   forumRoleOf,
 } from "@/lib/forum/format";
 import { forumSpaceListPath, type ForumSpaceKind } from "@/lib/forum/paths";
-import { looksLikeHtml, sanitizeForumHtml } from "@/lib/forum/sanitize";
+import { toForumDisplayHtml } from "@/lib/forum/display";
+import { hasForumMath } from "@/lib/forum/math";
+import { looksLikeHtml } from "@/lib/forum/sanitize";
 import { cn } from "@/lib/utils";
 
 type ForumSpaceChatProps = {
@@ -124,14 +126,15 @@ const URL_PATTERN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g;
 function MessageBody({ content, className }: { content: string; className?: string }) {
   if (!content.trim()) return null;
 
-  if (looksLikeHtml(content)) {
+  // HTML posts, and plain text holding LaTeX, go through the sanitize + math pipeline.
+  if (looksLikeHtml(content) || hasForumMath(content)) {
     return (
       <div
         className={cn(
           "forum-answer-prose break-words [&_a]:text-orange-600 [&_a]:underline [&_p:last-child]:mb-0 [&_p]:mb-1.5",
           className
         )}
-        dangerouslySetInnerHTML={{ __html: sanitizeForumHtml(content) }}
+        dangerouslySetInnerHTML={{ __html: toForumDisplayHtml(content) }}
       />
     );
   }

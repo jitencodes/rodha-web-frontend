@@ -1,3 +1,5 @@
+import "katex/dist/katex.min.css";
+
 import { Footer } from "@/components/layout/Footer";
 import { ForumHeader } from "@/components/sections/discussion-forum/ForumHeader";
 import { getAccessToken } from "@/lib/auth/server-session";

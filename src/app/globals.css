@@ -1880,3 +1880,36 @@ background-size: cover;
 .forum-voice-range::-moz-range-track {
   background: transparent;
 }
+
+/* KaTeX math in forum posts / chat (src/lib/forum/math.ts). */
+.forum-answer-prose .katex {
+  font-size: 1.08em;
+}
+.forum-answer-prose .katex span {
+  /* Undo the prose span rules: KaTeX lays out its own boxes. */
+  max-width: none;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.forum-answer-prose .katex-display {
+  margin: 0.5rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+}
+.forum-answer-prose table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.forum-answer-prose th,
+.forum-answer-prose td {
+  border: 1px solid #e5e5e5;
+  padding: 0.375rem 0.625rem;
+}
+.forum-answer-prose img {
+  height: auto;
+  max-width: 100%;
+  border-radius: 6px;
+}

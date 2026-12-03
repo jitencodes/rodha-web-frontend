@@ -9,6 +9,16 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Forum LaTeX + sanitized topic HTML (2026-12-03):** `toForumDisplayHtml()` (`src/lib/forum/display.ts`) renders topics, replies and group chat: Quill formula spans → TeX, `sanitizeForumHtml` (now also allows tables, `hr` and safe `img` src: http(s) or inline data images), then KaTeX for `(…)`, `[…]`, `$…$` (`src/lib/forum/math.ts`; single `# Progress Tracker
+
+**Last updated:** 2026-12-03 (forum voice notes, nav dropdown, feed accordion, live search)
+**Phase:** Phase 1 — Active Development
+
+Update this file after every meaningful implementation task.
+
+---
+
+ is not math; never inside code/pre). KaTeX CSS is loaded in the forum layout. Fixes a stored-XSS risk: topic and reply HTML was previously rendered unsanitized.
 - **Groups / Channels empty state + member privacy (2026-12-03):** `ForumSpaceEmptyState` replaces the bare "no groups" text: how you get added (3 steps), Explore courses (`/courses`), Contact support (`/contact`), browse the open forum; search bar hidden when nothing is assigned; separate no-results state with "Show all". `GroupMemberViewModel` no longer has `email`, so member contact details can never be sent to the browser (forum payloads carry only id, name, photo, role).
 - **Discussion forum polish (2026-12-03):**
   - Study groups (not channels / forum): mic button records a voice note, converted in the browser to 16 kHz mono WAV (API accepts mp3/m4a/wav only; max 5 min ≈ 9.6 MB) and sent as a file. Audio attachments play inline via `ForumVoiceNotePlayer`.

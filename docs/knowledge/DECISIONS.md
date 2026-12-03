@@ -14,6 +14,25 @@ Format:
 
 ---
 
+### 2026-12-03 — Forum math with KaTeX; forum HTML is always sanitized
+- **Decision:** Render LaTeX in forum topics, replies and group chat with KaTeX (`renderToString`, HTML output, `trust: false`) after sanitizing with the forum allowlist.
+- **Rationale:** The editor stores formulas as `\(…\)` text. KaTeX is synchronous, so server and client render the same markup (no hydration mismatch), unlike MathJax. Topic and reply HTML is student-written, so it must be sanitized before display.
+- **Alternatives considered:** MathJax (async, heavier); rendering math before sanitizing (the sanitizer would strip KaTeX markup).
+- **Consequences:** `katex` dependency; inline `$…# Decision Log
+
+Log significant architectural and implementation decisions here. Append new entries at the top (newest first).
+
+Format:
+
+```
+### YYYY-MM-DD — Short title
+- **Decision:** …
+- **Rationale:** …
+- **Alternatives considered:** …
+- **Consequences:** …
+```
+ is not treated as math (conflicts with prices).
+
 ### 2026-11-30 — Discussion module sends `x-source: web`; rails come from the API
 - **Decision:** All `api/app/groups*` calls send `x-source: web` (overrides the site-wide `website`). The forum right rail uses the API `latest_topics` / `trending_topics` instead of per-group topic queries. UI labels: Forum (doubt forums), Groups (`group_chat`), Channels; routes unchanged.
 - **Rationale:** The API returns the rail arrays only for `x-source: web`; rail ranking belongs to the backend. Keeping URLs avoids breaking indexed forum links.
