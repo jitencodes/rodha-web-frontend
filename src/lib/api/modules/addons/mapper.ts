@@ -61,6 +61,8 @@ export function mapAddon(
   if (!addon || id == null || !name) return null;
   const type = asType(addon.type);
   const owned = addon.owned === true;
+  const selectable =
+    !owned && addon.isActive !== false && addon.selectable !== false;
   const price = asAmount(addon.price);
   const actual = asAmount(addon.actualPrice);
   return {
@@ -73,9 +75,15 @@ export function mapAddon(
     // Strike-through only makes sense when the list price is higher.
     actualPrice: actual > price ? actual : null,
     owned,
-    selectable:
-      !owned && addon.isActive !== false && addon.selectable !== false,
+    selectable,
+    // Owned / unavailable rows stay unticked even if the API sends selected.
+    selected: selectable && addon.selected === true,
   };
+}
+
+/** Sellable add-on ids the API marked `selected` (upgrade quote defaults). */
+export function selectedAddonIds(addons: AddonViewModel[]): number[] {
+  return addons.filter((addon) => addon.selected).map((addon) => addon.id);
 }
 
 export function mapAddons(
