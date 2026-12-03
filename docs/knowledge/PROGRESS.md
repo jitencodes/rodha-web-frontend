@@ -9,6 +9,12 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Group polls, events and message reports (2026-12-04)** (`docs/FE_INTEGRATION_GROUP_POLLS.md`, `docs/FE_INTEGRATION_GROUP_EVENTS.md`):
+  - Messages map `poll` / `event`. Group chat renders `ForumPollCard` (tap to vote, tap another to change, tap your choice to remove; multi-select; bars = votes / voters) and `ForumEventCard` (IST time, place, Join link, status badge, counts, Going / Maybe / Not going; closes at end, or at start without an end, and when cancelled). Optimistic, rolled back on error.
+  - Live: `poll:updated` (counts), `event:updated` (answers, edits, cancel; payload mapped defensively), `message:new` with poll / event. Socket copies never overwrite the member's own ticks / answer.
+  - Group info shows **Upcoming events** (from `upcomingEvents`; click scrolls to the event, loading older pages if needed).
+  - BFF: `POST /api/discussion-forum/messages/:id/poll-vote`, `/event-response`, `/report`; `GET /api/discussion-forum/report-reasons`.
+  - Report action on group messages, channel posts and forum replies (not on your own). Backend gaps logged in `docs/discussion-api-gaps.md` B8 (repeat reports, non-member reports).
 - **Forum math layout, equation dialog, instant search (2026-12-03):**
   - Formulas stacked vertically: the `.forum-answer-prose span` rule forced `white-space: normal` on KaTeX spans inside its `min-content` boxes; the rule now skips `.katex` and its children.
   - Reply editor formula button opens `ForumMathFormulaDialog` (MathLive `<math-field>`, Inline/Block, quick inserts, live KaTeX preview), matching the admin portal; inserts `\(…\)` or `\[…\]` on its own line. MathLive loads on first open.

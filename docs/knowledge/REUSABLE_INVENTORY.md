@@ -153,6 +153,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | toForumDisplayHtml / renderForumMath | `lib/forum/display.ts`, `lib/forum/math.ts` (sanitize forum HTML, then render LaTeX with KaTeX) |
 | ForumMathFormulaDialog | `discussion-forum/ForumMathFormulaDialog.tsx` (Insert equation: MathLive input, Inline/Block, quick inserts, KaTeX preview) |
 | ForumSearchResults / search-pending | `discussion-forum/ForumSearchResults.tsx`, `lib/forum/search-pending.ts` (shimmer while a forum search loads) |
+| ForumPollCard / ForumEventCard | `discussion-forum/ForumPollCard.tsx`, `ForumEventCard.tsx` (group chat polls and events; state helpers in `lib/forum/poll-event-state.ts`, time helpers in `lib/forum/events.ts`) |
+| ForumReportDialog / useReportedMessages | `discussion-forum/ForumReportDialog.tsx` (report reasons + remark; hides Report after reporting in this session) |
+| useNow | `hooks/useNow.ts` (ticking current time; null during SSR / hydration) |
 | ForumVoiceNotePlayer | `discussion-forum/ForumVoiceNotePlayer.tsx` (inline audio player for voice notes / audio attachments; one plays at a time) |
 | useVoiceRecorder / voice-note | `hooks/useVoiceRecorder.ts`, `lib/forum/voice-note.ts` (mic recording → 16 kHz mono WAV upload) |
 | useDebouncedSearchNavigation | `hooks/useDebouncedSearchNavigation.ts` (debounced `?q=` navigation for GET search pages) |

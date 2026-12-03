@@ -3,14 +3,85 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ForumPreviewAnswer } from "@/data/discussion-forum";
-import { mapForumMessage } from "@/lib/api/modules/groups/mapper";
-import type { ForumMessageApi } from "@/lib/api/modules/groups/types";
+import { mapForumEvent, mapForumMessage } from "@/lib/api/modules/groups/mapper";
+import type { ForumEventViewModel, ForumMessageApi } from "@/lib/api/modules/groups/types";
 import { toForumPreviewAnswer } from "@/lib/api/modules/groups/ui";
 import { bindGroupChat, emitGroupTyping } from "@/lib/realtime/socket";
-import type { ReactionUpdatedEvent, TypingEvent } from "@/lib/realtime/types";
+import type {
+  EventUpdatedEvent,
+  PollUpdatedEvent,
+  ReactionUpdatedEvent,
+  TypingEvent,
+} from "@/lib/realtime/types";
 
 const TYPING_IDLE_MS = 2500;
 const TYPING_HIDE_MS = 5000;
+
+/** Live poll counts (`poll:updated`). Ticks are not included: keep your own. */
+export type PollCountsUpdate = {
+  messageId: number;
+  totalVoters: number;
+  options: { id: number; voteCount: number }[];
+};
+
+/**
+ * Live event change (`event:updated`): a full event when the payload has
+ * one, otherwise only the fields it carried. `myResponse` is never set:
+ * socket events always send null, so keep your own answer.
+ */
+export type EventChange = {
+  messageId: number | null;
+  eventId: number | null;
+  title: string | null;
+  event: Omit<ForumEventViewModel, "myResponse"> | null;
+  patch: Partial<Pick<ForumEventViewModel, "counts" | "status" | "cancelledAt">> | null;
+};
+
+function toPollUpdate(payload: PollUpdatedEvent, groupId: number): PollCountsUpdate | null {
+  if (!payload || (typeof payload.groupId === "number" && payload.groupId !== groupId)) return null;
+  const messageId = payload.messageId;
+  if (typeof messageId !== "number" || !Array.isArray(payload.options)) return null;
+  return {
+    messageId,
+    totalVoters: Math.max(0, Number(payload.totalVoters) || 0),
+    options: payload.options
+      .filter((option) => typeof option?.id === "number")
+      .map((option) => ({ id: option.id as number, voteCount: Math.max(0, Number(option.voteCount) || 0) })),
+  };
+}
+
+function toEventChange(payload: EventUpdatedEvent, groupId: number): EventChange | null {
+  if (!payload || (typeof payload.groupId === "number" && payload.groupId !== groupId)) return null;
+  const fromMessage = payload.message && isMessage(payload.message) ? payload.message : null;
+  if (fromMessage && typeof fromMessage.groupId === "number" && fromMessage.groupId !== groupId) return null;
+  const raw = fromMessage?.event ?? payload.event ?? payload;
+  const messageId =
+    fromMessage?.id ?? (typeof payload.messageId === "number" ? payload.messageId : null);
+  const eventId =
+    (typeof raw.id === "number" ? raw.id : null) ??
+    (typeof payload.eventId === "number" ? payload.eventId : null);
+  const title = (fromMessage?.content ?? payload.event?.title ?? payload.title ?? "").trim() || null;
+  const full = mapForumEvent({ ...raw, id: eventId ?? undefined });
+  if (full) {
+    const { myResponse: _mine, ...event } = full;
+    void _mine;
+    return { messageId, eventId, title, event, patch: null };
+  }
+  const patch: EventChange["patch"] = {};
+  if (raw.counts) {
+    patch.counts = {
+      going: Math.max(0, Number(raw.counts.going) || 0),
+      maybe: Math.max(0, Number(raw.counts.maybe) || 0),
+      notGoing: Math.max(0, Number(raw.counts.notGoing) || 0),
+    };
+  }
+  if (raw.status || raw.cancelledAt) {
+    patch.status = raw.status?.toLowerCase() === "cancelled" || raw.cancelledAt ? "cancelled" : "scheduled";
+    patch.cancelledAt = raw.cancelledAt ?? null;
+  }
+  if (messageId == null && eventId == null) return null;
+  return { messageId, eventId, title, event: null, patch };
+}
 
 type Typer = {
   name: string;
@@ -27,6 +98,8 @@ type UseGroupChatRealtimeOptions = {
   onEdited: (message: ForumPreviewAnswer) => void;
   onDeleted: (messageId: number) => void;
   onReaction: (message: ForumPreviewAnswer) => void;
+  onPollUpdated?: (update: PollCountsUpdate) => void;
+  onEventUpdated?: (change: EventChange) => void;
   onArchived: (isArchived: boolean) => void;
   onGroupGone: () => void;
   /** Removed from the group (or join refused): read-only from now on. */
@@ -69,6 +142,8 @@ export function useGroupChatRealtime({
   onEdited,
   onDeleted,
   onReaction,
+  onPollUpdated,
+  onEventUpdated,
   onArchived,
   onGroupGone,
   onAccessLost,
@@ -87,6 +162,8 @@ export function useGroupChatRealtime({
     onEdited,
     onDeleted,
     onReaction,
+    onPollUpdated,
+    onEventUpdated,
     onArchived,
     onGroupGone,
     onAccessLost,
@@ -99,6 +176,8 @@ export function useGroupChatRealtime({
       onEdited,
       onDeleted,
       onReaction,
+      onPollUpdated,
+      onEventUpdated,
       onArchived,
       onGroupGone,
       onAccessLost,
@@ -210,6 +289,14 @@ export function useGroupChatRealtime({
           handlersRef.current.onGroupGone();
         },
         onTyping,
+        onPollUpdated: (payload) => {
+          const update = toPollUpdate(payload, groupId);
+          if (update) handlersRef.current.onPollUpdated?.(update);
+        },
+        onEventUpdated: (payload) => {
+          const change = toEventChange(payload, groupId);
+          if (change) handlersRef.current.onEventUpdated?.(change);
+        },
       },
       {
         refetch: () => handlersRef.current.refetch(),

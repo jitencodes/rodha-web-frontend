@@ -64,6 +64,8 @@ export function toForumPreviewAnswer(
     })),
     parentMessageId: message.parentMessageId,
     replyCount: message.replyCount,
+    poll: message.poll,
+    event: message.event,
   };
 }
 

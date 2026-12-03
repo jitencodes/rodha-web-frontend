@@ -1,3 +1,5 @@
+import type { ForumEventViewModel, ForumPollViewModel } from "@/lib/api/modules/groups/types";
+
 /**
  * Client-facing Discussion Forum shapes (topic + replies) returned by the
  * `/api/discussion-forum/*` route handlers. Built from the Groups App API view
@@ -51,4 +53,8 @@ export type ForumPreviewAnswer = {
   replyCount?: number;
   /** API status (`active` / `moderated`). */
   status?: string | null;
+  /** Group chat poll (the question is `content`). */
+  poll?: ForumPollViewModel | null;
+  /** Group chat event (the title is `content`). */
+  event?: ForumEventViewModel | null;
 };

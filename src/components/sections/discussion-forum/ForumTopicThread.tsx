@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronDown,
+  Flag,
   LogIn,
   MessageSquareReply,
   Pencil,
@@ -18,6 +19,10 @@ import { toast } from "sonner";
 import { ForumAttachments } from "@/components/sections/discussion-forum/ForumAttachments";
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
 import { ForumMessageComposer } from "@/components/sections/discussion-forum/ForumMessageComposer";
+import {
+  ForumReportDialog,
+  useReportedMessages,
+} from "@/components/sections/discussion-forum/ForumReportDialog";
 import {
   ForumRichTextEditor,
   isForumRichTextEmpty,
@@ -131,6 +136,8 @@ export function ForumTopicThread({
   const [editDraft, setEditDraft] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [reportId, setReportId] = useState<number | null>(null);
+  const reported = useReportedMessages();
   const [deleting, setDeleting] = useState(false);
   const [reactingId, setReactingId] = useState<number | null>(null);
   const [loadingRepliesId, setLoadingRepliesId] = useState<number | null>(null);
@@ -535,7 +542,24 @@ export function ForumTopicThread({
                     Delete
                   </button>
                 </>
-              ) : null}
+              ) : reported.has(post.id) ? (
+                <span className={cn(actionButton, "ml-auto cursor-default text-neutral-400")}>
+                  <Flag className="size-3.5" aria-hidden />
+                  Reported
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    canInteract ? setReportId(post.id) : requireLogin("Log in to report a reply.")
+                  }
+                  className={cn(actionButton, "ml-auto text-neutral-500 hover:bg-red-50 hover:text-red-600")}
+                  title="Report this reply"
+                >
+                  <Flag className="size-3.5" aria-hidden />
+                  Report
+                </button>
+              )}
           </footer>
         </article>
 
@@ -694,6 +718,8 @@ export function ForumTopicThread({
           </div>
         )}
       </section>
+
+      <ForumReportDialog messageId={reportId} noun="reply" onClose={() => setReportId(null)} />
 
       <ConfirmDialog
         open={deletingId != null}

@@ -36,6 +36,8 @@ function detachRoom(target: Socket, handlers: GroupRoomHandlers) {
   target.off("group:archived", handlers.onArchived);
   target.off("group:deleted", handlers.onDeletedGroup);
   target.off("typing", handlers.onTyping);
+  target.off("poll:updated", handlers.onPollUpdated);
+  target.off("event:updated", handlers.onEventUpdated);
 }
 
 function attachRoom(target: Socket, handlers: GroupRoomHandlers) {
@@ -46,6 +48,8 @@ function attachRoom(target: Socket, handlers: GroupRoomHandlers) {
   target.on("group:deleted", handlers.onDeletedGroup);
   target.on("reaction:updated", handlers.onReaction);
   target.on("typing", handlers.onTyping);
+  target.on("poll:updated", handlers.onPollUpdated);
+  target.on("event:updated", handlers.onEventUpdated);
 }
 
 function bindLifecycle(target: Socket) {

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Archive,
+  Flag,
   ArrowDown,
   ArrowLeft,
   CalendarDays,
@@ -37,11 +38,22 @@ import { ForumAttachments } from "@/components/sections/discussion-forum/ForumAt
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
 import { ForumChatComposer } from "@/components/sections/discussion-forum/ForumChatComposer";
 import { ForumGroupIcon } from "@/components/sections/discussion-forum/ForumGroupIcon";
+import { ForumEventCard } from "@/components/sections/discussion-forum/ForumEventCard";
+import { ForumPollCard } from "@/components/sections/discussion-forum/ForumPollCard";
+import {
+  ForumReportDialog,
+  useReportedMessages,
+} from "@/components/sections/discussion-forum/ForumReportDialog";
 import { ForumSpaceMembers } from "@/components/sections/discussion-forum/ForumSpaceMembers";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { ForumPreviewAnswer } from "@/data/discussion-forum";
 import { useGroupChatRealtime } from "@/hooks/useGroupChatRealtime";
-import type { GroupSpaceDetailViewModel } from "@/lib/api/modules/groups/types";
+import { useNow } from "@/hooks/useNow";
+import type {
+  ForumEventResponse,
+  GroupSpaceDetailViewModel,
+  GroupUpcomingEventViewModel,
+} from "@/lib/api/modules/groups/types";
 import { fetchAuthed } from "@/lib/auth/session-expired";
 import {
   FORUM_ROLE_BADGE_CLASS,
@@ -54,7 +66,17 @@ import {
   forumDayKey,
   forumRoleOf,
 } from "@/lib/forum/format";
+import { eventClosesAt, eventDateTile, formatEventWhen } from "@/lib/forum/events";
 import { forumSpaceListPath, type ForumSpaceKind } from "@/lib/forum/paths";
+import {
+  addUpcomingEvent,
+  applyEventChange,
+  applyEventChangeToUpcoming,
+  applyPollCounts,
+  keepMyAnswers,
+  optimisticRespond,
+  optimisticVote,
+} from "@/lib/forum/poll-event-state";
 import { toForumDisplayHtml } from "@/lib/forum/display";
 import { hasForumMath } from "@/lib/forum/math";
 import { looksLikeHtml } from "@/lib/forum/sanitize";
@@ -265,6 +287,13 @@ export function ForumSpaceChat({
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [reactingId, setReactingId] = useState<number | null>(null);
+  /** Poll / event message whose vote or answer is being saved. */
+  const [answeringId, setAnsweringId] = useState<number | null>(null);
+  const [reportId, setReportId] = useState<number | null>(null);
+  const [upcoming, setUpcoming] = useState<GroupUpcomingEventViewModel[]>(space.upcomingEvents);
+  const [highlightId, setHighlightId] = useState<number | null>(null);
+  const reported = useReportedMessages();
+  const now = useNow(60_000);
 
   const listRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
@@ -372,18 +401,26 @@ export function ForumSpaceChat({
   }, [fetchPage]);
 
   // ── Realtime ─────────────────────────────────────────────────────────────
-  const replaceMessage = useCallback((message: ForumPreviewAnswer, keepMyReaction = true) => {
-    setMessages((current) =>
-      current.map((item) =>
-        item.id === message.id
-          ? {
-              ...message,
-              myReaction: keepMyReaction ? item.myReaction ?? null : message.myReaction ?? null,
-            }
-          : item
-      )
-    );
-  }, []);
+  /**
+   * Swap in a newer copy of a message. Socket payloads carry no personal
+   * state, so by default the member's reaction, poll ticks and event answer
+   * are kept; vote / answer responses pass `keepAnswers: false`.
+   */
+  const replaceMessage = useCallback(
+    (message: ForumPreviewAnswer, keepMyReaction = true, keepAnswers = true) => {
+      setMessages((current) =>
+        current.map((item) => {
+          if (item.id !== message.id) return item;
+          const next = keepAnswers ? keepMyAnswers(item, message) : message;
+          return {
+            ...next,
+            myReaction: keepMyReaction ? item.myReaction ?? null : message.myReaction ?? null,
+          };
+        })
+      );
+    },
+    []
+  );
 
   const { typingLabel, notifyTyping, stopTyping } = useGroupChatRealtime({
     groupId: space.id,
@@ -401,12 +438,21 @@ export function ForumSpaceChat({
           ? current
           : mergeMessages(current, [message])
       );
+      if (message.event) setUpcoming((list) => addUpcomingEvent(list, message, Date.now()));
       if (!mine) scheduleRead();
     },
     onEdited: (message) => replaceMessage(message),
     onReaction: (message) => replaceMessage(message),
-    onDeleted: (messageId) =>
-      setMessages((current) => current.filter((item) => item.id !== messageId)),
+    onPollUpdated: (update) =>
+      setMessages((current) => current.map((item) => applyPollCounts(item, update))),
+    onEventUpdated: (change) => {
+      setMessages((current) => current.map((item) => applyEventChange(item, change)));
+      setUpcoming((list) => applyEventChangeToUpcoming(list, change));
+    },
+    onDeleted: (messageId) => {
+      setMessages((current) => current.filter((item) => item.id !== messageId));
+      setUpcoming((list) => list.filter((item) => item.messageId !== messageId));
+    },
     onArchived: (isArchived) => {
       setArchived(isArchived);
       if (isArchived) toast.info("This group was archived. It's read-only now.");
@@ -502,6 +548,109 @@ export function ForumSpaceChat({
     }
   };
 
+  // ── Polls & events ───────────────────────────────────────────────────────
+  /**
+   * POST a vote / answer with an optimistic update; roll back on error.
+   * Resolves to the saved message (or the optimistic one if the API sent
+   * none), or `null` when it failed.
+   */
+  const saveAnswer = async (
+    message: ForumPreviewAnswer,
+    optimistic: ForumPreviewAnswer,
+    url: string,
+    body: unknown,
+    fallbackError: string
+  ): Promise<ForumPreviewAnswer | null> => {
+    setAnsweringId(message.id);
+    replaceMessage(optimistic, true, false);
+    try {
+      const response = await fetchAuthed(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const result = (await response.json().catch(() => null)) as ApiResult<ForumPreviewAnswer>;
+      if (!response.ok || !result?.ok) throw new Error(result?.error || fallbackError);
+      // The response has the server's counts and this member's own ticks / answer.
+      if (result.data) replaceMessage(result.data, true, false);
+      return result.data ?? optimistic;
+    } catch (error) {
+      replaceMessage(message, true, false);
+      toast.error(error instanceof Error ? error.message : fallbackError);
+      return null;
+    } finally {
+      setAnsweringId(null);
+    }
+  };
+
+  const votePoll = (message: ForumPreviewAnswer, optionIds: number[]) => {
+    if (!message.poll || readOnly || answeringId != null) return;
+    void saveAnswer(
+      message,
+      { ...message, poll: optimisticVote(message.poll, optionIds) },
+      `/api/discussion-forum/messages/${message.id}/poll-vote`,
+      { option_ids: optionIds },
+      "Unable to save your vote."
+    );
+  };
+
+  const respondToEvent = async (message: ForumPreviewAnswer, response: ForumEventResponse | null) => {
+    if (!message.event || readOnly || answeringId != null) return;
+    const before = upcoming;
+    setUpcoming((list) =>
+      list.map((item) => (item.messageId === message.id ? optimisticRespond(item, response) : item))
+    );
+    const saved = await saveAnswer(
+      message,
+      { ...message, event: optimisticRespond(message.event, response) },
+      `/api/discussion-forum/messages/${message.id}/event-response`,
+      { response },
+      "Unable to save your answer."
+    );
+    // Keep the side list in step with what the chat settled on.
+    if (!saved?.event) {
+      setUpcoming(before);
+      return;
+    }
+    const settled = saved.event;
+    setUpcoming((list) =>
+      list.map((item) =>
+        item.messageId === message.id
+          ? { ...item, counts: settled.counts, myResponse: settled.myResponse }
+          : item
+      )
+    );
+  };
+
+  /** Scroll the chat to a message (loading older pages if needed), then flash it. */
+  const jumpToMessage = async (messageId: number) => {
+    setPanelOpen(false);
+    const find = () => document.getElementById(`forum-msg-${messageId}`);
+    let target = find();
+    let page = oldestPage;
+    for (let tries = 0; !target && tries < 5 && page < totalPages; tries += 1) {
+      try {
+        const result = await fetchPage(page + 1);
+        if (!result) break;
+        page += 1;
+        setMessages((current) => mergeMessages(current, result.items));
+        setOldestPage(page);
+        setTotalPages(result.totalPages);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        target = find();
+      } catch {
+        break;
+      }
+    }
+    if (!target) {
+      toast.info("That event is further back in the chat. Scroll up to find it.");
+      return;
+    }
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightId(messageId);
+    window.setTimeout(() => setHighlightId((current) => (current === messageId ? null : current)), 2200);
+  };
+
   const startEdit = (message: ForumPreviewAnswer) => {
     if (!canEditForumMessage(message.createdAt)) {
       toast.error("Messages can only be edited within 4 hours of sending.");
@@ -577,7 +726,15 @@ export function ForumSpaceChat({
   const renderActions = (message: ForumPreviewAnswer, mine: boolean) => {
     const like = message.reactionTypeCount.like;
     const dislike = message.reactionTypeCount.dislike;
-    const editable = mine && canPost && message.content.trim() && canEditForumMessage(message.createdAt);
+    // Polls can't be edited; events are edited from the admin panel only.
+    const editable =
+      mine &&
+      canPost &&
+      !message.poll &&
+      !message.event &&
+      message.content.trim() &&
+      canEditForumMessage(message.createdAt);
+    const isReported = reported.has(message.id);
     return (
       <div
         className={cn(
@@ -644,7 +801,24 @@ export function ForumSpaceChat({
               </button>
             ) : null}
           </span>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            onClick={() => setReportId(message.id)}
+            disabled={isReported}
+            className={cn(
+              "inline-flex h-6 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium transition-colors",
+              isReported
+                ? "cursor-default text-neutral-400"
+                : "text-neutral-500 hover:bg-white hover:text-red-600 md:opacity-0 md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 md:focus-visible:opacity-100"
+            )}
+            aria-label={isReported ? "Reported" : `Report ${isChannel ? "post" : "message"}`}
+            title={isReported ? "You reported this" : "Report"}
+          >
+            <Flag className="size-3" aria-hidden />
+            {isReported ? "Reported" : null}
+          </button>
+        )}
       </div>
     );
   };
@@ -695,10 +869,12 @@ export function ForumSpaceChat({
 
     return (
       <div
+        id={`forum-msg-${message.id}`}
         className={cn(
-          "group/msg flex gap-2.5",
+          "group/msg flex scroll-mt-16 gap-2.5 rounded-xl transition-colors duration-700",
           mine ? "flex-row-reverse" : "flex-row",
-          continuesRun ? "mt-0.5" : "mt-3"
+          continuesRun ? "mt-0.5" : "mt-3",
+          highlightId === message.id && "bg-orange-100/70"
         )}
       >
         <div className="w-8 shrink-0">
@@ -728,7 +904,25 @@ export function ForumSpaceChat({
             renderEditor(message.id)
           ) : (
             <>
-              {message.content.trim() ? (
+              {message.poll ? (
+                <ForumPollCard
+                  question={message.content}
+                  poll={message.poll}
+                  canVote={!readOnly}
+                  saving={answeringId === message.id}
+                  onVote={(optionIds) => votePoll(message, optionIds)}
+                  tone={mine ? "mine" : "theirs"}
+                />
+              ) : message.event ? (
+                <ForumEventCard
+                  title={message.content}
+                  event={message.event}
+                  canRespond={!readOnly}
+                  saving={answeringId === message.id}
+                  onRespond={(response) => void respondToEvent(message, response)}
+                  tone={mine ? "mine" : "theirs"}
+                />
+              ) : message.content.trim() ? (
                 <div
                   className={cn(
                     "rounded-2xl border px-3 py-2 text-body-sm leading-relaxed text-neutral-800",
@@ -804,6 +998,9 @@ export function ForumSpaceChat({
     );
   };
 
+  // Events drop off the list once they're over (answers close then).
+  const visibleUpcoming = upcoming.filter((item) => now == null || now < eventClosesAt(item));
+
   const infoPanel = (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <section aria-label="About">
@@ -819,6 +1016,50 @@ export function ForumSpaceChat({
       <section aria-label="Details">
         <SpaceDetails space={space} />
       </section>
+
+      {!isChannel && visibleUpcoming.length ? (
+        <section aria-labelledby="forum-upcoming-events" className="shrink-0">
+          <h3 id="forum-upcoming-events" className="mb-1.5 flex items-baseline gap-1.5 text-body font-bold text-neutral-900">
+            Upcoming events
+            <span className="font-normal text-neutral-500">{visibleUpcoming.length}</span>
+          </h3>
+          <ul className="max-h-56 space-y-1 overflow-y-auto overscroll-contain pr-1">
+            {visibleUpcoming.map((item) => {
+              const tile = eventDateTile(item.startAt);
+              const live = now != null && now >= Date.parse(item.startAt);
+              return (
+                <li key={item.messageId}>
+                  <button
+                    type="button"
+                    onClick={() => void jumpToMessage(item.messageId)}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition-colors hover:bg-section-cream"
+                  >
+                    <span className="flex w-10 shrink-0 flex-col items-center overflow-hidden rounded-md border border-orange-200 bg-white" aria-hidden>
+                      <span className="w-full bg-orange-500 text-center text-[9px] font-bold tracking-wider text-white">{tile.month}</span>
+                      <span className="py-0.5 text-body-sm font-bold leading-none text-neutral-900">{tile.day}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body-sm font-semibold text-neutral-900">{item.title}</span>
+                      <span className="block truncate text-[11px] text-neutral-500">
+                        {live ? (
+                          <span className="font-semibold text-emerald-600">Happening now</span>
+                        ) : (
+                          formatEventWhen(item.startAt, item.endAt).split(" · ")[1] ?? ""
+                        )}
+                        {item.myResponse ? (
+                          <span className="ml-1 font-semibold text-orange-600">
+                            · {item.myResponse === "going" ? "Going" : item.myResponse === "maybe" ? "Maybe" : "Not going"}
+                          </span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <ForumSpaceMembers
         members={space.members}
@@ -1049,6 +1290,12 @@ export function ForumSpaceChat({
           </div>
         </div>
       ) : null}
+
+      <ForumReportDialog
+        messageId={reportId}
+        noun={isChannel ? "post" : "message"}
+        onClose={() => setReportId(null)}
+      />
 
       <ConfirmDialog
         open={deleteId != null}

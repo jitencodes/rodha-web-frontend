@@ -15,6 +15,7 @@ import {
   mapForumMessage,
   mapForumMessageList,
   mapForumMessageReactionResult,
+  mapReportReasons,
   mapGroupDetail,
   mapGroupMediaPermissions,
   mapGroupMembership,
@@ -55,6 +56,8 @@ import type {
   PostForumMessageParams,
   ReactToForumMessageParams,
   UpdateForumMessageParams,
+  ForumEventResponse,
+  ReportReasonViewModel,
 } from "./types";
 
 /**
@@ -616,4 +619,79 @@ export async function removeGroupMessageReaction(
   }
 
   return { action: "removed", message: null };
+}
+
+function assertMessageCall(accessToken: string, messageId: number): void {
+  if (!accessToken.trim()) throw new Error("Not authenticated");
+  if (!Number.isFinite(messageId) || messageId <= 0) throw new Error("Invalid message id");
+}
+
+/** Vote responses are the message itself; tolerate a `{ message }` wrapper. */
+function mapMessageResponse(data: unknown): ForumMessageViewModel | null {
+  const raw =
+    data && typeof data === "object" && "message" in data && (data as { message?: unknown }).message
+      ? (data as { message: ForumMessageApi }).message
+      : (data as ForumMessageApi | null);
+  return raw && typeof raw.id === "number" ? mapForumMessage(raw) : null;
+}
+
+/**
+ * Vote, change or remove a poll vote. `option_ids` = every option ticked
+ * after the tap (`[]` removes the vote).
+ * `POST api/app/groups/messages/:messageId/poll-vote`
+ */
+export async function voteGroupPoll(
+  accessToken: string,
+  messageId: number,
+  optionIds: number[]
+): Promise<ForumMessageViewModel | null> {
+  assertMessageCall(accessToken, messageId);
+  const data = await apiPost<unknown, { option_ids: number[] }>(
+    `${PATH}/messages/${messageId}/poll-vote`,
+    { option_ids: optionIds.filter((id) => Number.isFinite(id) && id > 0) },
+    { accessToken }
+  );
+  return mapMessageResponse(data);
+}
+
+/**
+ * Answer an event (`null` clears the answer).
+ * `POST api/app/groups/messages/:messageId/event-response`
+ */
+export async function respondToGroupEvent(
+  accessToken: string,
+  messageId: number,
+  response: ForumEventResponse | null
+): Promise<ForumMessageViewModel | null> {
+  assertMessageCall(accessToken, messageId);
+  const data = await apiPost<unknown, { response: ForumEventResponse | null }>(
+    `${PATH}/messages/${messageId}/event-response`,
+    { response },
+    { accessToken }
+  );
+  return mapMessageResponse(data);
+}
+
+/** Report reasons for the report dialog. `GET api/app/report-reasons` */
+export async function getReportReasons(accessToken: string): Promise<ReportReasonViewModel[] | null> {
+  const data = await apiGetOrNull<unknown>("api/app/report-reasons", { accessToken });
+  return data == null ? null : mapReportReasons(data);
+}
+
+/**
+ * Report a message (chat message, channel post or forum reply).
+ * `POST api/app/groups/messages/:messageId/report`
+ */
+export async function reportGroupMessage(
+  accessToken: string,
+  messageId: number,
+  reasonId: number,
+  remark?: string
+): Promise<void> {
+  assertMessageCall(accessToken, messageId);
+  if (!Number.isFinite(reasonId) || reasonId <= 0) throw new Error("Pick a reason");
+  const body: { report_reason_id: number; remark?: string } = { report_reason_id: reasonId };
+  const trimmed = remark?.trim();
+  if (trimmed) body.remark = trimmed;
+  await apiPost<unknown, typeof body>(`${PATH}/messages/${messageId}/report`, body, { accessToken });
 }

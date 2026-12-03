@@ -140,6 +140,19 @@ Add to `user` / `author` on topics and messages:
 - Optional `include_replies=1&reply_limit=3` on `GET /groups/messages` would return each top-level item with `replies[]`. Today the page makes one request per post with replies (N+1).
 - When a parent message is soft deleted but still has active replies, return it as a stub `{ id, status: "Deleted", content: null }`. Today those replies would show up as top-level posts.
 
+### B8. Message reports (new, 2026-12-04)
+
+The website now reports chat messages, channel posts and forum replies (`GET /app/report-reasons`, `POST /app/groups/messages/:messageId/report`). Two backend gaps:
+
+- **Duplicates:** the same user can report the same message many times. Return 409 (or treat it as a no-op) for a repeat report. The website hides the action after a report, but only for that browser session.
+- **Membership:** any logged-in user can report any message, even in a group they are not in. Check that the reporter can see the message (public forum, or a member of the group / channel).
+
+Also: `GET /app/report-reasons` needs a token. The website maps `reason` / `name` / `title` / `label` as the text; please confirm the field name.
+
+### B9. `event:updated` socket payload (new, 2026-12-04)
+
+`FE_INTEGRATION_GROUP_EVENTS.md` points to `postman/Groups_Events_Socket_IO.md` for the payload, which isn't in this repo. The website accepts a full `message`, an `event` object, or flat fields (`messageId` / `eventId` + `counts` / `status` / `cancelledAt`). Please share the doc to confirm.
+
 ### B7. Not needed for this design
 
 Group banners and topic cover images/thumbnails were Circle and post-card requirements. The GMAT layout uses `groupIcon` only, so no image upload work is required. Create Topic stays `{ title, content }`.
@@ -152,4 +165,5 @@ Group banners and topic cover images/thumbnails were Circle and post-card requir
 |---|---|
 | **P0** | Strip email/mobile from public user objects (A3.1) · `GET /feed` with `sort_by` + `search` (B1) · confirm the membership rules (A3.2) |
 | **P1** | `reactionTypeCount` + `viewCount` on topics, plus `sort_by=likeCount\|viewCount` (B2) · `isFeatured` / `displayOrder` on groups (B4) · update the Postman samples (A1) · define `messageCount`/`replyCount` and the default message order |
+| **P1** | Report: block repeat reports and reports from non-members (B8) · share the `event:updated` socket doc (B9) |
 | **P2** | Topic reactions (B3) · author `postCount` / `joinedAt` / `userType` on messages (B5) · `include_replies` and deleted-parent stubs (B6) |

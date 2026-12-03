@@ -35,6 +35,8 @@ export interface DoubtForumApi extends ForumRailTopicsApi {
   createdByUser?: DoubtForumUserApi | null;
   /** Present on `GET api/app/groups/:id` detail. */
   members?: GroupMemberApi[] | null;
+  /** Group chats: next events, soonest first (max 10). `[]` for channels / forums. */
+  upcomingEvents?: GroupUpcomingEventApi[] | null;
   /** User types allowed to send images (`STUDENT` / `MENTOR`). Admin-managed. */
   imageAllowedFor?: string[] | null;
   /** User types allowed to send videos (`STUDENT` / `MENTOR`). Admin-managed. */
@@ -72,6 +74,7 @@ export interface GroupSpaceViewModel extends GroupMediaPermissions {
 
 export interface GroupSpaceDetailViewModel extends GroupSpaceViewModel {
   members: GroupMemberViewModel[];
+  upcomingEvents: GroupUpcomingEventViewModel[];
 }
 
 export interface GroupSpaceListViewModel {
@@ -417,6 +420,103 @@ export interface ForumMessageReactionApi {
   } | null;
 }
 
+// ── Polls & events (docs/FE_INTEGRATION_GROUP_POLLS.md / _EVENTS.md) ─────
+
+export interface GroupPollOptionApi {
+  id?: number | null;
+  text?: string | null;
+  position?: number | null;
+  voteCount?: number | null;
+  votedByMe?: boolean | null;
+}
+
+/** `message.poll`: the question is the message `content`. */
+export interface GroupPollApi {
+  id?: number | null;
+  allowMultiple?: boolean | null;
+  totalVoters?: number | null;
+  options?: GroupPollOptionApi[] | null;
+}
+
+export interface GroupEventCountsApi {
+  going?: number | null;
+  maybe?: number | null;
+  notGoing?: number | null;
+}
+
+/** `message.event`: the title is the message `content`. */
+export interface GroupEventApi {
+  id?: number | null;
+  description?: string | null;
+  startAt?: string | null;
+  endAt?: string | null;
+  location?: string | null;
+  meetingLink?: string | null;
+  status?: string | null;
+  cancelledAt?: string | null;
+  counts?: GroupEventCountsApi | null;
+  myResponse?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface GroupUpcomingEventApi extends GroupEventApi {
+  messageId?: number | null;
+  title?: string | null;
+}
+
+export interface ForumPollOptionViewModel {
+  id: number;
+  text: string;
+  voteCount: number;
+  votedByMe: boolean;
+}
+
+export interface ForumPollViewModel {
+  id: number;
+  allowMultiple: boolean;
+  totalVoters: number;
+  options: ForumPollOptionViewModel[];
+}
+
+export type ForumEventResponse = "going" | "maybe" | "not_going";
+
+export interface ForumEventViewModel {
+  id: number;
+  description: string | null;
+  startAt: string;
+  endAt: string | null;
+  location: string | null;
+  /** http(s) only. */
+  meetingLink: string | null;
+  status: "scheduled" | "cancelled";
+  cancelledAt: string | null;
+  counts: { going: number; maybe: number; notGoing: number };
+  myResponse: ForumEventResponse | null;
+  updatedAt: string | null;
+}
+
+export interface GroupUpcomingEventViewModel extends ForumEventViewModel {
+  messageId: number;
+  title: string;
+}
+
+/** `GET api/app/report-reasons` item (field names vary; mapped defensively). */
+export interface ReportReasonApi {
+  id?: number | null;
+  reason?: string | null;
+  name?: string | null;
+  title?: string | null;
+  label?: string | null;
+  description?: string | null;
+  isActive?: boolean | null;
+}
+
+export interface ReportReasonViewModel {
+  id: number;
+  label: string;
+  description: string | null;
+}
+
 export interface ForumMessageApi {
   id: number;
   groupId?: number | null;
@@ -441,6 +541,10 @@ export interface ForumMessageApi {
   myReaction?: string | null;
   reactions?: ForumMessageReactionApi[] | null;
   replyCount?: number | null;
+  /** `null` for normal messages. */
+  poll?: GroupPollApi | null;
+  /** `null` for normal messages. */
+  event?: GroupEventApi | null;
 }
 
 export interface ForumMessageListApi {
@@ -476,6 +580,8 @@ export interface ForumMessageViewModel {
   status: string | null;
   parentMessageId: number | null;
   replyCount: number;
+  poll: ForumPollViewModel | null;
+  event: ForumEventViewModel | null;
 }
 
 export interface ForumMessageListViewModel {

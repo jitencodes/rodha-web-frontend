@@ -37,6 +37,15 @@ import type {
   GroupSpaceDetailViewModel,
   GroupSpaceListViewModel,
   GroupSpaceViewModel,
+  ForumEventResponse,
+  ForumEventViewModel,
+  ForumPollViewModel,
+  GroupEventApi,
+  GroupPollApi,
+  GroupUpcomingEventApi,
+  GroupUpcomingEventViewModel,
+  ReportReasonApi,
+  ReportReasonViewModel,
 } from "./types";
 
 function asCount(value: number | null | undefined): number {
@@ -315,6 +324,103 @@ export function mapMyReaction(
   return null;
 }
 
+function asPositiveId(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** `message.poll` → view model; null for normal messages or a broken poll. */
+export function mapForumPoll(poll: GroupPollApi | null | undefined): ForumPollViewModel | null {
+  const id = asPositiveId(poll?.id);
+  if (!poll || !id) return null;
+  const options = (poll.options ?? [])
+    .map((option, index) => ({
+      id: asPositiveId(option.id) ?? 0,
+      text: option.text?.trim() || "",
+      position: typeof option.position === "number" ? option.position : index + 1,
+      voteCount: asNonNegativeCount(option.voteCount),
+      votedByMe: option.votedByMe === true,
+    }))
+    .filter((option) => option.id > 0 && option.text)
+    .sort((a, b) => a.position - b.position)
+    .map(({ position: _position, ...option }) => {
+      void _position;
+      return option;
+    });
+  if (options.length < 2) return null;
+  return {
+    id,
+    allowMultiple: poll.allowMultiple === true,
+    totalVoters: asNonNegativeCount(poll.totalVoters),
+    options,
+  };
+}
+
+export function mapEventResponse(value: string | null | undefined): ForumEventResponse | null {
+  const key = value?.trim().toLowerCase().replace(/[s-]+/g, "_") ?? "";
+  if (key === "going" || key === "maybe" || key === "not_going") return key;
+  if (key === "notgoing") return "not_going";
+  return null;
+}
+
+/** `message.event` → view model; null for normal messages or a broken event. */
+export function mapForumEvent(event: GroupEventApi | null | undefined): ForumEventViewModel | null {
+  const id = asPositiveId(event?.id);
+  const startAt = event?.startAt?.trim() ?? "";
+  if (!event || !id || !startAt || Number.isNaN(Date.parse(startAt))) return null;
+  const endAt = event.endAt?.trim() || null;
+  return {
+    id,
+    description: event.description?.trim() || null,
+    startAt,
+    endAt: endAt && !Number.isNaN(Date.parse(endAt)) ? endAt : null,
+    location: event.location?.trim() || null,
+    meetingLink: asHttpUrl(event.meetingLink),
+    status: event.status?.trim().toLowerCase() === "cancelled" || event.cancelledAt ? "cancelled" : "scheduled",
+    cancelledAt: event.cancelledAt?.trim() || null,
+    counts: {
+      going: asNonNegativeCount(event.counts?.going),
+      maybe: asNonNegativeCount(event.counts?.maybe),
+      notGoing: asNonNegativeCount(event.counts?.notGoing),
+    },
+    myResponse: mapEventResponse(event.myResponse),
+    updatedAt: event.updatedAt?.trim() || null,
+  };
+}
+
+/** `upcomingEvents` on the group detail (soonest first). */
+export function mapUpcomingEvents(
+  items: GroupUpcomingEventApi[] | null | undefined
+): GroupUpcomingEventViewModel[] {
+  return (items ?? [])
+    .map((item) => {
+      const event = mapForumEvent(item);
+      const messageId = asPositiveId(item.messageId);
+      const title = item.title?.trim() || "";
+      return event && messageId && title ? { ...event, messageId, title } : null;
+    })
+    .filter((item): item is GroupUpcomingEventViewModel => item !== null && item.status !== "cancelled")
+    .sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
+}
+
+/** `GET api/app/report-reasons` → dropdown options (list or `{ items }`). */
+export function mapReportReasons(data: unknown): ReportReasonViewModel[] {
+  const list = Array.isArray(data)
+    ? data
+    : Array.isArray((data as { items?: unknown })?.items)
+      ? (data as { items: unknown[] }).items
+      : Array.isArray((data as { reasons?: unknown })?.reasons)
+        ? (data as { reasons: unknown[] }).reasons
+        : [];
+  return (list as ReportReasonApi[])
+    .filter((item) => item && item.isActive !== false)
+    .map((item) => ({
+      id: asPositiveId(item.id) ?? 0,
+      label: (item.reason ?? item.name ?? item.title ?? item.label ?? "").trim(),
+      description: item.description?.trim() || null,
+    }))
+    .filter((item) => item.id > 0 && item.label);
+}
+
 export function mapForumMessage(
   message: ForumMessageApi
 ): ForumMessageViewModel | null {
@@ -345,6 +451,8 @@ export function mapForumMessage(
         ? message.parentMessageId
         : null,
     replyCount: asNonNegativeCount(message.replyCount),
+    poll: mapForumPoll(message.poll),
+    event: mapForumEvent(message.event),
   };
 }
 
@@ -545,6 +653,7 @@ export function mapGroupSpaceDetail(
     ...base,
     memberCount: base.memberCount || members.length,
     members,
+    upcomingEvents: mapUpcomingEvents(data?.upcomingEvents),
   };
 }
 
