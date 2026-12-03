@@ -435,7 +435,6 @@ export function mapGroupMember(
     id,
     fullName,
     role: mapMemberRole(member),
-    email: user?.email?.trim() || member.email?.trim() || null,
     profilePicturePath:
       asHttpUrl(user?.profilePicturePath) ||
       asHttpUrl(member.profilePicturePath),
@@ -540,11 +539,8 @@ export function mapGroupSpaceDetail(
   const base = data ? mapGroupSpace(data) : null;
   if (!base) return null;
 
-  // Strip email: the chat UI never shows it (PII, docs/discussion-api-gaps.md A3.1).
-  const members = mapGroupMembers(data?.members).map((member) => ({
-    ...member,
-    email: null,
-  }));
+  // Members carry no contact details (see GroupMemberViewModel).
+  const members = mapGroupMembers(data?.members);
   return {
     ...base,
     memberCount: base.memberCount || members.length,

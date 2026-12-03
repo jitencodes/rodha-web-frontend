@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Groups / Channels empty state + member privacy (2026-12-03):** `ForumSpaceEmptyState` replaces the bare "no groups" text: how you get added (3 steps), Explore courses (`/courses`), Contact support (`/contact`), browse the open forum; search bar hidden when nothing is assigned; separate no-results state with "Show all". `GroupMemberViewModel` no longer has `email`, so member contact details can never be sent to the browser (forum payloads carry only id, name, photo, role).
 - **Discussion forum polish (2026-12-03):**
   - Study groups (not channels / forum): mic button records a voice note, converted in the browser to 16 kHz mono WAV (API accepts mp3/m4a/wav only; max 5 min ≈ 9.6 MB) and sent as a file. Audio attachments play inline via `ForumVoiceNotePlayer`.
   - Group info panel: Topics count and "You can share" chips removed.

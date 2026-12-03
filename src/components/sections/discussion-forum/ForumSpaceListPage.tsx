@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
-import { Megaphone, MessagesSquare } from "lucide-react";
-
 import { ForumErrorState } from "@/components/sections/discussion-forum/ForumErrorState";
 import { ForumPageHeading } from "@/components/sections/discussion-forum/ForumPageHeading";
 import { ForumPageLayout } from "@/components/sections/discussion-forum/ForumPageLayout";
+import { ForumSpaceEmptyState } from "@/components/sections/discussion-forum/ForumSpaceEmptyState";
 import { ForumSearchForm } from "@/components/sections/discussion-forum/ForumSearchForm";
 import { ForumSpaceList } from "@/components/sections/discussion-forum/ForumSpaceList";
 import { Pagination } from "@/components/ui/Pagination";
@@ -16,24 +15,19 @@ const PAGE_SIZE = 20;
 
 const COPY: Record<
   ForumSpaceKind,
-  { title: string; description: string; search: string; noun: string; empty: string; emptyHint: string }
+  { title: string; description: string; search: string; noun: string }
 > = {
   "study-group": {
     title: "Groups",
     description: "Chat with your batchmates and mentors, share notes and clear doubts together.",
     search: "Search your groups…",
     noun: "group",
-    empty: "You aren't in any groups yet.",
-    emptyHint:
-      "Your mentors add you to groups for your batch. Got an invite link? Open it to join.",
   },
   channel: {
     title: "Channels",
     description: "Announcements, schedules and updates from the Rodha team, all in one place.",
     search: "Search your channels…",
     noun: "channel",
-    empty: "You aren't following any channels yet.",
-    emptyHint: "Channels for your course show up here once you're added to them.",
   },
 };
 
@@ -61,7 +55,8 @@ export async function ForumSpaceListPage({ kind, searchParams }: ForumSpaceListP
     accessToken,
   });
   const query: Record<string, string> = search ? { q: search } : {};
-  const Icon = kind === "channel" ? Megaphone : MessagesSquare;
+  // Nothing assigned at all: skip the search bar, the empty state explains what to do.
+  const hasNone = Boolean(list && list.total === 0 && !search);
 
   return (
     <ForumPageLayout wide>
@@ -72,9 +67,11 @@ export async function ForumSpaceListPage({ kind, searchParams }: ForumSpaceListP
       />
 
       <div className="mt-5 overflow-hidden rounded-xl border border-orange-100 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center gap-3 border-b border-section-beige bg-section-cream px-4 py-3">
-          <ForumSearchForm action={basePath} defaultValue={search} placeholder={copy.search} />
-        </div>
+        {hasNone ? null : (
+          <div className="flex flex-wrap items-center gap-3 border-b border-section-beige bg-section-cream px-4 py-3">
+            <ForumSearchForm action={basePath} defaultValue={search} placeholder={copy.search} />
+          </div>
+        )}
 
         {!list ? (
           <div className="p-4">
@@ -93,19 +90,7 @@ export async function ForumSpaceListPage({ kind, searchParams }: ForumSpaceListP
             <ForumSpaceList
               kind={kind}
               spaces={list.items}
-              emptyState={
-                <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                  <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-orange-100 text-orange-600">
-                    <Icon className="size-6" aria-hidden />
-                  </span>
-                  <p className="text-body-sm font-semibold text-neutral-900">
-                    {search ? `No ${copy.noun}s match “${search}”.` : copy.empty}
-                  </p>
-                  {!search ? (
-                    <p className="max-w-sm text-caption text-neutral-600">{copy.emptyHint}</p>
-                  ) : null}
-                </div>
-              }
+              emptyState={<ForumSpaceEmptyState kind={kind} search={search} clearHref={basePath} />}
             />
           </>
         )}

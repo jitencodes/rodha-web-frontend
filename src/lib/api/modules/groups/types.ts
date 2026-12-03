@@ -345,11 +345,14 @@ export interface GroupMemberApi {
   user?: GroupMemberUserApi | null;
 }
 
+/**
+ * Member as shown on the website. Deliberately no email / mobile: member
+ * contact details must never reach the browser.
+ */
 export interface GroupMemberViewModel {
   id: string;
   fullName: string;
   role: string;
-  email: string | null;
   profilePicturePath: string | null;
 }
 
