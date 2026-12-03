@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 
+import { ForumVoiceNotePlayer } from "@/components/sections/discussion-forum/ForumVoiceNotePlayer";
 import type { ForumPreviewAttachment } from "@/data/discussion-forum";
+import { isForumAudioAttachment } from "@/lib/forum/attachments";
 import { cn } from "@/lib/utils";
 
 type ForumAttachmentsProps = {
@@ -11,6 +13,8 @@ type ForumAttachmentsProps = {
   /** `chat` keeps media compact inside a message bubble. */
   variant?: "post" | "chat";
   align?: "start" | "end";
+  /** Colours voice-note players like the sender's bubble. */
+  tone?: "mine" | "theirs";
   className?: string;
 };
 
@@ -134,11 +138,12 @@ function ImageLightbox({
   );
 }
 
-/** Images (click to enlarge), inline video players and file chips. */
+/** Images (click to enlarge), inline video / audio players and file chips. */
 export function ForumAttachments({
   attachments,
   variant = "post",
   align = "start",
+  tone = "theirs",
   className,
 }: ForumAttachmentsProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
@@ -146,7 +151,12 @@ export function ForumAttachments({
 
   const images = attachments.filter((item) => item.isImage);
   const videos = attachments.filter((item) => item.isVideo);
-  const files = attachments.filter((item) => !item.isImage && !item.isVideo);
+  const isAudio = (item: ForumPreviewAttachment) =>
+    !item.isImage &&
+    !item.isVideo &&
+    isForumAudioAttachment(item.mimeType, item.fileName, item.filePath);
+  const audios = attachments.filter(isAudio);
+  const files = attachments.filter((item) => !item.isImage && !item.isVideo && !isAudio(item));
   const isChat = variant === "chat";
 
   return (
@@ -208,6 +218,20 @@ export function ForumAttachments({
                   Download {attachment.fileName}
                 </a>
               </video>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {audios.length ? (
+        <ul className={cn("space-y-1.5", align === "end" && "flex flex-col items-end")}>
+          {audios.map((attachment) => (
+            <li key={attachment.id} className="w-full max-w-xs">
+              <ForumVoiceNotePlayer
+                src={attachment.filePath}
+                label={attachment.fileName || "voice note"}
+                tone={tone}
+              />
             </li>
           ))}
         </ul>

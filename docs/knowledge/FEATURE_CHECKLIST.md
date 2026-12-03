@@ -184,7 +184,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Forum create topic `/discussion-forum/ask`, `/[slug]/ask` | Complete | `POST …/topics` `{ title, content }`, login required |
 | Upgrade promo codes `/account/packages/upgrade` | Complete | Typed / listed / remove coupon, re-quote, checkout passes `promocodeId` / `code` |
 | Course change auto-approval | Complete | `mode` DIRECT / REQUEST CTA, outcome toasts, `isAutoApproved` history label |
-| Forum study groups `/discussion-forum/study-groups[/id]` | Complete | Logged in. `group_chat` list + realtime chat, invite join, media per `canSendImage` / `canSendVideo` |
+| Forum study groups `/discussion-forum/study-groups[/id]` | Complete | Logged in. `group_chat` list + realtime chat, invite join, media per `canSendImage` / `canSendVideo`, voice notes (record + inline playback) |
 | Forum channels `/discussion-forum/channels[/id]` | Complete | Logged in. `broadcast_channel` list + read-only realtime feed with reactions |
 
 ---

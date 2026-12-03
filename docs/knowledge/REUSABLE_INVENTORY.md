@@ -145,10 +145,13 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ForumPageLayout | `discussion-forum/ForumPageLayout.tsx` (async 3-column shell: sidebar / feed / right rail) |
 | ForumSidebarNav | `discussion-forum/ForumSidebarNav.tsx` (Feed, collapsible Groups, See more) |
 | ForumTopicTable | `discussion-forum/ForumTopicTable.tsx` (light zebra topic table with author avatar; Likes/Views columns only when API data exists) |
-| ForumGroupSection / ForumGroupList | `discussion-forum/ForumGroupSection.tsx`, `ForumGroupList.tsx` |
+| ForumGroupSection / ForumGroupList | `discussion-forum/ForumGroupSection.tsx` (accordion: header click collapses topics), `ForumGroupList.tsx` |
 | ForumRightRail | `discussion-forum/ForumRightRail.tsx` (Latest / Best Posts from API-ranked lists) |
 | ForumTopicThread | `discussion-forum/ForumTopicThread.tsx` (GMAT post view, nested replies, reactions, edit/delete) |
-| ForumPageHeading / ForumSearchForm / ForumErrorState | `discussion-forum/*` (title + Create Topic, GET search form, retry panel) |
+| ForumPageHeading / ForumSearchForm / ForumErrorState | `discussion-forum/*` (title + Create Topic, search-as-you-type form with styled clear button, retry panel) |
+| ForumVoiceNotePlayer | `discussion-forum/ForumVoiceNotePlayer.tsx` (inline audio player for voice notes / audio attachments; one plays at a time) |
+| useVoiceRecorder / voice-note | `hooks/useVoiceRecorder.ts`, `lib/forum/voice-note.ts` (mic recording → 16 kHz mono WAV upload) |
+| useDebouncedSearchNavigation | `hooks/useDebouncedSearchNavigation.ts` (debounced `?q=` navigation for GET search pages) |
 | ForumSpaceChat | `discussion-forum/ForumSpaceChat.tsx` (study group chat / channel feed: realtime, paging, reactions, edit/delete, members panel) |
 | ForumChatComposer | `discussion-forum/ForumChatComposer.tsx` (chat input, Enter to send, photo / video / file per group permissions, paste + drop) |
 | ForumAttachments / ForumAttachmentTray | `discussion-forum/ForumAttachments.tsx` (image grid + lightbox, video player, file chips), `ForumAttachmentTray.tsx` (picked-file previews) |

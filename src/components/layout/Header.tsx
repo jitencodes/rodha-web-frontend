@@ -74,9 +74,10 @@ export function Header({
   const activeSlug = getCategorySlugFromPathname(pathname);
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [resourcesOpen, setResourcesOpen] = useState(false);
+  // Label of the open nav dropdown (Resources, Discussion Forum…).
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(isLoggedInProp);
-  const resourcesRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setIsLoggedIn(isLoggedInProp || readLoggedInCookie());
@@ -96,8 +97,8 @@ export function Header({
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       const target = e.target as Node;
-      if (resourcesRef.current && !resourcesRef.current.contains(target)) {
-        setResourcesOpen(false);
+      if (navRef.current && !navRef.current.contains(target)) {
+        setOpenMenu(null);
       }
     }
     document.addEventListener("mousedown", handleClick);
@@ -126,7 +127,7 @@ export function Header({
           </Link>
         </div>
 
-        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-1 justify-center min-w-0">
+        <nav ref={navRef} className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-1 justify-center min-w-0">
           {HEADER_NAV.map((item) => {
             const hasChildren = "children" in item;
             const children = hasChildren ? item.children : [];
@@ -145,17 +146,20 @@ export function Header({
                   pathname.startsWith(`${itemHref}/`));
 
             if (hasChildren) {
+              const menuOpen = openMenu === item.label;
               return (
                 <div
                   key={item.label}
-                  ref={resourcesRef}
                   className="relative"
-                  onMouseEnter={() => setResourcesOpen(true)}
-                  onMouseLeave={() => setResourcesOpen(false)}
+                  onMouseEnter={() => setOpenMenu(item.label)}
+                  onMouseLeave={() => setOpenMenu(null)}
                 >
                   <button
                     type="button"
-                    aria-expanded={resourcesOpen}
+                    aria-expanded={menuOpen}
+                    onClick={() =>
+                      setOpenMenu((prev) => (prev === item.label ? null : item.label))
+                    }
                     aria-haspopup="menu"
                     className={cn(
                       "relative flex items-center gap-1 px-2 xl:px-2.5 py-1.5 text-body-sm transition-colors whitespace-nowrap after:absolute after:left-2 after:right-2 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-orange-500 after:transition-transform after:duration-300",
@@ -169,7 +173,7 @@ export function Header({
                     <svg
                       className={cn(
                         "h-3.5 w-3.5 transition-transform duration-300",
-                        resourcesOpen && "rotate-180"
+                        menuOpen && "rotate-180"
                       )}
                       viewBox="0 0 20 20"
                       fill="currentColor"
@@ -185,7 +189,7 @@ export function Header({
                   <div
                     className={cn(
                       "absolute right-0 top-full z-50 transition-all duration-200",
-                      resourcesOpen
+                      menuOpen
                         ? "visible opacity-100"
                         : "invisible opacity-0"
                     )}

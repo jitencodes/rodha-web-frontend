@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
 import type { GroupMemberViewModel } from "@/lib/api/modules/groups/types";
@@ -73,8 +73,19 @@ export function ForumSpaceMembers({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search members…"
-            className="h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-2 text-caption text-neutral-900 placeholder:text-neutral-400 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
+            autoComplete="off"
+            className="forum-search-input h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-8 text-caption text-neutral-900 placeholder:text-neutral-400 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
           />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear member search"
+              className="absolute right-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-orange-50 hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+            >
+              <X className="size-3" aria-hidden />
+            </button>
+          ) : null}
         </label>
       ) : null}
 

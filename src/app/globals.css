@@ -1149,7 +1149,7 @@ background-size: cover;
     --rt-border: #e5e5e5;
     color: var(--rt-text);
     line-height: 1.7;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     min-width: 0;
     max-width: 100%;
   }
@@ -1287,8 +1287,8 @@ background-size: cover;
   .blog-prose {
     color: #404040;
     line-height: 1.75;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    overflow-wrap: break-word;
+    word-break: normal;
     max-width: 100%;
     min-width: 0;
   }
@@ -1789,8 +1789,8 @@ background-size: cover;
 .forum-answer-prose {
   max-width: 100%;
   min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
   white-space: normal;
 }
 
@@ -1801,8 +1801,8 @@ background-size: cover;
 .forum-answer-prose strong,
 .forum-answer-prose em {
   max-width: 100%;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
   white-space: normal;
 }
 
@@ -1850,4 +1850,33 @@ background-size: cover;
   .announcement-ticker-clone {
     display: none;
   }
+}
+/* Forum search fields: hide the browser's (blue) clear icon; a styled
+   clear button is rendered instead. */
+.forum-search-input::-webkit-search-cancel-button,
+.forum-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Voice note seek bar (track colour comes from an inline gradient). */
+.forum-voice-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #f97316;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+}
+.forum-voice-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #f97316;
+  border: 2px solid #fff;
+}
+.forum-voice-range::-moz-range-track {
+  background: transparent;
 }

@@ -1,46 +1,132 @@
-import { Search } from "lucide-react";
+"use client";
+
+import { useRef, useState } from "react";
+import { Search, X } from "lucide-react";
+
+import {
+  buildSearchHref,
+  useDebouncedSearchNavigation,
+} from "@/hooks/useDebouncedSearchNavigation";
+import { cn } from "@/lib/utils";
 
 type ForumSearchFormProps = {
-  /** Page the GET form submits to (keeps the result URL shareable). */
+  /** Page the search navigates to (keeps the result URL shareable). */
   action: string;
   defaultValue?: string;
   placeholder: string;
   /** Extra params to keep (e.g. current sort). */
   hidden?: Record<string, string>;
+  /** `dark` for the forum header. */
+  variant?: "light" | "dark";
+  className?: string;
+  inputClassName?: string;
+  id?: string;
 };
 
-/** Plain GET search form — works without JS, maps to the API `search` param. */
+/**
+ * Search-as-you-type: updates `?q=` (the API `search` param) shortly after
+ * typing stops. No submit button; Enter searches right away. Still a GET
+ * form, so it works without JS. Custom clear button (the native one is blue).
+ */
 export function ForumSearchForm({
   action,
   defaultValue = "",
   placeholder,
   hidden,
+  variant = "light",
+  className,
+  inputClassName,
+  id,
 }: ForumSearchFormProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [value, setValue] = useState(defaultValue);
+  const [syncedDefault, setSyncedDefault] = useState(defaultValue);
+  const [focused, setFocused] = useState(false);
+  const { schedule, navigate } = useDebouncedSearchNavigation();
+  const isDark = variant === "dark";
+
+  // Follow URL changes made elsewhere (back button, header links).
+  if (syncedDefault !== defaultValue) {
+    setSyncedDefault(defaultValue);
+    if (!focused) setValue(defaultValue);
+  }
+
+  const onChange = (next: string) => {
+    setValue(next);
+    if (next.trim() === defaultValue.trim()) return;
+    schedule(buildSearchHref(action, next, hidden), action);
+  };
+
+  const clear = () => {
+    setValue("");
+    inputRef.current?.focus();
+    if (defaultValue) navigate(buildSearchHref(action, "", hidden), action);
+  };
+
   return (
-    <form action={action} method="get" role="search" className="flex min-w-0 flex-1 gap-2">
-      {Object.entries(hidden ?? {}).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
+    <form
+      action={action}
+      method="get"
+      role="search"
+      className={cn("flex min-w-0 flex-1", className)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        navigate(buildSearchHref(action, value, hidden), action);
+      }}
+    >
+      {Object.entries(hidden ?? {}).map(([name, hiddenValue]) => (
+        <input key={name} type="hidden" name={name} value={hiddenValue} />
       ))}
       <label className="relative min-w-0 flex-1">
         <span className="sr-only">{placeholder}</span>
         <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400"
+          className={cn(
+            "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2",
+            isDark ? "text-white/70" : "text-neutral-400"
+          )}
           aria-hidden
         />
         <input
+          ref={inputRef}
+          id={id}
           type="search"
           name="q"
-          defaultValue={defaultValue}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && value) {
+              event.preventDefault();
+              clear();
+            }
+          }}
           placeholder={placeholder}
-          className="h-9 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-body-sm text-neutral-900 placeholder:text-neutral-400 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
+          autoComplete="off"
+          className={cn(
+            "forum-search-input h-9 w-full rounded-lg border pl-9 pr-9 text-body-sm focus:outline-none",
+            isDark
+              ? "border-white/10 bg-white/10 text-white placeholder:text-white/60 focus:border-orange-400/70 focus:bg-white/15 focus:ring-2 focus:ring-orange-500/25"
+              : "border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:border-orange-400 focus:ring-2 focus:ring-orange-100",
+            inputClassName
+          )}
         />
+        {value ? (
+          <button
+            type="button"
+            onClick={clear}
+            aria-label="Clear search"
+            className={cn(
+              "absolute right-2 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400",
+              isDark
+                ? "text-white/60 hover:bg-white/15 hover:text-white"
+                : "text-neutral-400 hover:bg-orange-50 hover:text-orange-600"
+            )}
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        ) : null}
       </label>
-      <button
-        type="submit"
-        className="h-9 shrink-0 rounded-lg border border-orange-500 bg-orange-500 px-3 text-body-sm font-semibold text-white transition-colors hover:bg-orange-600"
-      >
-        Search
-      </button>
     </form>
   );
 }

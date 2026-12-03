@@ -5,11 +5,10 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type FormEvent,
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   GraduationCap,
   Headset,
@@ -17,12 +16,11 @@ import {
   Megaphone,
   Menu,
   MessagesSquare,
-  Search,
   User,
-  Users,
   X,
 } from "lucide-react";
 
+import { ForumSearchForm } from "@/components/sections/discussion-forum/ForumSearchForm";
 import { ForumSidebarNav } from "@/components/sections/discussion-forum/ForumSidebarNav";
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import type { ForumSidebarGroup } from "@/lib/forum/sidebar";
@@ -64,7 +62,7 @@ const navTabActive =
 const navTabIdle = "text-white/85 hover:bg-white/10 hover:text-white";
 
 /**
- * Discussion Forum header (no website nav): logo | Feed · Forum (· Groups ·
+ * Discussion Forum header (no website nav): logo | Forum (· Groups ·
  * Channels when logged in, lg+) | search |
  * Rodha Buddy · Sign In · Join Now. Search scope follows the page: inside a
  * group it searches that group's topics; elsewhere it searches groups. There
@@ -77,7 +75,6 @@ export function ForumHeader({
 }: ForumHeaderProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const router = useRouter();
   const cookieLoggedIn = useSyncExternalStore(
     subscribeNoop,
     readLoggedInCookie,
@@ -99,6 +96,8 @@ export function ForumHeader({
   const isHome = pathname === FORUM_HOME_PATH;
   const isGroups = pathname === FORUM_GROUPS_PATH;
   const spaceKind = forumSpaceKindFromPathname(pathname);
+  // Feed, forum listing and a forum's topics all live under the one "Forum" tab.
+  const isForumSection = isHome || isGroups || Boolean(groupSlug);
   const searchAction = groupSlug
     ? forumGroupPath(groupSlug)
     : spaceKind === "study-group"
@@ -128,12 +127,6 @@ export function ForumHeader({
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [drawerOpen]);
-
-  const onSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const value = String(new FormData(event.currentTarget).get("q") ?? "").trim();
-    router.push(value ? `${searchAction}?q=${encodeURIComponent(value)}` : searchAction);
-  };
 
   return (
     <>
@@ -165,17 +158,9 @@ export function ForumHeader({
             <Link
               href={FORUM_HOME_PATH}
               aria-current={isHome ? "page" : undefined}
-              className={cn(navTab, isHome ? navTabActive : navTabIdle)}
+              className={cn(navTab, isForumSection ? navTabActive : navTabIdle)}
             >
               <GraduationCap className="size-5" aria-hidden />
-              Feed
-            </Link>
-            <Link
-              href={FORUM_GROUPS_PATH}
-              aria-current={isGroups ? "page" : undefined}
-              className={cn(navTab, isGroups ? navTabActive : navTabIdle)}
-            >
-              <Users className="size-5" aria-hidden />
               Forum
             </Link>
             {isLoggedIn ? (
@@ -208,30 +193,15 @@ export function ForumHeader({
             ) : null}
           </nav>
 
-          <form
-            role="search"
-            onSubmit={onSearch}
-            className="hidden min-w-0 max-w-xl flex-1 sm:block lg:mx-4"
-          >
-            <label htmlFor="forum-header-search" className="sr-only">
-              {searchPlaceholder}
-            </label>
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-white/70"
-                aria-hidden
-              />
-              <input
-                key={`${pathname}?${currentQuery}`}
-                id="forum-header-search"
-                type="search"
-                name="q"
-                defaultValue={currentQuery}
-                placeholder={searchPlaceholder}
-                className="h-10 w-full rounded-xl border border-white/10 bg-white/10 pl-10 pr-3 text-body-sm text-white placeholder:text-white/60 focus:border-orange-400/70 focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-orange-500/25"
-              />
-            </div>
-          </form>
+          <ForumSearchForm
+            id="forum-header-search"
+            action={searchAction}
+            defaultValue={currentQuery}
+            placeholder={searchPlaceholder}
+            variant="dark"
+            className="hidden max-w-xl sm:flex lg:mx-4"
+            inputClassName="h-10 rounded-xl pl-10"
+          />
 
           <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-3">
             <a
@@ -272,26 +242,16 @@ export function ForumHeader({
         </div>
 
         {/* Phone search row */}
-        <form role="search" onSubmit={onSearch} className="px-4 pb-2.5 sm:hidden">
-          <label htmlFor="forum-header-search-mobile" className="sr-only">
-            {searchPlaceholder}
-          </label>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/70"
-              aria-hidden
-            />
-            <input
-              key={`${pathname}?${currentQuery}`}
-              id="forum-header-search-mobile"
-              type="search"
-              name="q"
-              defaultValue={currentQuery}
-              placeholder={searchPlaceholder}
-              className="h-9 w-full rounded-xl border border-white/10 bg-white/10 pl-9 pr-3 text-body-sm text-white placeholder:text-white/60 focus:border-orange-400/70 focus:outline-none"
-            />
-          </div>
-        </form>
+        <div className="px-4 pb-2.5 sm:hidden">
+          <ForumSearchForm
+            id="forum-header-search-mobile"
+            action={searchAction}
+            defaultValue={currentQuery}
+            placeholder={searchPlaceholder}
+            variant="dark"
+            inputClassName="rounded-xl"
+          />
+        </div>
       </header>
 
       {drawerOpen ? (

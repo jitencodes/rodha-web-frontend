@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-02 (account ExamSwitcher restored; category header fallbacks fixed)
+**Last updated:** 2026-12-03 (forum voice notes, nav dropdown, feed accordion, live search)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,14 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Discussion forum polish (2026-12-03):**
+  - Study groups (not channels / forum): mic button records a voice note, converted in the browser to 16 kHz mono WAV (API accepts mp3/m4a/wav only; max 5 min ≈ 9.6 MB) and sent as a file. Audio attachments play inline via `ForumVoiceNotePlayer`.
+  - Group info panel: Topics count and "You can share" chips removed.
+  - Forum header: duplicate "Forum" tab removed; "Feed" renamed to "Forum" (active on feed, forum list and forum pages).
+  - Website header: "Discussion Forum" is a dropdown (Forum, Groups, Channels); dropdown state is per menu.
+  - Feed: one featured forum (accordion, collapses on header click), then Explore More Forums.
+  - Forum search (header, forum list, forum topics, groups/channels lists): no Search button, searches as you type (400 ms debounce), styled clear button instead of the native blue one.
+- **Editor HTML word wrapping (2026-12-03):** editor `&nbsp;` between words is turned into normal spaces by `normalizeEditorSpaces()` (`src/lib/rich-text.ts`), used in `toSafeRichHtml`, `sanitizeForumHtml`, blog, legal and forum thread content. Prose CSS (`.rich-text`, `.blog-prose`, `.forum-answer-prose`) uses `overflow-wrap: break-word` instead of `anywhere`, so only words too long for a line (e.g. URLs) are split.
 - **Student notifications + FCM register/unregister (2026-12-02):**
   - Account header Bell opens `AccountNotificationsDropdown` → `GET /api/account/notifications` → `api/notifications/student/list` (opening the list marks items seen; no separate unread-count API).
   - FCM: `POST`/`DELETE /api/account/fcm-token` → `api/notifications/fcm/register|unregister`; register on login via `FcmProvider`, unregister on logout; foreground pushes set a local unread hint (`rodha:fcm-message`).

@@ -24,7 +24,8 @@ export const metadata: Metadata = buildPageMetadata({
   path: FORUM_HOME_PATH,
 });
 
-const FEATURED_GROUP_COUNT = 3;
+/** One forum is shown expanded with its topics; the rest go to "Explore More Forums". */
+const FEATURED_GROUP_COUNT = 1;
 const TOPICS_PER_SECTION = 6;
 const MORE_GROUPS_LIMIT = 12;
 const GROUP_FETCH_LIMIT = 50;

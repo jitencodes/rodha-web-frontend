@@ -91,6 +91,16 @@ export function isForumVideoAttachment(mimeType: string, fileName: string, fileP
   );
 }
 
+const AUDIO_EXTENSIONS = ["mp3", "m4a", "wav", "aac", "ogg", "oga", "opus"] as const;
+
+/** Whether a stored attachment is audio (voice notes play inline in the chat). */
+export function isForumAudioAttachment(mimeType: string, fileName: string, filePath: string): boolean {
+  if (mimeType.toLowerCase().startsWith("audio/")) return true;
+  return (AUDIO_EXTENSIONS as readonly string[]).includes(
+    extensionOf(fileName) || extensionOf(filePath)
+  );
+}
+
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;

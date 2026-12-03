@@ -16,18 +16,14 @@ import {
   Archive,
   ArrowDown,
   ArrowLeft,
-  Clapperboard,
   CalendarDays,
   GraduationCap,
-  ImageIcon,
   Info,
-  MessageSquareText,
   ShieldCheck,
   UserRound,
   UserX,
   Loader2,
   Megaphone,
-  Paperclip,
   Pencil,
   ThumbsDown,
   ThumbsUp,
@@ -191,7 +187,7 @@ function formatCreatedDate(iso: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : createdDateFormat.format(date);
 }
 
-/** Icon + label + value rows: creator, created date, role counts, topics. */
+/** Icon + label + value rows: creator and created date. */
 function SpaceDetails({ space }: { space: GroupSpaceDetailViewModel }) {
   const counts = { admin: 0, mentor: 0, student: 0 };
   for (const member of space.members) {
@@ -208,7 +204,6 @@ function SpaceDetails({ space }: { space: GroupSpaceDetailViewModel }) {
     // { icon: ShieldCheck, label: "Admins", value: formatForumCount(counts.admin) },
     // { icon: GraduationCap, label: "Mentors", value: formatForumCount(counts.mentor) },
     // { icon: Users, label: "Students", value: formatForumCount(counts.student) },
-    { icon: MessageSquareText, label: "Topics", value: formatForumCount(space.topicCount) },
   ];
 
   return (
@@ -223,36 +218,6 @@ function SpaceDetails({ space }: { space: GroupSpaceDetailViewModel }) {
         </div>
       ))}
     </dl>
-  );
-}
-
-function PermissionChips({
-  canSendImage,
-  canSendVideo,
-}: {
-  canSendImage: boolean;
-  canSendVideo: boolean;
-}) {
-  const chip = "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption";
-  const on = "bg-emerald-50 text-emerald-700";
-  const off = "bg-neutral-100 text-neutral-500 line-through decoration-neutral-400";
-  return (
-    <ul className="flex flex-wrap gap-1.5" aria-label="What you can share">
-      <li className={cn(chip, on)}>
-        <Paperclip className="size-3" aria-hidden />
-        Files
-      </li>
-      <li className={cn(chip, canSendImage ? on : off)}>
-        <ImageIcon className="size-3" aria-hidden />
-        Photos
-        <span className="sr-only">{canSendImage ? "allowed" : "not allowed"}</span>
-      </li>
-      <li className={cn(chip, canSendVideo ? on : off)}>
-        <Clapperboard className="size-3" aria-hidden />
-        Videos
-        <span className="sr-only">{canSendVideo ? "allowed" : "not allowed"}</span>
-      </li>
-    </ul>
   );
 }
 
@@ -777,6 +742,7 @@ export function ForumSpaceChat({
                 attachments={message.attachments}
                 variant="chat"
                 align={mine ? "end" : "start"}
+                tone={mine ? "mine" : "theirs"}
                 className="w-full"
               />
               {message.editedAt || moderated ? (
@@ -850,13 +816,6 @@ export function ForumSpaceChat({
       <section aria-label="Details">
         <SpaceDetails space={space} />
       </section>
-
-      {canPost ? (
-        <section aria-label="What you can share">
-          <h3 className="mb-2 text-body font-bold text-neutral-900">You can share</h3>
-          <PermissionChips canSendImage={space.canSendImage} canSendVideo={space.canSendVideo} />
-        </section>
-      ) : null}
 
       <ForumSpaceMembers
         members={space.members}
@@ -1035,6 +994,7 @@ export function ForumSpaceChat({
               canSendImage={space.canSendImage}
               canSendVideo={space.canSendVideo}
               placeholder={`Message ${space.name}`}
+              allowVoiceNotes={!isChannel}
               onTyping={notifyTyping}
               onStopTyping={stopTyping}
               onSubmit={sendMessage}

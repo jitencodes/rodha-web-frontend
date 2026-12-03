@@ -273,7 +273,20 @@ export const HEADER_NAV = [
   },
   {
     label: "Discussion Forum",
-    href: "/discussion-forum",
+    children: [
+      {
+        label: "Forum",
+        href: "/discussion-forum",
+      },
+      {
+        label: "Groups",
+        href: "/discussion-forum/study-groups",
+      },
+      {
+        label: "Channels",
+        href: "/discussion-forum/channels",
+      },
+    ],
   },
   // Test Series hidden from public header (Graphy integration).
   // {
