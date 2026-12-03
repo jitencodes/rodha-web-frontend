@@ -269,6 +269,10 @@ export interface ForumTopicViewModel {
   slug: string;
   content: string;
   excerpt: string;
+  /** CMS / API SEO title when set; falls back to `title` in meta. */
+  seoTitle: string | null;
+  /** CMS / API SEO description when set; falls back to `excerpt` in meta. */
+  seoDescription: string | null;
   replyCount: number;
   lastActivityAt: string | null;
   createdAt: string;

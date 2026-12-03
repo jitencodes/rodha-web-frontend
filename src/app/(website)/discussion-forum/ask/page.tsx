@@ -14,6 +14,7 @@ export const metadata: Metadata = buildPageMetadata({
   title: "Create Topic — Rodha Discussion Forum",
   description: "Start a new discussion in any Rodha forum.",
   path: FORUM_ASK_PATH,
+  noIndex: true,
 });
 
 type PageProps = {

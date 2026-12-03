@@ -27,6 +27,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title: `Create Topic — ${forum.name}`,
     description: `Start a discussion in ${forum.name}.`,
     path: forumGroupAskPath(forum.slug),
+    noIndex: true,
   });
 }
 

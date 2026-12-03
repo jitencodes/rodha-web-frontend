@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { ForumPageLayout } from "@/components/sections/discussion-forum/ForumPageLayout";
 import { ForumRightRail } from "@/components/sections/discussion-forum/ForumRightRail";
@@ -23,6 +23,7 @@ import {
   forumTopicPath,
 } from "@/lib/forum/paths";
 import { buildForumRail } from "@/lib/forum/rail";
+import { forumTopicJsonLdScripts } from "@/lib/forum/seo-jsonld";
 import { buildPageMetadata } from "@/lib/seo";
 
 import { loadDoubtForum } from "../load-forum";
@@ -41,15 +42,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!topic) {
     return buildPageMetadata({
       title: `Discussion — ${forum.name}`,
-      description: `Discussion in ${forum.name}.`,
+      description: `Open discussion in ${forum.name} on the Rodha Discussion Forum.`,
       path: forumTopicPath(forum.slug, questionId),
+      noIndex: true,
     });
   }
 
+  const titleBase = topic.seoTitle || topic.title;
   return buildPageMetadata({
-    title: `${topic.title} — ${forum.name}`,
-    description: topic.excerpt || `Discussion in ${forum.name}.`,
+    title: `${titleBase} — ${forum.name}`,
+    description:
+      topic.seoDescription ||
+      topic.excerpt ||
+      `Join the discussion on “${topic.title}” in ${forum.name} on Rodha.`,
     path: forumTopicPath(forum.slug, topic.slug),
+    type: "article",
+    keywords: [forum.name, "Rodha forum", "exam doubt", topic.title],
   });
 }
 
@@ -83,8 +91,24 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
     { excludeTopicId: topic.id }
   );
 
+  // One URL per thread: numeric ids, old slugs or differently cased forum slugs
+  // 308 to the canonical slug URL so Google does not index duplicates.
   const topicPath = forumTopicPath(forum.slug, topic.slug);
+  if (decodeURIComponent(slug) !== forum.slug || topicSlug !== topic.slug) {
+    permanentRedirect(topicPath);
+  }
+
+  const forumHref = forumGroupPath(forum.slug);
   const topLevelTotal = thread?.total ?? 0;
+  const replies = thread?.items ?? [];
+  const jsonLd = forumTopicJsonLdScripts({
+    forumName: forum.name,
+    forumSlug: forum.slug,
+    forumHref,
+    homeHref: FORUM_HOME_PATH,
+    topic,
+    replies,
+  });
 
   return (
     <ForumPageLayout
@@ -92,18 +116,25 @@ export default async function DiscussionForumTopicPage({ params }: PageProps) {
         <ForumRightRail rail={rail} group={{ slug: forum.slug }} />
       }
     >
+      {jsonLd.map((schema, index) => (
+        <script
+          key={`forum-topic-jsonld-${index}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
       <Breadcrumb
         variant="light"
         className="mb-3 py-0 md:py-0"
         items={[
           { label: "Forum Home", href: FORUM_HOME_PATH },
-          { label: forum.name, href: forumGroupPath(forum.slug) },
+          { label: forum.name, href: forumHref },
           { label: topic.title },
         ]}
       />
       <ForumTopicThread
         topic={toForumPreviewQuestion(topic)}
-        initialPosts={toForumPreviewAnswers(thread?.items ?? [], topic.id)}
+        initialPosts={toForumPreviewAnswers(replies, topic.id)}
         totalTopLevel={topLevelTotal}
         groupId={forum.id}
         groupSlug={forum.slug}

@@ -13,15 +13,30 @@ import {
   getGroupTopics,
 } from "@/lib/api/modules/groups/service";
 import type { DoubtForumViewModel } from "@/lib/api/modules/groups/types";
-import { FORUM_ASK_PATH, FORUM_GROUPS_PATH, FORUM_HOME_PATH } from "@/lib/forum/paths";
+import {
+  FORUM_ASK_PATH,
+  FORUM_GROUPS_PATH,
+  FORUM_HOME_PATH,
+  forumGroupPath,
+} from "@/lib/forum/paths";
 import { buildForumRail } from "@/lib/forum/rail";
+import { forumCollectionJsonLdScripts } from "@/lib/forum/seo-jsonld";
 import { buildPageMetadata } from "@/lib/seo";
 
+const FORUM_HOME_DESCRIPTION =
+  "Ask CAT, MBA, IPMAT, CLAT and banking exam doubts, share strategies, and learn with the Rodha community discussion forum.";
+
 export const metadata: Metadata = buildPageMetadata({
-  title: "Discussion Forum — Rodha",
-  description:
-    "Ask doubts, share insights, and learn together with the Rodha community.",
+  title: "Discussion Forum — Rodha Exam Doubts & Community",
+  description: FORUM_HOME_DESCRIPTION,
   path: FORUM_HOME_PATH,
+  keywords: [
+    "Rodha discussion forum",
+    "CAT doubts",
+    "MBA exam forum",
+    "IPMAT forum",
+    "CLAT discussion",
+  ],
 });
 
 /** One forum is shown expanded with its topics; the rest go to "Explore More Forums". */
@@ -73,9 +88,29 @@ export default async function DiscussionForumHomePage() {
   );
 
   const rail = await railPromise;
+  const jsonLd = forumCollectionJsonLdScripts({
+    name: "Rodha Discussion Forum",
+    description: FORUM_HOME_DESCRIPTION,
+    url: FORUM_HOME_PATH,
+    breadcrumbs: [
+      { label: "Home", href: "/" },
+      { label: "Discussion Forum" },
+    ],
+    items: groups.slice(0, 30).map((group) => ({
+      name: group.name,
+      url: forumGroupPath(group.slug),
+    })),
+  });
 
   return (
     <ForumPageLayout rightRail={<ForumRightRail rail={rail} />}>
+      {jsonLd.map((schema, index) => (
+        <script
+          key={`forum-home-jsonld-${index}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
       <ForumPageHeading
         title="Discussion Forum"
         description="Ask doubts, share insights, and learn together with the Rodha community."

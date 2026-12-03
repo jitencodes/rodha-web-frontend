@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-04 — Index public doubt forums; keep study groups/channels private
+- **Decision:** Treat open doubt forums and their topics as public SEO surfaces (sitemap, indexable meta, DiscussionForumPosting JSON-LD). Keep study groups, channels, and create-topic flows out of the index (`robots` disallow + `noindex`). On-site forum search (`?q=`) is `noindex,follow` with a clean canonical.
+- **Rationale:** Topic threads are user-generated Q&A that can rank for long-tail exam queries. Private chat spaces and compose UIs waste crawl budget and should not appear in Google.
+- **Alternatives considered:** Indexing everything under `/discussion-forum`; QAPage-only markup (Google still supports DiscussionForumPosting for general forum threads).
+- **Consequences:** Sitemap build fetches forums/topics from the Groups API (soft URL cap on topics). Search Console should be pointed at the new `forum` / `forum-topics` sitemaps after deploy.
+
 ### 2026-12-03 — Forum math with KaTeX; forum HTML is always sanitized
 - **Decision:** Render LaTeX in forum topics, replies and group chat with KaTeX (`renderToString`, HTML output, `trust: false`) after sanitizing with the forum allowlist.
 - **Rationale:** The editor stores formulas as `\(…\)` text. KaTeX is synchronous, so server and client render the same markup (no hydration mismatch), unlike MathJax. Topic and reply HTML is student-written, so it must be sanitized before display.

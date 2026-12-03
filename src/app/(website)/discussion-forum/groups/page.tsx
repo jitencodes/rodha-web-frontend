@@ -10,21 +10,39 @@ import { ForumSearchForm } from "@/components/sections/discussion-forum/ForumSea
 import { Pagination } from "@/components/ui/Pagination";
 import { getDoubtForums } from "@/lib/api/modules/groups/service";
 import { formatForumCount } from "@/lib/forum/format";
-import { FORUM_ASK_PATH, FORUM_GROUPS_PATH } from "@/lib/forum/paths";
+import {
+  FORUM_ASK_PATH,
+  FORUM_GROUPS_PATH,
+  FORUM_HOME_PATH,
+  forumGroupPath,
+} from "@/lib/forum/paths";
 import { buildForumRail } from "@/lib/forum/rail";
+import { forumCollectionJsonLdScripts } from "@/lib/forum/seo-jsonld";
 import { buildPageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: "Forums — Rodha Discussion Forum",
-  description: "Browse every Rodha forum and jump into its topics.",
-  path: FORUM_GROUPS_PATH,
-});
-
 const PAGE_SIZE = 20;
+const GROUPS_DESCRIPTION =
+  "Browse every Rodha public forum for CAT, MBA, IPMAT, CLAT and banking exam topics.";
 
 type PageProps = {
   searchParams: Promise<{ page?: string; q?: string }>;
 };
+
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const { q, page: pageParam } = await searchParams;
+  const searching = Boolean(q?.trim());
+  const page = Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1);
+  return buildPageMetadata({
+    title: `Forums — Rodha Discussion Forum${page > 1 ? ` — Page ${page}` : ""}`,
+    description: page > 1 ? `${GROUPS_DESCRIPTION} Page ${page}.` : GROUPS_DESCRIPTION,
+    path: page > 1 ? `${FORUM_GROUPS_PATH}?page=${page}` : FORUM_GROUPS_PATH,
+    keywords: ["Rodha forums", "exam discussion", "CAT forum list"],
+    noIndex: searching,
+    noIndexFollow: searching,
+  });
+}
 
 export default async function DiscussionForumGroupsPage({ searchParams }: PageProps) {
   const { page: pageParam, q } = await searchParams;
@@ -40,9 +58,30 @@ export default async function DiscussionForumGroupsPage({ searchParams }: PagePr
   });
   const query: Record<string, string> = search ? { q: search } : {};
   const rail = await buildForumRail(list?.rail, list?.items ?? []);
+  const jsonLd = forumCollectionJsonLdScripts({
+    name: "Rodha Forums",
+    description: GROUPS_DESCRIPTION,
+    url: FORUM_GROUPS_PATH,
+    breadcrumbs: [
+      { label: "Home", href: "/" },
+      { label: "Discussion Forum", href: FORUM_HOME_PATH },
+      { label: "Forums" },
+    ],
+    items: (list?.items ?? []).map((group) => ({
+      name: group.name,
+      url: forumGroupPath(group.slug),
+    })),
+  });
 
   return (
     <ForumPageLayout rightRail={<ForumRightRail rail={rail} />}>
+      {jsonLd.map((schema, index) => (
+        <script
+          key={`forum-groups-jsonld-${index}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
       <ForumPageHeading
         title="Forums"
         description="Pick a forum to browse its topics, or start a new discussion."

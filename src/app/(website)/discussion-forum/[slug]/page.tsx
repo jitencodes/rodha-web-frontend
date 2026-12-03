@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { permanentRedirect } from "next/navigation";
 
 import { ForumErrorState } from "@/components/sections/discussion-forum/ForumErrorState";
 import { ForumGroupIcon } from "@/components/sections/discussion-forum/ForumGroupIcon";
@@ -18,8 +19,14 @@ import {
   formatForumCountLabel,
   formatForumRelativeTime,
 } from "@/lib/forum/format";
-import { FORUM_HOME_PATH, forumGroupAskPath, forumGroupPath } from "@/lib/forum/paths";
+import {
+  FORUM_HOME_PATH,
+  forumGroupAskPath,
+  forumGroupPath,
+  forumTopicPath,
+} from "@/lib/forum/paths";
 import { buildForumRail } from "@/lib/forum/rail";
+import { forumCollectionJsonLdScripts } from "@/lib/forum/seo-jsonld";
 import { buildPageMetadata } from "@/lib/seo";
 
 import { loadDoubtForum } from "./load-forum";
@@ -47,15 +54,29 @@ type PageProps = {
   searchParams: Promise<{ page?: string; q?: string; sort?: string }>;
 };
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: PageProps): Promise<Metadata> {
   const { slug } = await params;
+  const { q, page: pageParam } = await searchParams;
   const forum = await loadDoubtForum(slug);
+  const searching = Boolean(q?.trim());
+  const page = Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1);
+  // Page 2+ keeps a self-referencing canonical (and a unique title) so older
+  // topics linked only from deep pages stay discoverable; sort is dropped.
+  const pageSuffix = page > 1 ? ` — Page ${page}` : "";
 
   return buildPageMetadata({
-    title: `${forum.name} — Discussion Forum`,
+    title: `${forum.name} — Discussion Forum${pageSuffix}`,
     description:
-      forum.description || `Topics and discussions in ${forum.name} on the Rodha Discussion Forum.`,
-    path: forumGroupPath(forum.slug),
+      (forum.description ||
+        `Browse topics and exam doubts in ${forum.name} on the Rodha Discussion Forum.`) +
+      (page > 1 ? ` Page ${page}.` : ""),
+    path: `${forumGroupPath(forum.slug)}${page > 1 ? `?page=${page}` : ""}`,
+    keywords: [forum.name, "Rodha discussion forum", "exam doubts", "CAT forum"],
+    noIndex: searching,
+    noIndexFollow: searching,
   });
 }
 
@@ -63,6 +84,9 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
   const { slug } = await params;
   const { page: pageParam, q, sort: sortParam } = await searchParams;
   const forum = await loadDoubtForum(slug);
+  if (decodeURIComponent(slug) !== forum.slug) {
+    permanentRedirect(forumGroupPath(forum.slug));
+  }
   const page = Math.max(1, Number.parseInt(pageParam ?? "1", 10) || 1);
   const search = q?.trim() ?? "";
   const sortKey = sortParam && sortParam in SORTS ? sortParam : DEFAULT_SORT;
@@ -84,6 +108,23 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
   if (search) query.q = search;
   if (sortKey !== DEFAULT_SORT) query.sort = sortKey;
   const lastActive = forum.lastActivityAt ? formatForumRelativeTime(forum.lastActivityAt) : "";
+  const description =
+    forum.description ||
+    `Browse topics and exam doubts in ${forum.name} on the Rodha Discussion Forum.`;
+  const jsonLd = forumCollectionJsonLdScripts({
+    name: `${forum.name} — Discussion Forum`,
+    description,
+    url: basePath,
+    breadcrumbs: [
+      { label: "Home", href: "/" },
+      { label: "Discussion Forum", href: FORUM_HOME_PATH },
+      { label: forum.name },
+    ],
+    items: (topics?.items ?? []).map((topic) => ({
+      name: topic.title,
+      url: forumTopicPath(forum.slug, topic.slug),
+    })),
+  });
 
   return (
     <ForumPageLayout
@@ -91,6 +132,13 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
         <ForumRightRail rail={rail} group={{ slug: forum.slug }} />
       }
     >
+      {jsonLd.map((schema, index) => (
+        <script
+          key={`forum-group-jsonld-${index}`}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      ))}
       <Breadcrumb
         variant="light"
         className="mb-3 py-0 md:py-0"

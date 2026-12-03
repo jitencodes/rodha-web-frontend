@@ -339,9 +339,10 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | submit-lead | `submit-lead.ts` | Client helper → `POST /api/leads` |
 | faculty-icons | `faculty-icons.tsx` | `FacultyIcon` — maps JSON icon keys to `react-icons` glyphs |
 | initials | `initials.ts` | `getInitials(name)` for avatar fallbacks |
-| structured-data | `structured-data.ts` | Server-rendered JSON-LD helpers (Organization, WebSite, Breadcrumb, FAQ, Person, BlogPosting, Course, WebPage, CollectionPage) |
-| seo | `seo.ts` | `buildPageMetadata` (+ optional `noIndex`) + `DEFAULT_OG_IMAGE` for canonical/OG/Twitter |
-| sitemap-entries | `seo/sitemap-entries.ts` | Modular XML sitemap builders + HTML sitemap groups |
+| structured-data | `structured-data.ts` | Server-rendered JSON-LD helpers (Organization, WebSite, Breadcrumb, FAQ, Person, BlogPosting, Course, WebPage, CollectionPage, DiscussionForumPosting) |
+| seo | `seo.ts` | `buildPageMetadata` (+ `noIndex` / `noIndexFollow`, truncated descriptions) + `DEFAULT_OG_IMAGE` for canonical/OG/Twitter |
+| sitemap-entries | `seo/sitemap-entries.ts` | Modular XML sitemap builders (incl. `forum` / `forum-topics`) + HTML sitemap groups |
+| forum seo-jsonld | `forum/seo-jsonld.ts` | Breadcrumb + CollectionPage / DiscussionForumPosting builders for public forum pages |
 | types | `types.ts` | Shared domain types |
 | utils | `utils.ts` | `cn()` helper |
 

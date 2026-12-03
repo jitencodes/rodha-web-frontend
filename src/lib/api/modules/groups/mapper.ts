@@ -231,6 +231,8 @@ export function mapForumTopic(
     slug: topic.slug?.trim() || String(topic.id),
     content: rawContent,
     excerpt,
+    seoTitle: toForumPlainText(topic.seoTitle) || null,
+    seoDescription: toForumPlainText(topic.seoDescription) || null,
     replyCount,
     lastActivityAt: topic.lastActivityAt?.trim() || null,
     createdAt: topic.createdAt?.trim() || "",

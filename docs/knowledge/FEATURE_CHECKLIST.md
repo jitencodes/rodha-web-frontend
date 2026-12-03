@@ -67,7 +67,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Stories / app promo / FAQ | Complete |
 | SEO intro copy | Partial (per-page metadata from JSON; longer SEO blocks TBD) |
 | Taxonomy / switcher | Complete — public paths `/category/{slug}`; `/cat|mba|gdpi|…` permanent redirect |
-| SEO structured data | Complete — Organization, category BreadcrumbList, FAQPage JSON-LD |
+| SEO structured data | Complete — Organization, category BreadcrumbList, FAQPage, forum DiscussionForumPosting / CollectionPage JSON-LD |
 
 ---
 
@@ -92,7 +92,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Shell (sidebar + header + main) | Complete | `AccountShell` under `/account`; public chrome only in `(website)` layout |
 | Scoped light/dark theme | Complete | `data-account-theme` + circular transition; no `html.dark` |
 | Sidebar nav + mobile drawer | Complete | Products accordion, cart badge, Need Help; Escape/overlay close |
-| Header chrome | Complete | Mobile search overlay, Ctrl+K, theme, live notifications dropdown (`student/list` + FCM hint), Live Dashboard, profile/Logout |
+| Header chrome | Complete | Mobile search overlay, Ctrl+K, theme, live notifications dropdown (`student/list` + FCM hint), Forum link, Live Classroom, Buddy, profile/Logout |
 | Settings stub | Complete | `/account/settings` placeholder card |
 | Courses tabs | Complete | `/account/courses?tab=continue\|archived\|buy` (+ aliases); Continue/Buy search + Postman filters + mobile bottom sheet; Continue cards + Buy `CourseCardV2`; theme-aware pagination |
 | Manage Packages | Complete | `/account/packages` enrolled list (`CourseCardV2` + Available upgrades); `/account/packages/upgrade` targets + quote summary; free/Razorpay via upgrade checkout BFF; `pendingUpgrade` (Razorpay closed unpaid) → Complete payment (resume) / Cancel upgrade on the card and upgrade page |
@@ -177,11 +177,11 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Terms `/terms-and-conditions` | Complete | CMS HTML legal page |
 | Refund `/refund-policy` | Complete | CMS HTML legal page |
 | Disclaimer `/disclaimer` | Complete | CMS HTML legal page |
-| Discussion Forum home `/discussion-forum` | Partial | GMAT-style group sections + more groups live; home Latest/Best Posts wait for `GET /feed` (`docs/discussion-api-gaps.md`) |
-| Forum groups `/discussion-forum/groups` | Complete | `GET api/app/groups` search + pagination |
-| Forum group `/discussion-forum/[slug]` | Complete | Topic table, search, sort, pagination; Likes/Views columns appear when the API adds them |
-| Forum topic `/discussion-forum/[slug]/[topic]` | Complete | Threaded replies, reactions, reply/edit/delete; topic-level likes pending API |
-| Forum create topic `/discussion-forum/ask`, `/[slug]/ask` | Complete | `POST …/topics` `{ title, content }`, login required |
+| Discussion Forum home `/discussion-forum` | Partial | GMAT-style group sections + more groups live; SEO metadata + CollectionPage JSON-LD; home Latest/Best Posts wait for `GET /feed` (`docs/discussion-api-gaps.md`) |
+| Forum groups `/discussion-forum/groups` | Complete | `GET api/app/groups` search + pagination; search result pages `noindex,follow` |
+| Forum group `/discussion-forum/[slug]` | Complete | Topic table, search, sort, pagination; CollectionPage + BreadcrumbList JSON-LD; Likes/Views when API adds them |
+| Forum topic `/discussion-forum/[slug]/[topic]` | Complete | SSR thread + DiscussionForumPosting JSON-LD; sitemap + article meta; reactions/edit/delete; topic-level likes pending API |
+| Forum create topic `/discussion-forum/ask`, `/[slug]/ask` | Complete | `POST …/topics` `{ title, content }`, login required; `noindex` |
 | Upgrade promo codes `/account/packages/upgrade` | Complete | Typed / listed / remove coupon, re-quote, checkout passes `promocodeId` / `code` |
 | Course change auto-approval | Complete | `mode` DIRECT / REQUEST CTA, outcome toasts, `isAutoApproved` history label |
 | Forum study groups `/discussion-forum/study-groups[/id]` | Complete | Logged in. `group_chat` list + realtime chat, invite join, media per `canSendImage` / `canSendVideo`, voice notes (record + inline playback), polls (vote / change / remove, live counts), events (Going / Maybe / Not going, live counts, upcoming list in group info), report messages |
@@ -206,7 +206,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Per-page metadata (basic) | Complete | `buildPageMetadata` + category JSON titles; canonicals on key routes |
 | Open Graph / Twitter | Complete | Default `og-rodha.png`; blog/faculty use page images |
 | JSON-LD schemas | Complete | Organization, WebSite, Breadcrumb, FAQPage, Person, BlogPosting, Course, WebPage, CollectionPage |
-| sitemap.xml | Complete | `src/app/sitemap.xml/route.ts` index + `src/app/sitemaps/sitemap.ts` `generateSitemaps` modules (static/categories/courses/faculty/blogs) |
+| sitemap.xml | Complete | `src/app/sitemap.xml/route.ts` index + `src/app/sitemaps/sitemap.ts` modules (static/categories/courses/faculty/blogs/forum/forum-topics) |
 | robots.txt | Complete | `src/app/robots.ts` — allow public; disallow `/account/`, `/api/`, auth, health, legacy |
 | HTML sitemap | Complete | `/sitemap` section-wise public page |
 | Image alt / heading hierarchy | Partial |

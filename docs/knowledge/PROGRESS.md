@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-04 (upgrade quote default add-ons)
+**Last updated:** 2026-12-04 (forum nav in header/footer/account)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,17 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Discussion Forum always visible in nav (2026-12-04):** Website `HEADER_NAV` + footer Resources keep Discussion Forum for production (no env gate). Account header adds a Forum action (profile menu on small screens); account sidebar + search quick links also link to `/discussion-forum`.
+- **Discussion forum technical SEO (2026-12-04):** Public doubt forums/topics are crawlable and indexable for organic search.
+  - Sitemap modules `forum` + `forum-topics` (hubs, every public forum, topic URLs up to a soft cap); HTML sitemap lists forums.
+  - `robots.txt` allows public forum routes; blocks study-groups, channels, and ask flows.
+  - Topic pages: SSR content + `DiscussionForumPosting` / `BreadcrumbList` JSON-LD; article OG; `seoTitle` / `seoDescription` when the API sends them.
+  - Forum home / forums list / forum pages: CollectionPage + breadcrumbs; on-site search (`?q=`) is `noindex,follow` with a clean canonical.
+  - Create-topic routes stay `noindex` (already login-gated).
+  - Sitemaps `revalidate = 3600` (Next caches `sitemap.ts` by default, so new topics would otherwise wait for a deploy); forum hubs use real `lastActivityAt` as `lastmod`.
+  - One URL per thread: topic id / old slug / wrong-case forum slug → 308 to the canonical slug URL; forum pages redirect to the canonical forum slug.
+  - Paginated forum/forums-list pages (`?page=N`) get a self-referencing canonical and "— Page N" title; sort params canonicalize to page 1.
+  - **Backend follow-up:** some API slugs are not URL-safe (`MBA 26-2027` has a space + capitals; topic slugs like `pnewnbsptopicnbsp23p` are built from raw HTML). Slugs should be lowercase-kebab from plain text.
 - **Upgrade quote default add-ons (2026-12-04):** map API `selected` on add-ons; package upgrade checkout ticks those checkboxes on first open (owned stay disabled). Promo re-quote keeps the student's ticks. Cart still trusts the add-to-cart API response when cart-addons-default is on. Admin settings toggle lives in the admin app (`GET`/`PATCH …/settings/cart-addons-default`), not this repo.
 - **Group polls, events and message reports (2026-12-04)** (`docs/FE_INTEGRATION_GROUP_POLLS.md`, `docs/FE_INTEGRATION_GROUP_EVENTS.md`):
   - Messages map `poll` / `event`. Group chat renders `ForumPollCard` (tap to vote, tap another to change, tap your choice to remove; multi-select; bars = votes / voters) and `ForumEventCard` (IST time, place, Join link, status badge, counts, Going / Maybe / Not going; closes at end, or at start without an end, and when cancelled). Optimistic, rolled back on error.
