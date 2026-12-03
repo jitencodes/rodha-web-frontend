@@ -3,7 +3,7 @@ import {
   getMyDiscountRequests,
   submitDiscountRequest,
 } from "@/lib/api/modules/student/discount-requests/service";
-import { readWebsiteCategoryId } from "@/lib/api/website-category";
+import { readWebsiteCategoryId } from "@/lib/api/website-category.server";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { bffErrorResponse, bffUnauthorized } from "@/lib/http/bff-response";
 
@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   try {
     const items = await getMyDiscountRequests(
       accessToken,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json({ ok: true, items });
   } catch (error) {
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const data = await submitDiscountRequest(
       accessToken,
       form,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json({ ok: true, data }, { status: 201 });
   } catch (error) {

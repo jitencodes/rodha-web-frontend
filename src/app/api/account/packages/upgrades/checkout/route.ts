@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { readAddonIds } from "@/lib/api/modules/addons/mapper";
+import {
+  readUpgradePromoSelection,
+  upgradePromoFields,
+} from "@/lib/api/modules/student/package-upgrades/mapper";
 import { checkoutPackageUpgrade } from "@/lib/api/modules/student/package-upgrades/service";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { bffErrorResponse, bffUnauthorized } from "@/lib/http/bff-response";
@@ -52,6 +56,13 @@ export async function POST(request: Request) {
 
   const stateName = readStateName(body);
   const addonIds = readAddonIds(record.addonIds);
+  // Same promo as the last quote the student saw (omitted = auto best).
+  const promo = upgradePromoFields(
+    readUpgradePromoSelection({
+      promocodeId: "promocodeId" in record ? record.promocodeId : undefined,
+      code: record.code,
+    })
+  );
   const websiteCategoryId =
     typeof record.websiteCategoryId === "number" ||
     typeof record.websiteCategoryId === "string"
@@ -69,6 +80,7 @@ export async function POST(request: Request) {
         ...utm,
         ...(stateName ? { stateName } : {}),
         ...(addonIds.length ? { addonIds } : {}),
+        ...promo,
       },
       websiteCategoryId
     );

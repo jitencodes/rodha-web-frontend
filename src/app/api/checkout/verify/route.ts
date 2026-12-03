@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { verifyRazorpayPayment } from "@/lib/api/modules/student/cart/service";
-import { resolveWebsiteCategoryId } from "@/lib/api/website-category";
+import { readWebsiteCategoryId } from "@/lib/api/website-category.server";
 import { bffErrorResponse } from "@/lib/http/bff-response";
 
 export const runtime = "nodejs";
@@ -35,7 +35,12 @@ export async function POST(request: Request) {
     typeof payload.razorpay_signature === "string"
       ? payload.razorpay_signature
       : "";
-  const websiteCategoryId = resolveWebsiteCategoryId(payload.websiteCategoryId);
+  // Explicit package vertical, else header / selected-exam cookie (never a hard default).
+  const websiteCategoryId =
+    typeof payload.websiteCategoryId === "number" ||
+    typeof payload.websiteCategoryId === "string"
+      ? payload.websiteCategoryId
+      : await readWebsiteCategoryId(request);
 
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     return NextResponse.json(

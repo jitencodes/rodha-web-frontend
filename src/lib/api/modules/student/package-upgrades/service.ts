@@ -1,9 +1,10 @@
 import { apiGet, apiPost } from "@/lib/api/client";
 import { buildApiQuery } from "@/lib/api/query";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 import {
   mapEnrolledPackages,
   mapUpgradeQuote,
+  upgradePromoFields,
 } from "./mapper";
 import type {
   EnrolledPackagesListApi,
@@ -12,6 +13,7 @@ import type {
   UpgradeCheckoutResponseApi,
   UpgradeQuoteApi,
   UpgradeQuoteViewModel,
+  UpgradePromoSelection,
   UpgradeResumeResponseApi,
   UpgradeVerifyResponseApi,
 } from "./types";
@@ -29,24 +31,37 @@ export async function getStudentEnrolledPackages(
   const data = await apiGet<EnrolledPackagesListApi>(PACKAGES_PATH, {
     accessToken,
     cache: "no-store",
-    headers: websiteCategoryHeaders(websiteCategoryId),
+    headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
   });
   return mapEnrolledPackages(data?.items);
 }
 
+/**
+ * Upgrade quote. `promo` omitted = API auto-applies the best coupon;
+ * a listed id or typed code previews that coupon; `none` quotes without one.
+ * Invalid codes come back as 400 with the API message.
+ */
 export async function getUpgradeQuote(
   accessToken: string,
-  params: { sourceEnrollmentId: number | string; targetPackageId: number | string },
+  params: {
+    sourceEnrollmentId: number | string;
+    targetPackageId: number | string;
+    promo?: UpgradePromoSelection;
+  },
   websiteCategoryId?: CategoryId
 ): Promise<UpgradeQuoteViewModel | null> {
+  const promo = upgradePromoFields(params.promo ?? { kind: "auto" });
   const qs = buildApiQuery({
     sourceEnrollmentId: params.sourceEnrollmentId,
     targetPackageId: params.targetPackageId,
+    // `promocodeId=null` must reach the API literally (clears the promo).
+    promocodeId: promo.promocodeId === null ? "null" : promo.promocodeId,
+    code: promo.code,
   });
   const data = await apiGet<UpgradeQuoteApi>(`${UPGRADES_PATH}/quote${qs}`, {
     accessToken,
     cache: "no-store",
-    headers: websiteCategoryHeaders(websiteCategoryId),
+    headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
   });
   return mapUpgradeQuote(data);
 }
@@ -58,7 +73,10 @@ export type UpgradeCheckoutRequestBody = {
   channel?: string;
   /** Linked to the target package and not owned. */
   addonIds?: number[];
-} & Record<string, string | number | number[] | undefined>;
+  /** Same promo as the final quote. Omit both for auto best; null for none. */
+  promocodeId?: number | null;
+  code?: string;
+} & Record<string, string | number | number[] | null | undefined>;
 
 export async function checkoutPackageUpgrade(
   accessToken: string,
@@ -72,7 +90,7 @@ export async function checkoutPackageUpgrade(
       accessToken,
       headers: {
         "x-channel": "WEB",
-        ...websiteCategoryHeaders(websiteCategoryId),
+        ...await preferredWebsiteCategoryHeaders(websiteCategoryId),
       },
     }
   );
@@ -88,7 +106,7 @@ export async function verifyPackageUpgradePayment(
     body,
     {
       accessToken,
-      headers: websiteCategoryHeaders(websiteCategoryId),
+      headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
     }
   );
 }

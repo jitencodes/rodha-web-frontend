@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowRightLeft, X } from "lucide-react";
 import { toast } from "sonner";
 import { AccountContinueWatchingCard } from "@/components/account/AccountContinueWatchingCard";
@@ -21,7 +22,10 @@ import {
   COURSE_CHANGE_PAGE_SIZE,
   COURSE_CHANGE_REASON_MAX,
 } from "@/lib/api/modules/student/course-changes/mapper";
-import type { CourseChangeOptionsViewModel } from "@/lib/api/modules/student/course-changes/types";
+import type {
+  CourseChangeOptionsViewModel,
+  CourseChangeSubmitOutcome,
+} from "@/lib/api/modules/student/course-changes/types";
 import { fetchAuthed } from "@/lib/auth/session-expired";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +68,7 @@ export function CourseChangeDialog({
   onClose,
 }: CourseChangeDialogProps) {
   const titleId = useId();
+  const router = useRouter();
   const reasonId = useId();
   const { theme } = useAccountTheme();
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -161,6 +166,7 @@ export function CourseChangeDialog({
 
   const { summary } = data;
   const blocked = !summary.canRequest;
+  const isDirect = summary.mode === "DIRECT";
   const hasFilters = Boolean(
     searchText || filters.packageId || filters.language || filters.sort
   );
@@ -208,6 +214,7 @@ export function CourseChangeDialog({
         ok?: boolean;
         error?: string;
         errors?: Record<string, string>;
+        outcome?: CourseChangeSubmitOutcome;
       } | null;
       if (!res.ok || !json?.ok) {
         const fieldError =
@@ -224,9 +231,24 @@ export function CourseChangeDialog({
         if (res.status === 409) void load(filters);
         return;
       }
-      toast.success("Course change request submitted", {
-        description: "We will review it and update you here.",
-      });
+      if (json.outcome === "changed") {
+        toast.success("Course changed successfully", {
+          description: `${target.title} is now in My Courses.`,
+        });
+        // The old course is gone from the account: go to the course list.
+        router.push("/account/courses");
+        router.refresh();
+        return;
+      }
+      if (json.outcome === "processing") {
+        toast.info("Course change is being processed", {
+          description: "It is under review. We will update you here.",
+        });
+      } else {
+        toast.success("Course change request submitted", {
+          description: "We will review it and update you here.",
+        });
+      }
       onClose();
     } catch {
       setSubmitError("Something went wrong. Check your connection and try again.");
@@ -259,7 +281,7 @@ export function CourseChangeDialog({
                 id={titleId}
                 className="font-montserrat text-h4 font-bold text-[var(--account-text)]"
               >
-                Request course change
+                {isDirect ? "Change course" : "Request course change"}
               </h2>
               <p className="mt-1 text-body-sm text-[var(--account-text-muted)]">
                 Switch from{" "}
@@ -268,9 +290,14 @@ export function CourseChangeDialog({
                 </span>
                 {data.packageTitle ? ` in ${data.packageTitle}` : ""}
               </p>
-              {summary.max > 0 ? (
+              {isDirect ? (
                 <p className="mt-2 inline-flex rounded-full bg-[var(--account-nav-active-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--account-accent)]">
-                  {summary.remaining} of {summary.max} changes left
+                  {summary.remaining} of {summary.max} direct{" "}
+                  {summary.max === 1 ? "change" : "changes"} left
+                </p>
+              ) : summary.max > 0 ? (
+                <p className="mt-2 inline-flex rounded-full bg-[var(--account-status-pending-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--account-status-pending-text)]">
+                  Direct changes used. New changes need approval.
                 </p>
               ) : null}
             </div>
@@ -354,11 +381,13 @@ export function CourseChangeDialog({
               <Notice>
                 <p>
                   {summary.blockedMessage ||
-                    "You cannot request a course change right now."}
+                    (summary.blockedReason === "ACTIVE_REQUEST_EXISTS"
+                      ? "You already have a course change under review."
+                      : "You cannot change this course right now.")}
                 </p>
                 {summary.blockedReason === "COOLDOWN" && summary.nextAllowedLabel ? (
                   <p className="mt-1 font-semibold text-[var(--account-text)]">
-                    You can request again on {summary.nextAllowedLabel}.
+                    You can change again on {summary.nextAllowedLabel}.
                   </p>
                 ) : null}
                 <Link
@@ -433,8 +462,12 @@ export function CourseChangeDialog({
       <ConfirmDialog
         open={confirmOpen}
         title="Confirm course change"
-        description="Our team will review this request. When it is approved you get the new course, lose the current one, and start fresh: progress is not carried over."
-        confirmLabel="Submit request"
+        description={
+          isDirect
+            ? "Your course changes right away: you get the new course, lose the current one, and start fresh. Progress is not carried over."
+            : "Our team will review this request. When it is approved you get the new course, lose the current one, and start fresh: progress is not carried over."
+        }
+        confirmLabel={isDirect ? "Change course" : "Submit request"}
         cancelLabel="Back"
         confirming={submitting}
         onConfirm={() => void submit()}

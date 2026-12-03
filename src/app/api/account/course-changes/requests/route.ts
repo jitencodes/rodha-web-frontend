@@ -47,13 +47,13 @@ export async function POST(request: Request) {
   }
 
   try {
-    await submitCourseChange(accessToken, {
+    const outcome = await submitCourseChange(accessToken, {
       packageId,
       fromCourseId,
       toCourseId,
       ...(reason ? { reason } : {}),
     });
-    return NextResponse.json({ ok: true }, { status: 201 });
+    return NextResponse.json({ ok: true, outcome }, { status: 201 });
   } catch (error) {
     return bffErrorResponse(error, "Unable to submit your request.");
   }

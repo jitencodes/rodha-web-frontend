@@ -6,7 +6,7 @@ import {
   clearStudentCart,
 } from "@/lib/api/modules/student/cart/service";
 import { ApiError } from "@/lib/api/types";
-import { readWebsiteCategoryId } from "@/lib/api/website-category";
+import { readWebsiteCategoryId } from "@/lib/api/website-category.server";
 import { publicUrl } from "@/lib/http/public-origin";
 
 export const runtime = "nodejs";
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   const packageIdRaw = searchParams.get("packageId")?.trim() || "";
   const slug = searchParams.get("slug")?.trim() || "";
   const packageId = Number.parseInt(packageIdRaw, 10);
-  const websiteCategoryId = readWebsiteCategoryId(request);
+  const websiteCategoryId = await readWebsiteCategoryId(request);
 
   if (!packageIdRaw || !Number.isFinite(packageId)) {
     return NextResponse.redirect(publicUrl(request, "/courses"));

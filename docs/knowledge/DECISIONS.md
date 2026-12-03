@@ -612,6 +612,16 @@ Format:
 - **Rationale:** Backend requires the header on account-side vertical APIs (discount form, checkout); sending it consistently avoids missing-header 400s.
 - **Consequences:** Buy Now BFF reads `categoryId` query / header (default 1). Verify accepts `websiteCategoryId` in the JSON body like pay.
 
+### 2026-12-02 — Selected exam vertical drives account APIs + Graphy SSO
+- **Decision:** Website Header and AccountHeader share an exam switcher. Selection is stored in `rodha_website_category_id` (cookie) + `selectedWebsiteCategoryIdAtom`. Student APIs without a package vertical use `preferredWebsiteCategoryHeaders()` (cookie, else `1`). Graphy SSO sends `?websiteCategoryId=` for the selected vertical (Multi Account collection).
+- **Rationale:** Multi-Graphy accounts (MBA=1, CLAT=3, IPMAT=4, SSC=5) need the live exam context, not a hardcoded MBA default.
+- **Consequences:** Switching exam on account refreshes SSR data; on the website it navigates to `/category/:slug` and keeps the preference. Package-scoped calls still prefer the package's own `websiteCategoryId`.
+
+### 2026-12-02 — Web FCM scaffold before backend token API
+- **Decision:** Integrate Firebase Messaging on the website now (`FcmProvider`, generated SW, BFF `/api/account/fcm-token`). When upstream `api/website/student/fcm-token` is missing (404/501), treat registration as `pending` and keep the token in `localStorage`.
+- **Rationale:** Forum/channels rely on FCM (Socket.IO is `group_chat` only). FE can ship permission + token acquisition while backend finishes the upsert endpoint.
+- **Consequences:** Push is inactive until Firebase env + backend API are both live. Empty Firebase env disables the provider entirely.
+
 ### 2026-11-23 — One checkout session for the sidebar and the checkout page
 - **Decision:** `src/lib/checkout/load-session.ts` builds a `CheckoutSession` (cart, add-ons, offers, discount state, student) for `/account/checkout` and `/api/checkout/session`. `useCheckout` + `CheckoutPanel` render both. Opening the sidebar re-adds the line (live prices, best promocode) and carries over still-valid add-ons and a better typed coupon.
 - **Rationale:** The sidebar must match the checkout page in features and errors without a second implementation.
@@ -644,3 +654,8 @@ Format:
 - **Decision:** The sidebar and profile "Complete registration" buttons show until the form is submitted. The popup and the block follow `required` / `overdue` (registrationActive package, not submitted).
 - **Rationale:** Product decision: students with no registrationActive package may still fill the form.
 - **Consequences:** Without an enrolled package, Course / Batch Enrolled show "—" and Books is hidden unless the API sets `requiresBooks`.
+
+### 2026-12-02 — One Jotai store per shell
+- **Decision:** Account and website shells use the single `WebsiteStoreProvider` store. Nested providers (e.g. `AccountUserProvider`) hydrate atoms into it and never mount their own `<Provider>`.
+- **Rationale:** A nested store hid the account ExamSwitcher and pinned the selected category to the default.
+- **Consequences:** Client callers without a known package vertical send no category header, so BFFs read the selected-exam cookie.

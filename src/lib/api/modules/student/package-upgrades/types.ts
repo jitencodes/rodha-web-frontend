@@ -126,7 +126,10 @@ export interface UpgradeQuoteApi {
   targetPackage?: UpgradePackageRefApi | null;
   salePrice?: number | null;
   listPrice?: number | null;
+  /** Kept for older UI; same object as `appliedPromo`. */
   bestPromo?: UpgradeBestPromoApi | null;
+  /** Promo actually applied (auto-best or the student pick). Prefer this. */
+  appliedPromo?: UpgradeBestPromoApi | null;
   promoDiscount?: number | null;
   oldPaidCredit?: number | null;
   creditSource?: string | null;
@@ -244,6 +247,8 @@ export interface UpgradeQuoteViewModel {
   websiteCategoryId: number | null;
   listPrice: number;
   salePrice: number;
+  /** Applied promo id (null when none or unknown). */
+  promoId: number | null;
   promoCode: string | null;
   promoDiscount: number;
   oldPaidCredit: number;
@@ -254,3 +259,16 @@ export interface UpgradeQuoteViewModel {
   /** Add-ons of the target package. */
   addons: AddonViewModel[];
 }
+
+/**
+ * Promo choice for upgrade quote / checkout (same rules as the cart):
+ * - auto: omit both, the API applies the best valid coupon
+ * - id:   a listed coupon (`promocodeId`)
+ * - code: a typed code (`code`)
+ * - none: `promocodeId=null`, no promo
+ */
+export type UpgradePromoSelection =
+  | { kind: "auto" }
+  | { kind: "id"; promocodeId: number }
+  | { kind: "code"; code: string }
+  | { kind: "none" };

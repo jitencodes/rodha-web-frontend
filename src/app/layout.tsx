@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
 import { AppToaster } from "@/components/providers/AppToaster";
+import { FcmProvider } from "@/components/providers/FcmProvider";
 import { GoogleTagManager } from "@/components/providers/GoogleTagManager";
 import { MetaPixel } from "@/components/providers/MetaPixel";
 import { UtmCapture } from "@/components/providers/UtmCapture";
@@ -94,7 +95,7 @@ export default function RootLayout({
 
         <GoogleTagManager />
         <UtmCapture />
-        {children}
+        <FcmProvider>{children}</FcmProvider>
         <AppToaster />
         <MetaPixel />
       </body>

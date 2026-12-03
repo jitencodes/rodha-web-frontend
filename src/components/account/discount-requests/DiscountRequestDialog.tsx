@@ -37,7 +37,7 @@ import type {
   DiscountRequestApi,
   DiscountTypeCode,
 } from "@/lib/api/modules/student/discount-requests/types";
-import { websiteCategoryHeaders } from "@/lib/api/website-category";
+import { explicitWebsiteCategoryHeaders } from "@/lib/api/website-category";
 import { fetchAuthed } from "@/lib/auth/session-expired";
 import { cn } from "@/lib/utils";
 
@@ -135,7 +135,7 @@ export function DiscountRequestDialog({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const categoryHeader = useMemo(
-    () => websiteCategoryHeaders(websiteCategoryId),
+    () => explicitWebsiteCategoryHeaders(websiteCategoryId),
     [websiteCategoryId]
   );
   const carried = useMemo(() => carriedOverFiles(resubmitRequest), [resubmitRequest]);

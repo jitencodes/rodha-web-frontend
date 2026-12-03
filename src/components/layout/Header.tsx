@@ -10,6 +10,7 @@ import {
   HEADER_NAV,
 } from "@/lib/constants";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
+import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
 import { MobileNav } from "./MobileNav";
 import { LayoutDashboard, Search, User } from "lucide-react";
 import { GlobalSearchDialog } from "@/components/layout/GlobalSearchDialog";
@@ -71,14 +72,10 @@ export function Header({
 }: HeaderProps) {
   const pathname = usePathname();
   const activeSlug = getCategorySlugFromPathname(pathname);
-  const activeCategory =
-    categories.find((cat) => cat.slug === activeSlug) ?? null;
 
-  const [examOpen, setExamOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [resourcesOpen, setResourcesOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(isLoggedInProp);
-  const examRef = useRef<HTMLDivElement>(null);
   const resourcesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -99,9 +96,6 @@ export function Header({
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       const target = e.target as Node;
-      if (examRef.current && !examRef.current.contains(target)) {
-        setExamOpen(false);
-      }
       if (resourcesRef.current && !resourcesRef.current.contains(target)) {
         setResourcesOpen(false);
       }
@@ -110,7 +104,6 @@ export function Header({
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  const examTriggerLabel = activeCategory?.name ?? "Choose your exam";
   const showExamSwitcher = categories.length > 0;
 
   return (
@@ -260,82 +253,12 @@ export function Header({
             <Search className="size-4" strokeWidth={1.75} />
           </button>
           {showExamSwitcher ? (
-            <div
-              onMouseLeave={() => setExamOpen(false)}
-              ref={examRef}
-              className="relative hidden lg:flex justify-end w-fit"
-            >
-              <button
-                onMouseEnter={() => setExamOpen(!examOpen)}
-                aria-expanded={examOpen}
-                aria-haspopup="listbox"
-                className={cn(
-                  "flex items-center justify-between gap-1.5 h-9.5 px-4 rounded-sm whitespace-nowrap text-[#F06B23] shadow-lg",
-                  "bg-transparent",
-                  "border border-[#F06B23] hover:bg-orange-600/10 hover:border-[#f06b23ca]",
-                  "focus:outline-none focus:ring-2 focus:ring-[#f06b23ef]",
-                  examTriggerLabel === "Choose your exam" ? "w-46" : "w-35"
-                )}
-              >
-                {examTriggerLabel}
-                <svg
-                  className={cn(
-                    "h-3.5 w-3.5 text-white/50 transition-transform shrink-0",
-                    examOpen && "rotate-180"
-                  )}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </button>
-              {examOpen && (
-                <div role="listbox" className="absolute top-full right-0">
-                  <div
-                    className={cn(
-                      "mt-3 w-72 z-50 overflow-hidden rounded-xl",
-                      "border border-orange-500/20",
-                      "bg-[#121212]/95 backdrop-blur-sm",
-                      "animate-[dropdown-in_180ms_var(--ease-premium)]"
-                    )}
-                  >
-                    {categories.map((cat) => {
-                      const isActive = cat.slug === activeSlug;
-                      return (
-                        <Link
-                          key={cat.id}
-                          href={`/category/${cat.slug}`}
-                          role="option"
-                          aria-selected={isActive}
-                          onClick={() => setExamOpen(false)}
-                          className={cn(
-                            "block px-3 py-3 transition-all duration-200",
-                            "border-b border-white/5 last:border-b-0",
-                            "hover:bg-orange-500/10 hover:text-orange-300",
-                            "focus:bg-orange-500/10",
-                            isActive &&
-                              "bg-orange-500/15 text-orange-300 border-l-2 border-orange-500"
-                          )}
-                        >
-                          <span className="block text-white">
-                            {cat.menuLabel}
-                          </span>
-                          <span className="mt-1 block text-caption text-white/60">
-                            {cat.description}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
+            <ExamSwitcher
+              variant="website"
+              pathnameSlug={activeSlug}
+              onSelectMode="navigate"
+              className="hidden lg:block"
+            />
           ) : null}
           <a
             href="/api/buddy/auto-login"

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getMyDiscountRequest } from "@/lib/api/modules/student/discount-requests/service";
-import { readWebsiteCategoryId } from "@/lib/api/website-category";
+import { readWebsiteCategoryId } from "@/lib/api/website-category.server";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { bffErrorResponse, bffUnauthorized } from "@/lib/http/bff-response";
 
@@ -21,7 +21,7 @@ export async function GET(request: Request, context: RouteContext) {
     const data = await getMyDiscountRequest(
       accessToken,
       id,
-      readWebsiteCategoryId(request)
+      await readWebsiteCategoryId(request)
     );
     return NextResponse.json({ ok: true, data });
   } catch (error) {
