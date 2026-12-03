@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-03 (forum voice notes, nav dropdown, feed accordion, live search)
+**Last updated:** 2026-12-04 (upgrade quote default add-ons)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Upgrade quote default add-ons (2026-12-04):** map API `selected` on add-ons; package upgrade checkout ticks those checkboxes on first open (owned stay disabled). Promo re-quote keeps the student's ticks. Cart still trusts the add-to-cart API response when cart-addons-default is on. Admin settings toggle lives in the admin app (`GET`/`PATCH …/settings/cart-addons-default`), not this repo.
 - **Group polls, events and message reports (2026-12-04)** (`docs/FE_INTEGRATION_GROUP_POLLS.md`, `docs/FE_INTEGRATION_GROUP_EVENTS.md`):
   - Messages map `poll` / `event`. Group chat renders `ForumPollCard` (tap to vote, tap another to change, tap your choice to remove; multi-select; bars = votes / voters) and `ForumEventCard` (IST time, place, Join link, status badge, counts, Going / Maybe / Not going; closes at end, or at start without an end, and when cancelled). Optimistic, rolled back on error.
   - Live: `poll:updated` (counts), `event:updated` (answers, edits, cancel; payload mapped defensively), `message:new` with poll / event. Socket copies never overwrite the member's own ticks / answer.

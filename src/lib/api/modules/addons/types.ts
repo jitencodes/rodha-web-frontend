@@ -19,6 +19,11 @@ export interface AddonApi {
   /** Already in the student's account. */
   owned?: boolean | null;
   selectable?: boolean | null;
+  /**
+   * Upgrade quote / settings default: pre-tick when true.
+   * Cart uses `selectedAddons` instead.
+   */
+  selected?: boolean | null;
   course?: {
     courseTitle?: string | null;
     graphyTitle?: string | null;
@@ -51,6 +56,8 @@ export interface AddonViewModel {
   actualPrice: number | null;
   owned: boolean;
   selectable: boolean;
+  /** Pre-selected by the API (e.g. cart-addons-default on upgrade quote). */
+  selected: boolean;
 }
 
 /** `items[].addons[]` on an order. */

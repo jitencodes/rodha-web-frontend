@@ -19,6 +19,7 @@ import { PackagePromocodeOffers } from "@/components/cards/PackagePromocodeOffer
 import { AddonPicker } from "@/components/checkout/AddonPicker";
 import { usePayGate } from "@/components/checkout/usePayGate";
 import { formatCartMoney } from "@/lib/account/cart-totals";
+import { selectedAddonIds } from "@/lib/api/modules/addons/mapper";
 import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
 import { upgradePromoFields } from "@/lib/api/modules/student/package-upgrades/mapper";
@@ -97,7 +98,10 @@ export function PackageUpgradeCheckoutClient({
   const [pending, setPending] = useState(false);
   /** Razorpay took the payment but verification failed: block a second payment. */
   const [unconfirmed, setUnconfirmed] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  /** First open: API `selected` (cart-addons-default). Promo re-quotes keep these ticks. */
+  const [selectedIds, setSelectedIds] = useState<number[]>(() =>
+    selectedAddonIds(initialQuote.addons)
+  );
   const payStartedRef = useRef(false);
 
   // After a refresh an add-on may be owned or withdrawn: only sellable ones count.
