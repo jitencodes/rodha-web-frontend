@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 
 import {
   buildSearchHref,
   useDebouncedSearchNavigation,
 } from "@/hooks/useDebouncedSearchNavigation";
+import { useForumSearchPending } from "@/lib/forum/search-pending";
 import { cn } from "@/lib/utils";
 
 type ForumSearchFormProps = {
@@ -42,7 +43,8 @@ export function ForumSearchForm({
   const [value, setValue] = useState(defaultValue);
   const [syncedDefault, setSyncedDefault] = useState(defaultValue);
   const [focused, setFocused] = useState(false);
-  const { schedule, navigate } = useDebouncedSearchNavigation();
+  const { schedule, navigate, cancel } = useDebouncedSearchNavigation();
+  const searching = useForumSearchPending();
   const isDark = variant === "dark";
 
   // Follow URL changes made elsewhere (back button, header links).
@@ -53,7 +55,10 @@ export function ForumSearchForm({
 
   const onChange = (next: string) => {
     setValue(next);
-    if (next.trim() === defaultValue.trim()) return;
+    if (next.trim() === defaultValue.trim()) {
+      cancel();
+      return;
+    }
     schedule(buildSearchHref(action, next, hidden), action);
   };
 
@@ -79,13 +84,23 @@ export function ForumSearchForm({
       ))}
       <label className="relative min-w-0 flex-1">
         <span className="sr-only">{placeholder}</span>
-        <Search
-          className={cn(
-            "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2",
-            isDark ? "text-white/70" : "text-neutral-400"
-          )}
-          aria-hidden
-        />
+        {searching && value.trim() ? (
+          <Loader2
+            className={cn(
+              "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin",
+              isDark ? "text-orange-300" : "text-orange-500"
+            )}
+            aria-hidden
+          />
+        ) : (
+          <Search
+            className={cn(
+              "pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2",
+              isDark ? "text-white/70" : "text-neutral-400"
+            )}
+            aria-hidden
+          />
+        )}
         <input
           ref={inputRef}
           id={id}

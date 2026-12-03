@@ -9,6 +9,10 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Forum math layout, equation dialog, instant search (2026-12-03):**
+  - Formulas stacked vertically: the `.forum-answer-prose span` rule forced `white-space: normal` on KaTeX spans inside its `min-content` boxes; the rule now skips `.katex` and its children.
+  - Reply editor formula button opens `ForumMathFormulaDialog` (MathLive `<math-field>`, Inline/Block, quick inserts, live KaTeX preview), matching the admin portal; inserts `\(…\)` or `\[…\]` on its own line. MathLive loads on first open.
+  - Forum search: shared pending flag (`lib/forum/search-pending.ts`) set on the first keystroke; `ForumSearchResults` shows light shimmer rows until the transition with the new results commits; spinner in the search box; debounce 250 ms.
 - **Forum LaTeX + sanitized topic HTML (2026-12-03):** `toForumDisplayHtml()` (`src/lib/forum/display.ts`) renders topics, replies and group chat: Quill formula spans → TeX, `sanitizeForumHtml` (now also allows tables, `hr` and safe `img` src: http(s) or inline data images), then KaTeX for `(…)`, `[…]`, `$…$` (`src/lib/forum/math.ts`; single `# Progress Tracker
 
 **Last updated:** 2026-12-03 (forum voice notes, nav dropdown, feed accordion, live search)

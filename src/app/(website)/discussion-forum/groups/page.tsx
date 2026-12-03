@@ -5,6 +5,7 @@ import { ForumGroupList } from "@/components/sections/discussion-forum/ForumGrou
 import { ForumPageHeading } from "@/components/sections/discussion-forum/ForumPageHeading";
 import { ForumPageLayout } from "@/components/sections/discussion-forum/ForumPageLayout";
 import { ForumRightRail } from "@/components/sections/discussion-forum/ForumRightRail";
+import { ForumSearchResults } from "@/components/sections/discussion-forum/ForumSearchResults";
 import { ForumSearchForm } from "@/components/sections/discussion-forum/ForumSearchForm";
 import { Pagination } from "@/components/ui/Pagination";
 import { getDoubtForums } from "@/lib/api/modules/groups/service";
@@ -63,7 +64,7 @@ export default async function DiscussionForumGroupsPage({ searchParams }: PagePr
             <ForumErrorState retryHref={FORUM_GROUPS_PATH} />
           </div>
         ) : (
-          <>
+          <ForumSearchResults>
             {search ? (
               <p className="border-b border-neutral-100 bg-white px-4 py-2 text-caption text-neutral-500">
                 {formatForumCount(list.total)} result{list.total === 1 ? "" : "s"} for “{search}”
@@ -73,7 +74,7 @@ export default async function DiscussionForumGroupsPage({ searchParams }: PagePr
               groups={list.items}
               emptyLabel={search ? `No forums match “${search}”.` : "No forums yet."}
             />
-          </>
+          </ForumSearchResults>
         )}
       </div>
 

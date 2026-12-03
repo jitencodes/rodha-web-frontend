@@ -1,9 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import {
+  ForumMathFormulaDialog,
+  type MathFormulaMode,
+} from "@/components/sections/discussion-forum/ForumMathFormulaDialog";
 import { cn } from "@/lib/utils";
 
 import "quill/dist/quill.snow.css";
@@ -23,6 +27,14 @@ type ForumRichTextEditorProps = {
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
+/** The bits of the Quill instance the formula insert needs. */
+type QuillForFormula = {
+  getSelection: (focus?: boolean) => { index: number } | null;
+  getLength: () => number;
+  insertText: (index: number, text: string, source: string) => void;
+  setSelection: (index: number, length: number, source?: string) => void;
+};
+
 function isHtmlEmpty(html: string): boolean {
   return html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim().length === 0;
 }
@@ -41,6 +53,21 @@ export function ForumRichTextEditor({
   disabled = false,
   allowImages = true,
 }: ForumRichTextEditorProps) {
+  const quillRef = useRef<QuillForFormula | null>(null);
+  const [formulaOpen, setFormulaOpen] = useState(false);
+
+  /** Insert LaTeX at the cursor as text: \(…\) inline, own line \[…\] block. */
+  const insertLatex = useCallback((latex: string, mode: MathFormulaMode) => {
+    const quill = quillRef.current;
+    if (!quill) return;
+    const range = quill.getSelection(true);
+    const index = range?.index ?? quill.getLength();
+    const snippet = mode === "block" ? `\n\\[${latex}\\]\n` : `\\(${latex}\\)`;
+    quill.insertText(index, snippet, "user");
+    quill.setSelection(index + snippet.length, 0, "user");
+  }, []);
+  const closeFormula = useCallback(() => setFormulaOpen(false), []);
+
   const modules = useMemo(
     () => ({
       toolbar: {
@@ -96,22 +123,11 @@ export function ForumRichTextEditor({
             };
             input.click();
           },
-          formula(this: {
-            quill: {
-              getSelection: (f?: boolean) => { index: number } | null;
-              getLength: () => number;
-              insertText: (i: number, text: string, source: string) => void;
-              setSelection: (i: number, l: number, source?: string) => void;
-            };
-          }) {
-            const latex = window.prompt("Enter LaTeX formula");
-            if (!latex?.trim()) return;
-            const quill = this.quill;
-            const range = quill.getSelection(true);
-            const index = range?.index ?? quill.getLength();
-            const snippet = `\\(${latex.trim()}\\)`;
-            quill.insertText(index, snippet, "user");
-            quill.setSelection(index + snippet.length, 0, "user");
+          // Opens the "Insert equation" dialog (same as the admin portal)
+          // instead of a browser prompt.
+          formula(this: { quill: QuillForFormula }) {
+            quillRef.current = this.quill;
+            setFormulaOpen(true);
           },
           table(this: {
             quill: {
@@ -164,6 +180,11 @@ export function ForumRichTextEditor({
         modules={modules}
         formats={formats}
         readOnly={disabled}
+      />
+      <ForumMathFormulaDialog
+        open={formulaOpen}
+        onClose={closeFormula}
+        onConfirm={insertLatex}
       />
     </div>
   );

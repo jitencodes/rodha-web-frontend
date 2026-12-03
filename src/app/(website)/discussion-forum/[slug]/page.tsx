@@ -5,6 +5,7 @@ import { ForumGroupIcon } from "@/components/sections/discussion-forum/ForumGrou
 import { ForumPageHeading } from "@/components/sections/discussion-forum/ForumPageHeading";
 import { ForumPageLayout } from "@/components/sections/discussion-forum/ForumPageLayout";
 import { ForumRightRail } from "@/components/sections/discussion-forum/ForumRightRail";
+import { ForumSearchResults } from "@/components/sections/discussion-forum/ForumSearchResults";
 import { ForumSearchForm } from "@/components/sections/discussion-forum/ForumSearchForm";
 import { ForumSortSelect } from "@/components/sections/discussion-forum/ForumSortSelect";
 import { ForumTopicTable } from "@/components/sections/discussion-forum/ForumTopicTable";
@@ -135,7 +136,7 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
             <ForumErrorState retryHref={basePath} />
           </div>
         ) : (
-          <>
+          <ForumSearchResults variant="topics">
             {search ? (
               <p className="border-b border-neutral-100 bg-white px-4 py-2 text-caption text-neutral-500">
                 {formatForumCount(topics.total)} result{topics.total === 1 ? "" : "s"} for “{search}”
@@ -150,7 +151,7 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
                   : "No topics yet. Start the first discussion."
               }
             />
-          </>
+          </ForumSearchResults>
         )}
       </div>
 

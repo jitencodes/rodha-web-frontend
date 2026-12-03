@@ -3,6 +3,7 @@ import { ForumErrorState } from "@/components/sections/discussion-forum/ForumErr
 import { ForumPageHeading } from "@/components/sections/discussion-forum/ForumPageHeading";
 import { ForumPageLayout } from "@/components/sections/discussion-forum/ForumPageLayout";
 import { ForumSpaceEmptyState } from "@/components/sections/discussion-forum/ForumSpaceEmptyState";
+import { ForumSearchResults } from "@/components/sections/discussion-forum/ForumSearchResults";
 import { ForumSearchForm } from "@/components/sections/discussion-forum/ForumSearchForm";
 import { ForumSpaceList } from "@/components/sections/discussion-forum/ForumSpaceList";
 import { Pagination } from "@/components/ui/Pagination";
@@ -81,7 +82,7 @@ export async function ForumSpaceListPage({ kind, searchParams }: ForumSpaceListP
             />
           </div>
         ) : (
-          <>
+          <ForumSearchResults>
             {search ? (
               <p className="border-b border-neutral-100 bg-white px-4 py-2 text-caption text-neutral-500">
                 {formatForumCountLabel(list.total, "result")} for “{search}”
@@ -92,7 +93,7 @@ export async function ForumSpaceListPage({ kind, searchParams }: ForumSpaceListP
               spaces={list.items}
               emptyState={<ForumSpaceEmptyState kind={kind} search={search} clearHref={basePath} />}
             />
-          </>
+          </ForumSearchResults>
         )}
       </div>
 

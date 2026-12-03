@@ -16,6 +16,7 @@
     "katex": "^0.19.1",
     "lottie-react": "^3.1.2",
     "lucide-react": "^1.28.0",
+    "mathlive": "^0.111.4",
     "next": "^16.3.4",
     "nodemailer": "^9.0.5",
     "quill": "^2.0.3",

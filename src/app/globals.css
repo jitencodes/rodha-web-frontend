@@ -1794,9 +1794,11 @@ background-size: cover;
   white-space: normal;
 }
 
+/* KaTeX markup is all spans: keep these rules off it, or forced wrapping
+   inside its min-content boxes stacks formulas vertically. */
 .forum-answer-prose p,
 .forum-answer-prose li,
-.forum-answer-prose span,
+.forum-answer-prose span:not(.katex, .katex *),
 .forum-answer-prose a,
 .forum-answer-prose strong,
 .forum-answer-prose em {
@@ -1885,12 +1887,6 @@ background-size: cover;
 .forum-answer-prose .katex {
   font-size: 1.08em;
 }
-.forum-answer-prose .katex span {
-  /* Undo the prose span rules: KaTeX lays out its own boxes. */
-  max-width: none;
-  overflow-wrap: normal;
-  word-break: normal;
-}
 .forum-answer-prose .katex-display {
   margin: 0.5rem 0;
   overflow-x: auto;
@@ -1912,4 +1908,29 @@ background-size: cover;
   height: auto;
   max-width: 100%;
   border-radius: 6px;
+}
+
+/* Light shimmer for forum search skeletons (the global .animate-shimmer is dark-themed). */
+.forum-shimmer {
+  background: linear-gradient(90deg, #f1efec 25%, #e7e3de 50%, #f1efec 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forum-shimmer {
+    animation: none;
+  }
+}
+
+/* MathLive field inside the equation dialog: the wrapper draws the border. */
+math-field.forum-math-field {
+  border: 0;
+  outline: none;
+  padding: 0.25rem 0;
+  --caret-color: #f97316;
+  --selection-background-color: #fed7aa;
+  --contains-highlight-background-color: #fff7ed;
+}
+math-field.forum-math-field:focus-within {
+  outline: none;
 }
