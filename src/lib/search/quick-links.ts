@@ -9,6 +9,7 @@ export const WEBSITE_QUICK_LINKS: WebsiteQuickLink[] = [
   { label: "About", href: "/about" },
   { label: "Team", href: "/team" },
   { label: "Blog", href: "/blog" },
+  { label: "Discussion Forum", href: "/discussion-forum" },
   { label: "Results", href: "/results" },
   { label: "Testimonials", href: "/testimonials" },
   { label: "Success Stories", href: "/success-stories" },

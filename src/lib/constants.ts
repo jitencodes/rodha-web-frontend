@@ -271,6 +271,7 @@ export const HEADER_NAV = [
       },
     ],
   },
+  // Public in production — do not gate or comment out for launch.
   {
     label: "Discussion Forum",
     children: [

@@ -10,6 +10,7 @@ import {
   Headphones,
   LogOut,
   Menu,
+  MessagesSquare,
   Moon,
   Search,
   Sun,
@@ -30,6 +31,7 @@ import {
   clearCachedFcmToken,
   readCachedFcmToken,
 } from "@/lib/firebase/messaging";
+import { FORUM_HOME_PATH } from "@/lib/forum/paths";
 import { disconnectRealtime } from "@/lib/realtime/socket";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_SEARCH_PLACEHOLDER } from "@/data/account/user";
@@ -232,6 +234,15 @@ export function AccountHeader({
             onOpened={() => setFcmUnreadHint(false)}
           />
 
+          <Link
+            href={FORUM_HOME_PATH}
+            className={actionBtnClass}
+            aria-label="Discussion Forum"
+          >
+            <MessagesSquare className="size-4" strokeWidth={1.75} />
+            Forum
+          </Link>
+
           <a
             href="/api/buddy/auto-login"
             target="_blank"
@@ -304,6 +315,15 @@ export function AccountHeader({
                 role="menu"
                 className="absolute top-full right-0 z-50 mt-2 w-48 overflow-hidden rounded-[var(--account-radius)] border border-[var(--account-border)] bg-[var(--account-surface)] py-1 shadow-[var(--account-shadow)]"
               >
+                <Link
+                  href={FORUM_HOME_PATH}
+                  role="menuitem"
+                  className="flex items-center gap-2 px-3 py-2 text-[13px] text-[var(--account-text)] hover:bg-[var(--account-nav-hover)] sm:hidden"
+                  onClick={() => setProfileOpen(false)}
+                >
+                  <MessagesSquare className="size-4" strokeWidth={1.75} />
+                  Discussion Forum
+                </Link>
                 <Link
                   href="/account/profile"
                   role="menuitem"

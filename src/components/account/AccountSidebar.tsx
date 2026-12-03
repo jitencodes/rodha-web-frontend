@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Headphones,
   LayoutDashboard,
+  MessagesSquare,
   Package,
   ShoppingBag,
   UserRound,
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { ACCOUNT_SUPPORT_CARD } from "@/data/account/user";
 import { ACCOUNT_PROFILE_PAGE_COPY } from "@/data/account/profile";
 import { useRegistrationIncomplete } from "@/hooks/useRegistrationIncomplete";
+import { FORUM_HOME_PATH } from "@/lib/forum/paths";
 import { requestOpenRegistrationDialog } from "@/lib/student-gate";
 
 type AccountSidebarProps = {
@@ -47,6 +49,8 @@ export function AccountSidebar({ open, onClose }: AccountSidebarProps) {
   }, [pathname]);
 
   const dashboardActive = pathname.startsWith("/account/dashboard");
+  const forumActive =
+    pathname === FORUM_HOME_PATH || pathname.startsWith(`${FORUM_HOME_PATH}/`);
   const ordersActive = pathname.startsWith("/account/orders");
   const profileActive = pathname.startsWith("/account/profile");
   const continueActive =
@@ -97,6 +101,15 @@ export function AccountSidebar({ open, onClose }: AccountSidebarProps) {
           onClick={onClose}
         >
           Dashboard
+        </SidebarLink>
+
+        <SidebarLink
+          href={FORUM_HOME_PATH}
+          active={forumActive}
+          icon={<MessagesSquare className="size-[18px]" strokeWidth={1.75} />}
+          onClick={onClose}
+        >
+          Discussion Forum
         </SidebarLink>
 
         <div>

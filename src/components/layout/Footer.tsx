@@ -38,6 +38,7 @@ const RESOURCES_LINKS = [
   { label: "Success Stories", href: "/success-stories" },
   { label: "Free Resource", href: "/resources" },
   { label: "FAQ", href: "/faq" },
+  // Public in production — keep Discussion Forum in the footer nav.
   { label: "Discussion Forum", href: "/discussion-forum" },
 ];
 
@@ -55,6 +56,7 @@ const PREFERRED_ACTIVE_LABEL: Record<string, string> = {
   "/testimonials": "Testimonials",
   "/success-stories": "Success Stories",
   "/resources": "Resource Hub",
+  "/discussion-forum": "Discussion Forum",
   "/contact": "Contact Us",
   "/faq": "FAQ",
   "/team": "Meet the Team",
@@ -118,12 +120,21 @@ function getActiveFooterLabel(
 
   if (matches.length === 0) return null;
 
-  const preferred = PREFERRED_ACTIVE_LABEL[currentPath];
+  const preferred =
+    PREFERRED_ACTIVE_LABEL[currentPath] ??
+    (currentPath.startsWith("/discussion-forum")
+      ? "Discussion Forum"
+      : undefined);
   if (preferred && matches.some((m) => m.label === preferred)) {
     return preferred;
   }
 
-  return matches[0].label;
+  // Nested forum URLs still highlight the Discussion Forum footer link.
+  if (currentPath.startsWith("/discussion-forum")) {
+    return "Discussion Forum";
+  }
+
+  return matches[0]?.label ?? null;
 }
 
 function FooterColumn({
