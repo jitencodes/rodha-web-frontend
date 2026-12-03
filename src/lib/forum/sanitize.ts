@@ -8,6 +8,8 @@
  *   `href` on links (http, https, mailto, tel), which open in a new tab.
  */
 
+import { normalizeEditorSpaces } from "@/lib/rich-text";
+
 const ALLOWED_TAGS = new Set([
   "p",
   "br",
@@ -59,7 +61,7 @@ function readHref(attrs: string): string | null {
 export function sanitizeForumHtml(html: string): string {
   if (!html) return "";
 
-  return html
+  return normalizeEditorSpaces(html)
     .replace(DROP_WITH_CONTENT, "")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<(\/?)([a-z][a-z0-9]*)\b([^>]*)>/gi, (_match, slash: string, rawTag: string, attrs: string) => {

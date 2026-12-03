@@ -34,6 +34,7 @@ import {
   formatForumRelativeTime,
 } from "@/lib/forum/format";
 import { cn } from "@/lib/utils";
+import { normalizeEditorSpaces } from "@/lib/rich-text";
 
 type ForumTopicThreadProps = {
   topic: ForumPreviewQuestion;
@@ -463,7 +464,7 @@ export function ForumTopicThread({
                 {post.content ? (
                   <div
                     className="forum-answer-prose space-y-2 break-words text-body-sm leading-relaxed text-neutral-800 [&_p:last-child]:mb-0 [&_p]:mb-2"
-                    dangerouslySetInnerHTML={{ __html: post.content }}
+                    dangerouslySetInnerHTML={{ __html: normalizeEditorSpaces(post.content) }}
                   />
                 ) : null}
                 <ForumAttachments attachments={post.attachments} />
@@ -621,7 +622,7 @@ export function ForumTopicThread({
           {topic.content ? (
             <div
               className="forum-answer-prose space-y-2 break-words text-body leading-relaxed text-neutral-800 [&_p:last-child]:mb-0 [&_p]:mb-2"
-              dangerouslySetInnerHTML={{ __html: topic.content }}
+              dangerouslySetInnerHTML={{ __html: normalizeEditorSpaces(topic.content) }}
             />
           ) : null}
         </div>
