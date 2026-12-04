@@ -1,6 +1,9 @@
 import type {
   AddonApi,
   AddonCarrierApi,
+  AddonDependencyGroup,
+  AddonDependencyGroupApi,
+  AddonDependencyOp,
   AddonType,
   AddonViewModel,
   OrderAddonApi,
@@ -37,6 +40,37 @@ function asType(value: unknown): AddonType | null {
   return typeof value === "string" && value in TYPE_LABEL
     ? (value as AddonType)
     : null;
+}
+
+function asOp(value: unknown, fallback: AddonDependencyOp): AddonDependencyOp {
+  return value === "AND" || value === "OR" ? value : fallback;
+}
+
+function mapDependencyGroups(
+  groups: AddonDependencyGroupApi[] | null | undefined,
+  selfId: number
+): AddonDependencyGroup[] {
+  if (!Array.isArray(groups)) return [];
+  return groups.flatMap((group, index) => {
+    if (!group || !Array.isArray(group.addonIds)) return [];
+    const seen = new Set<number>();
+    const addonIds: number[] = [];
+    for (const raw of group.addonIds) {
+      const id = asId(raw);
+      if (id == null || id === selfId || seen.has(id)) continue;
+      seen.add(id);
+      addonIds.push(id);
+    }
+    if (addonIds.length === 0) return [];
+    return [
+      {
+        addonIds,
+        op: asOp(group.op, "OR"),
+        // First rule's join is ignored by the evaluator; keep a stable default.
+        join: asOp(group.join, index === 0 ? "AND" : "AND"),
+      },
+    ];
+  });
 }
 
 function addonDetail(addon: AddonApi, name: string): string {
@@ -78,6 +112,7 @@ export function mapAddon(
     selectable,
     // Owned / unavailable rows stay unticked even if the API sends selected.
     selected: selectable && addon.selected === true,
+    dependencyGroups: mapDependencyGroups(addon.dependencyGroups, id),
   };
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { nextAddonSelection } from "@/lib/api/modules/addons/dependencies";
 import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type { AuthUserViewModel } from "@/lib/api/modules/auth/types";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
@@ -123,10 +124,13 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
 
   async function toggleAddon(addon: AddonViewModel): Promise<void> {
     if (addonPendingId != null || paying || unconfirmed) return;
-    const isSelected = session.selectedAddonIds.includes(addon.id);
-    const addonIds = isSelected
-      ? session.selectedAddonIds.filter((id) => id !== addon.id)
-      : [...session.selectedAddonIds, addon.id];
+    const addonIds = nextAddonSelection(
+      session.addons,
+      session.selectedAddonIds,
+      addon
+    );
+    // Dependency-locked clicks are handled in AddonPicker (toast); this is a guard.
+    if (addonIds == null) return;
 
     setAddonPendingId(addon.id);
     setAddonError(null);
@@ -141,7 +145,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
       });
       if (!data?.ok || !data.cart) {
         setAddonError(data?.error || "Unable to update add-ons");
-        // 400 withdrawn · 404 line gone · 409 owned / on another line.
+        // 400 withdrawn / illegal deps · 404 line gone · 409 owned / on another line.
         if (status === 400 || status === 404 || status === 409) await reload();
         return;
       }

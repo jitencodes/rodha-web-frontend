@@ -5,13 +5,22 @@ import {
   Check,
   GraduationCap,
   Loader2,
+  Lock,
   MessageCircleQuestion,
   Package,
   PackagePlus,
   Plus,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { formatCartMoney } from "@/lib/account/cart-totals";
+import {
+  formatAddonDependencyFormula,
+  formatAddonDependencyRequirement,
+  formatAddonDependencyUnlockHint,
+  isAddonCheckboxEnabled,
+  ownedAddonIds,
+} from "@/lib/api/modules/addons/dependencies";
 import type {
   AddonType,
   AddonViewModel,
@@ -82,6 +91,7 @@ export function AddonPicker({
 }: AddonPickerProps) {
   if (addons.length === 0) return null;
   const selected = new Set(selectedIds);
+  const ownedIds = ownedAddonIds(addons);
 
   return (
     <section
@@ -112,14 +122,24 @@ export function AddonPicker({
           const Icon = addon.type ? TYPE_ICON[addon.type] : PackagePlus;
           const isSelected = selected.has(addon.id);
           const saving = pendingId === addon.id;
-          // A selected add-on can always be removed, even if it became unavailable.
-          const locked = !addon.selectable && !isSelected;
-          const note =
-            addon.owned
-              ? "Already in your account"
-              : !addon.selectable
-                ? "No longer available"
-                : "";
+          const depsOk = isAddonCheckboxEnabled(addon, selectedIds, ownedIds);
+          const formula = formatAddonDependencyFormula(addon, addons);
+          const requires = formatAddonDependencyRequirement(addon, addons);
+          /** Waiting on another add-on — clickable locked state + toast. */
+          const depsLocked =
+            !isSelected && addon.selectable && !depsOk;
+          /** Owned / withdrawn — truly non-interactive. */
+          const unavailable = !addon.selectable && !isSelected;
+          const busy = disabled || pendingId != null;
+          const note = addon.owned
+            ? "Already in your account"
+            : !addon.selectable
+              ? "No longer available"
+              : depsLocked && requires
+                ? `Locked until you add ${requires}`
+                : depsLocked
+                  ? "Locked until required add-ons are added"
+                  : "";
 
           return (
             <li key={addon.id}>
@@ -128,24 +148,52 @@ export function AddonPicker({
                 role="checkbox"
                 aria-checked={isSelected}
                 aria-busy={saving}
-                disabled={locked || disabled || pendingId != null}
-                onClick={() => onToggle(addon)}
+                aria-disabled={unavailable || busy}
+                title={
+                  depsLocked
+                    ? formatAddonDependencyUnlockHint(addon, addons)
+                    : formula || undefined
+                }
+                disabled={unavailable || busy}
+                onClick={() => {
+                  if (depsLocked) {
+                    toast.info(formatAddonDependencyUnlockHint(addon, addons), {
+                      description: formula || undefined,
+                    });
+                    return;
+                  }
+                  onToggle(addon);
+                }}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--account-accent)]/40",
                   isSelected
                     ? "border-[var(--account-accent)] bg-[var(--account-nav-active-bg)]"
-                    : "border-[var(--account-border-strong)]",
-                  locked
+                    : depsLocked
+                      ? "border-dashed border-[var(--account-border-strong)] bg-[var(--account-bg)]"
+                      : "border-[var(--account-border-strong)]",
+                  unavailable
                     ? "cursor-not-allowed opacity-70"
-                    : "cursor-pointer enabled:hover:border-[var(--account-accent)] disabled:cursor-wait"
+                    : depsLocked
+                      ? "cursor-pointer hover:border-[var(--account-accent)]/60"
+                      : "cursor-pointer enabled:hover:border-[var(--account-accent)] disabled:cursor-wait"
                 )}
               >
                 <span
                   aria-hidden
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--account-nav-active-bg)] text-[var(--account-accent)]"
+                  className={cn(
+                    "relative flex size-9 shrink-0 items-center justify-center rounded-full",
+                    depsLocked
+                      ? "bg-[var(--account-border)] text-[var(--account-text-muted)]"
+                      : "bg-[var(--account-nav-active-bg)] text-[var(--account-accent)]"
+                  )}
                 >
                   <Icon className="size-4" strokeWidth={1.75} />
+                  {depsLocked ? (
+                    <span className="absolute -right-0.5 -bottom-0.5 flex size-4 items-center justify-center rounded-full bg-[var(--account-surface)] text-[var(--account-text-muted)] ring-1 ring-[var(--account-border-strong)]">
+                      <Lock className="size-2.5" strokeWidth={2.5} />
+                    </span>
+                  ) : null}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[13px] font-semibold text-[var(--account-text)]">
@@ -160,16 +208,30 @@ export function AddonPicker({
                         "mt-0.5 block text-[11px] font-medium",
                         addon.owned && !isSelected
                           ? "text-[var(--account-status-active-text)]"
-                          : "text-red-500"
+                          : depsLocked
+                            ? "text-[var(--account-text-muted)]"
+                            : "text-red-500"
                       )}
                     >
-                      {isSelected ? `${note}. Remove it to continue.` : note}
+                      {isSelected && (addon.owned || !addon.selectable)
+                        ? `${note}. Remove it to continue.`
+                        : note}
+                    </span>
+                  ) : null}
+                  {isSelected && formula ? (
+                    <span className="mt-0.5 block text-[11px] text-[var(--account-text-muted)]">
+                      {formula}
                     </span>
                   ) : null}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
                   <AddonPrice price={addon.price} actualPrice={addon.actualPrice} />
-                  {locked ? null : (
+                  {unavailable ? null : depsLocked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--account-border-strong)] bg-[var(--account-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--account-text-muted)]">
+                      <Lock className="size-3" aria-hidden />
+                      Locked
+                    </span>
+                  ) : (
                     <span
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
