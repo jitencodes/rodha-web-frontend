@@ -1,17 +1,23 @@
+import { PackageAddonCard } from "@/components/cards/PackageAddonCard";
 import { FacultyIcon } from "@/lib/faculty-icons";
 import { SectionHeaderV2 } from "@/components/sections/SectionHeaderV2";
 import { CourseCurriculumAccordion } from "@/components/sections/course/CourseCurriculumAccordion";
+import { Carousel } from "@/components/ui/Carousel";
 import { RichTextContent } from "@/components/ui/RichTextContent";
+import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import { cn } from "@/lib/utils";
 import type { Course } from "@/lib/types";
 
 interface CourseDetailsCurriculumSectionProps {
   course: Course;
+  /** Package add-ons shown above Overview when present. */
+  addons?: AddonViewModel[];
   className?: string;
 }
 
 export function CourseDetailsCurriculumSection({
   course,
+  addons = [],
   className,
 }: CourseDetailsCurriculumSectionProps) {
   const detailRows = [
@@ -21,8 +27,35 @@ export function CourseDetailsCurriculumSection({
     { label: "Level", value: course.level, icon: "star" },
   ].filter((row) => Boolean(row.value));
 
+  const availableCount = addons.filter((addon) => addon.selectable).length;
+
   return (
     <section className={cn("space-y-10 md:space-y-12", className)}>
+      {addons.length > 0 ? (
+        <div id="package-addons" className="scroll-mt-24">
+          <SectionHeaderV2
+            badge="ADD-ONS"
+            title="Available Add-ons"
+            subtitle={
+              availableCount > 0
+                ? `${availableCount} optional ${availableCount === 1 ? "extra" : "extras"} you can add at checkout`
+                : "Add-ons linked to this package"
+            }
+            className="!mb-6"
+          />
+          <Carousel showArrows>
+            {addons.map((addon) => (
+              <div
+                key={addon.id}
+                className="h-full min-w-0 shrink-0 snap-start basis-full sm:basis-[calc((100%-1.25rem)/2)] lg:basis-[calc((100%-2.5rem)/3)]"
+              >
+                <PackageAddonCard addon={addon} className="h-full" />
+              </div>
+            ))}
+          </Carousel>
+        </div>
+      ) : null}
+
       <div>
         <SectionHeaderV2
           badge="OVERVIEW"
