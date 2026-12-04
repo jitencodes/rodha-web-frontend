@@ -185,7 +185,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Upgrade promo codes `/account/packages/upgrade` | Complete | Typed / listed / remove coupon, re-quote, checkout passes `promocodeId` / `code` |
 | Course change auto-approval | Complete | `mode` DIRECT / REQUEST CTA, outcome toasts, `isAutoApproved` history label |
 | Forum study groups `/discussion-forum/study-groups[/id]` | Complete | Logged in. `group_chat` list + realtime chat, invite join, media per `canSendImage` / `canSendVideo`, voice notes (record + inline playback), polls (vote / change / remove, live counts), events (Going / Maybe / Not going, live counts, upcoming list in group info), report messages |
-| Forum channels `/discussion-forum/channels[/id]` | Complete | Logged in. `broadcast_channel` list + read-only realtime feed with reactions |
+| Forum channels `/discussion-forum/channels[/id]` | Complete | Logged in. `broadcast_channel` list + read-only realtime feed with reactions (report action is groups-only) |
 
 ---
 

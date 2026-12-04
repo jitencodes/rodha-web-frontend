@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-04 (forum nav in header/footer/account)
+**Last updated:** 2026-12-04 (channel report hide + account forum nav)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,7 +9,8 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
-- **Discussion Forum always visible in nav (2026-12-04):** Website `HEADER_NAV` + footer Resources keep Discussion Forum for production (no env gate). Account header adds a Forum action (profile menu on small screens); account sidebar + search quick links also link to `/discussion-forum`.
+- **Channel report hide + account forum nav dedupe (2026-12-04):** Report message stays on study-group chat only (hidden on channels). Account Discussion Forum link lives in `AccountHeader` only (removed from `AccountSidebar`). Firebase VAPID key filled in `.env` / `.env.production`.
+- **Discussion Forum always visible in nav (2026-12-04):** Website `HEADER_NAV` + footer Resources keep Discussion Forum for production (no env gate). Account header adds a Forum action (profile menu on small screens); search quick links also link to `/discussion-forum`.
 - **Discussion forum technical SEO (2026-12-04):** Public doubt forums/topics are crawlable and indexable for organic search.
   - Sitemap modules `forum` + `forum-topics` (hubs, every public forum, topic URLs up to a soft cap); HTML sitemap lists forums.
   - `robots.txt` allows public forum routes; blocks study-groups, channels, and ask flows.

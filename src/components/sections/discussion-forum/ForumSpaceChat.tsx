@@ -801,7 +801,7 @@ export function ForumSpaceChat({
               </button>
             ) : null}
           </span>
-        ) : (
+        ) : !isChannel ? (
           <button
             type="button"
             onClick={() => setReportId(message.id)}
@@ -812,13 +812,13 @@ export function ForumSpaceChat({
                 ? "cursor-default text-neutral-400"
                 : "text-neutral-500 hover:bg-white hover:text-red-600 md:opacity-0 md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100 md:focus-visible:opacity-100"
             )}
-            aria-label={isReported ? "Reported" : `Report ${isChannel ? "post" : "message"}`}
+            aria-label={isReported ? "Reported" : "Report message"}
             title={isReported ? "You reported this" : "Report"}
           >
             <Flag className="size-3" aria-hidden />
             {isReported ? "Reported" : null}
           </button>
-        )}
+        ) : null}
       </div>
     );
   };
@@ -1291,11 +1291,13 @@ export function ForumSpaceChat({
         </div>
       ) : null}
 
-      <ForumReportDialog
-        messageId={reportId}
-        noun={isChannel ? "post" : "message"}
-        onClose={() => setReportId(null)}
-      />
+      {!isChannel ? (
+        <ForumReportDialog
+          messageId={reportId}
+          noun="message"
+          onClose={() => setReportId(null)}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={deleteId != null}
