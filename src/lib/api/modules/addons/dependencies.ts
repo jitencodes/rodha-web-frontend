@@ -147,8 +147,8 @@ export function formatAddonDependencyRequirement(
 }
 
 /**
- * Toast / hint when a locked add-on is clicked, e.g.
- * `Add GDPI first to unlock Mentorship Plus`.
+ * Student-facing unlock hint, e.g.
+ * `VARC Booster can only be purchased with GDPI.`
  */
 export function formatAddonDependencyUnlockHint(
   addon: Pick<AddonViewModel, "name" | "dependencyGroups">,
@@ -156,7 +156,7 @@ export function formatAddonDependencyUnlockHint(
 ): string {
   const requires = formatAddonDependencyRequirement(addon, addons);
   if (!requires) {
-    return `Add the required add-ons first to unlock ${addon.name}.`;
+    return `${addon.name} can only be purchased with its required add-ons.`;
   }
-  return `Add ${requires} first to unlock ${addon.name}.`;
+  return `${addon.name} can only be purchased with ${requires}.`;
 }

@@ -136,9 +136,9 @@ export function AddonPicker({
             : !addon.selectable
               ? "No longer available"
               : depsLocked && requires
-                ? `Locked until you add ${requires}`
+                ? `Can only be purchased with ${requires}`
                 : depsLocked
-                  ? "Locked until required add-ons are added"
+                  ? "Can only be purchased with its required add-ons"
                   : "";
 
           return (
@@ -158,7 +158,9 @@ export function AddonPicker({
                 onClick={() => {
                   if (depsLocked) {
                     toast.info(formatAddonDependencyUnlockHint(addon, addons), {
-                      description: formula || undefined,
+                      description: requires
+                        ? `Add ${requires} first, then you can include this.`
+                        : "Add the required add-on first, then you can include this.",
                     });
                     return;
                   }
