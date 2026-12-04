@@ -231,7 +231,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | PackageUpgradeCheckoutClient | `PackageUpgradeCheckoutClient.tsx` (upgrade quote summary + free/Razorpay pay; reuses location/UTM dialogs) |
 | CheckoutDrawer | `checkout/CheckoutDrawer.tsx` (right sidebar: guest details → sign in → checkout; `PackageCheckoutProvider` / `usePackageCheckout` open it from any Buy Now) |
 | CheckoutPanel | `checkout/CheckoutPanel.tsx` (`layout` page\|drawer; state in `useCheckout`, blocks in `CheckoutSections`) |
-| AddonPicker | `checkout/AddonPicker.tsx` (selectable add-on rows; checkout + upgrade) |
+| AddonPicker | `checkout/AddonPicker.tsx` (selectable add-on rows; checkout + upgrade; dependency-gated) |
+| addon dependencies | `lib/api/modules/addons/dependencies.ts` (`isAddonCheckboxEnabled`, `nextAddonSelection`, `pruneInvalidAddonSelection`, formula) |
 | usePayGate | `checkout/usePayGate.tsx` (mobile by OTP + state steps before payment; checkout + upgrade) |
 | PackageAddonsButton | `checkout/PackageAddonsButton.tsx` (buy add-ons for an owned package) |
 | OrderRetryDelivery | `OrderRetryDelivery.tsx` (retry a failed delivery) |

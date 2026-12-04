@@ -6,6 +6,7 @@ import {
   Package,
   PackagePlus,
 } from "lucide-react";
+import { formatAddonDependencyFormula } from "@/lib/api/modules/addons/dependencies";
 import type {
   AddonType,
   AddonViewModel,
@@ -21,6 +22,8 @@ const TYPE_ICON: Record<AddonType, typeof BookOpen> = {
 
 type PackageAddonCardProps = {
   addon: AddonViewModel;
+  /** Full package add-on list — used to resolve dependency names. */
+  addons?: AddonViewModel[];
   className?: string;
 };
 
@@ -63,13 +66,23 @@ function AddonPrice({
 }
 
 /** Display card for a package add-on on the course detail page. */
-export function PackageAddonCard({ addon, className }: PackageAddonCardProps) {
+export function PackageAddonCard({
+  addon,
+  addons = [],
+  className,
+}: PackageAddonCardProps) {
   const Icon = addon.type ? TYPE_ICON[addon.type] : PackagePlus;
   const note = addon.owned
     ? "Already in your account"
     : !addon.selectable
       ? "No longer available"
       : "";
+  const formula = formatAddonDependencyFormula(
+    addon,
+    addons.length > 0 ? addons : [addon]
+  );
+  const requires =
+    formula.includes(" = ") ? formula.split(" = ").slice(1).join(" = ") : "";
 
   return (
     <article
@@ -78,6 +91,7 @@ export function PackageAddonCard({ addon, className }: PackageAddonCardProps) {
         addon.owned ? "border-emerald-200" : "border-section-beige",
         className
       )}
+      title={formula || undefined}
     >
       <div className="flex items-start gap-3">
         <span
@@ -96,6 +110,11 @@ export function PackageAddonCard({ addon, className }: PackageAddonCardProps) {
           {addon.detail ? (
             <p className="mt-1 line-clamp-2 text-caption text-neutral-500">
               {addon.detail}
+            </p>
+          ) : null}
+          {requires ? (
+            <p className="mt-1.5 line-clamp-2 text-caption font-medium text-neutral-600">
+              Requires {requires}
             </p>
           ) : null}
         </div>

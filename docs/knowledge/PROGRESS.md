@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-04 (package detail add-ons list)
+**Last updated:** 2026-12-04 (addon dependency groups)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Package add-on dependency groups (2026-12-04)** (`docs/FE_INTEGRATION_PACKAGE_ADDON_DEPENDENCY_GROUPS.md`): map `dependencyGroups` (`op` / `join`); gate checkout + upgrade with `isAddonCheckboxEnabled`; locked rows stay clickable (Lock badge + toast e.g. “Add GDPI first to unlock …”); untick prereqs clears dependents; package-detail “Requires …” line; BE 400 still reloads cart.
 - **Package detail add-ons section (2026-12-04):** Purchase card shows a compact available-count line + View CTA that scrolls to `#package-addons` (above Overview in the course detail block, same style as Overview / Syllabus). Add-on cards use `Carousel`; arrows mount only when content actually overflows (ResizeObserver + sub-pixel guard). Selection still happens at checkout.
 - **Channel report hide + account forum nav dedupe (2026-12-04):** Report message stays on study-group chat only (hidden on channels). Account Discussion Forum link lives in `AccountHeader` only (removed from `AccountSidebar`). Firebase VAPID key filled in `.env` / `.env.production`.
 - **Discussion Forum always visible in nav (2026-12-04):** Website `HEADER_NAV` + footer Resources keep Discussion Forum for production (no env gate). Account header adds a Forum action (profile menu on small screens); search quick links also link to `/discussion-forum`.

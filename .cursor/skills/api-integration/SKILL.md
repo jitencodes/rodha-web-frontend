@@ -18,7 +18,7 @@ Default reference for all website API work. Read Postman first; type real payloa
 - Student registration: `docs/api-collection/Rodha Website Student Registration & Books.postman_collection.json` (`GET`/`POST api/website/student/registration`, `GET api/website/student/profile`)
 - Course changes: `docs/api-collection/Rodha_Course_Changes_FE.postman_collection.json` + requested changes in `docs/API_CHANGES_COURSE_CHANGE_LISTING.md`
 - Package upgrade: `docs/api-collection/Rodha CR  package upgrade.postman_collection.json` (`GET student/packages`, quote, checkout, verify)
-- Add-ons: `docs/api-collection/Rodha_Package_Addons_FE.postman_collection.json` (cart, upgrade, orders)
+- Add-ons: `docs/api-collection/Rodha_Package_Addons_FE.postman_collection.json` (cart, upgrade, orders); dependency rules → `docs/FE_INTEGRATION_PACKAGE_ADDON_DEPENDENCY_GROUPS.md`
 - Archive courses: `docs/api-collection/Rodha_Archive_Courses_FE.postman_collection.json`
 - Email / mobile verification + soft-block: `docs/api-collection/Rodha_Email_Verification_SoftBlock.postman_collection.json`, `Rodha_Mobile_Verification_SoftBlock.postman_collection.json`
 - Guest purchase: `docs/api-collection/Rodha CR Single page Purchase Flow.postman_collection.json` (`api/auth/purchase/*`)

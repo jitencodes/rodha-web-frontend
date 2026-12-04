@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-04 — Package add-on dependency groups (student website)
+- **Decision:** Map API `dependencyGroups` onto `AddonViewModel` and share `isAddonCheckboxEnabled` / `nextAddonSelection` / `pruneInvalidAddonSelection` for cart checkout, upgrade checkout, and package-detail copy. Evaluation is left-fold of rule `op` + between-rule `join` over `selected ∪ owned`, matching the BE contract.
+- **Rationale:** Illegal ticks must be blocked in UI before PATCH/checkout; unticking a prerequisite must clear dependents so we never send an invalid `addonIds` set. Package detail stays display-only but shows the formula so students understand gating before checkout.
+- **Alternatives considered:** Trust BE 400 only; nest a full boolean AST (not supported by API).
+- **Consequences:** Helpers live in `src/lib/api/modules/addons/dependencies.ts`. Admin Package Edit UI is out of this repo.
+
 ### 2026-12-04 — Index public doubt forums; keep study groups/channels private
 - **Decision:** Treat open doubt forums and their topics as public SEO surfaces (sitemap, indexable meta, DiscussionForumPosting JSON-LD). Keep study groups, channels, and create-topic flows out of the index (`robots` disallow + `noindex`). On-site forum search (`?q=`) is `noindex,follow` with a clean canonical.
 - **Rationale:** Topic threads are user-generated Q&A that can rank for long-tail exam queries. Private chat spaces and compose UIs waste crawl budget and should not appear in Google.

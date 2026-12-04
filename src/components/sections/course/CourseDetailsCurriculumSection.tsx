@@ -49,7 +49,11 @@ export function CourseDetailsCurriculumSection({
                 key={addon.id}
                 className="h-full min-w-0 shrink-0 snap-start basis-full sm:basis-[calc((100%-1.25rem)/2)] lg:basis-[calc((100%-2.5rem)/3)]"
               >
-                <PackageAddonCard addon={addon} className="h-full" />
+                <PackageAddonCard
+                  addon={addon}
+                  addons={addons}
+                  className="h-full"
+                />
               </div>
             ))}
           </Carousel>
