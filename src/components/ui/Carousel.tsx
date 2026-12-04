@@ -37,7 +37,7 @@ export function Carousel({
 }: CarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
+  const [canScrollRight, setCanScrollRight] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isDocumentHidden, setIsDocumentHidden] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(true);
@@ -51,12 +51,16 @@ export function Carousel({
     startScrollLeft: 0,
   });
   const suppressClickRef = useRef(false);
+  const childCount = React.Children.count(children);
 
   const updateArrows = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 4);
-    setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 4);
+    // Sub-pixel / gap rounding often leaves 1–2px “overflow” with nothing to scroll.
+    const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+    const epsilon = 2;
+    setCanScrollLeft(el.scrollLeft > epsilon);
+    setCanScrollRight(maxScroll > epsilon && el.scrollLeft < maxScroll - epsilon);
   }, []);
 
   useEffect(() => {
@@ -72,12 +76,22 @@ export function Carousel({
     };
     el.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", updateArrows);
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => updateArrows())
+        : null;
+    resizeObserver?.observe(el);
+    // Children width changes after fonts / images / reveal settle.
+    Array.from(el.children).forEach((child) => {
+      if (child instanceof Element) resizeObserver?.observe(child);
+    });
     return () => {
       el.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", updateArrows);
+      resizeObserver?.disconnect();
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
     };
-  }, [autoPlay, updateArrows]);
+  }, [autoPlay, childCount, updateArrows]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -195,7 +209,8 @@ export function Carousel({
       const el = scrollRef.current;
       if (!el) return;
 
-      const isAtEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 4;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      const isAtEnd = maxScroll <= 2 || el.scrollLeft >= maxScroll - 2;
       if (isAtEnd) {
         el.scrollTo({ left: 0, behavior: "smooth" });
       } else {
@@ -223,36 +238,34 @@ export function Carousel({
       onTouchStart={() => setIsPaused(true)}
       onTouchEnd={() => setIsPaused(false)}
     >
-      {showArrows && (
-        <>
-          <button
-            onClick={() => scroll("left")}
-            disabled={!canScrollLeft}
-            className={cn(
-              "absolute left-0 top-1/2 cursor-pointer -translate-y-1/2 -translate-x-1/2 z-10 w-10 h-10 rounded-full bg-white flex items-center justify-center text-brand-orange hover:text-orange-400 hover:border-orange-500/40 transition-all shadow-sm disabled:opacity-0 disabled:pointer-events-none backdrop-blur-sm",
-              "hidden md:flex"
-            )}
-            aria-label="Previous"
-          >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <button
-            onClick={() => scroll("right")}
-            disabled={!canScrollRight}
-            className={cn(
-              "absolute right-0 top-1/2 cursor-pointer -translate-y-1/2 translate-x-1/2 z-10 w-10 h-10 rounded-full bg-white flex items-center justify-center text-brand-orange hover:text-orange-400 hover:border-orange-500/40 transition-all shadow-sm disabled:opacity-0 disabled:pointer-events-none backdrop-blur-sm",
-              "hidden md:flex"
-            )}
-            aria-label="Next"
-          >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
-        </>
-      )}
+      {showArrows && canScrollLeft ? (
+        <button
+          type="button"
+          onClick={() => scroll("left")}
+          className={cn(
+            "absolute left-0 top-1/2 z-10 hidden h-10 w-10 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-brand-orange shadow-sm backdrop-blur-sm transition-all hover:border-orange-500/40 hover:text-orange-400 md:flex"
+          )}
+          aria-label="Previous"
+        >
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+      ) : null}
+      {showArrows && canScrollRight ? (
+        <button
+          type="button"
+          onClick={() => scroll("right")}
+          className={cn(
+            "absolute right-0 top-1/2 z-10 hidden h-10 w-10 translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white text-brand-orange shadow-sm backdrop-blur-sm transition-all hover:border-orange-500/40 hover:text-orange-400 md:flex"
+          )}
+          aria-label="Next"
+        >
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      ) : null}
 
       <div
         ref={scrollRef}

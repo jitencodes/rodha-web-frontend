@@ -22,6 +22,7 @@ import {
   getRelatedCourses,
   withCourseDetailDefaults,
 } from "@/data/course-details";
+import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
 import type { PackageCardViewModel } from "@/lib/api/modules/packages/types";
 import { packageCardToCourse } from "@/lib/api/modules/packages/mapper";
@@ -50,8 +51,8 @@ interface CourseDetailPageProps {
   discount?: CoursePurchaseDiscountProps;
   /** Listed package promocodes for the purchase card. */
   promocodeOffers?: CheckoutPromocodeOption[];
-  /** Add-ons the viewer can still buy with this package. */
-  availableAddonCount?: number;
+  /** Package add-ons from the detail API (shown on the purchase card). */
+  addons?: AddonViewModel[];
   faqsOverride?: FaqItem[];
   similarPackages?: PackageCardViewModel[];
   facultyOverride?: Faculty[];
@@ -69,7 +70,7 @@ export function CourseDetailPageView({
   isLoggedIn = false,
   discount,
   promocodeOffers = [],
-  availableAddonCount = 0,
+  addons = [],
   faqsOverride,
   similarPackages,
   facultyOverride,
@@ -159,7 +160,7 @@ export function CourseDetailPageView({
                   isLoggedIn={isLoggedIn}
                   discount={discount}
                   promocodeOffers={promocodeOffers}
-                  availableAddonCount={availableAddonCount}
+                  addons={addons}
                 />
               </div>
             </div>
@@ -195,7 +196,7 @@ export function CourseDetailPageView({
                 isLoggedIn={isLoggedIn}
                 discount={discount}
                 promocodeOffers={promocodeOffers}
-                availableAddonCount={availableAddonCount}
+                addons={addons}
               />
             </div>
           </Container>
@@ -207,7 +208,7 @@ export function CourseDetailPageView({
             aria-hidden
           />
           <Container>
-            <CourseDetailsCurriculumSection course={course} />
+            <CourseDetailsCurriculumSection course={course} addons={addons} />
           </Container>
         </div>
 

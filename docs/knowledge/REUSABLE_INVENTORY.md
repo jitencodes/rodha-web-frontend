@@ -132,7 +132,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ShareBlog | `blog/ShareBlog.tsx` (client; Copy Link, WhatsApp, Facebook, X, LinkedIn share buttons; `url`+`title` props) |
 | CourseDetailPageView | `course/CourseDetailPage.tsx` (assembler for `/courses/[slug]`) |
 | CourseHeroSection | `course/CourseHeroSection.tsx` |
-| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` |
+| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` (optional add-ons carousel above Overview, then Overview + Syllabus) |
 | CourseCurriculumAccordion | `course/CourseCurriculumAccordion.tsx` |
 | CourseFacultySection | `course/CourseFacultySection.tsx` |
 | CourseIncludedScheduleSection | `course/CourseIncludedScheduleSection.tsx` |
@@ -173,7 +173,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | BlogCard | `BlogCard.tsx` (`variant?: "overlay" \| "article"`; overlay = dark legacy homepage card; article = light listing/detail card with category link, calendar/clock meta) |
 | CourseCard | `CourseCard.tsx` |
 | CourseCardV2 | `CourseCardV2.tsx` (MBA light poster cards; optional `href`; optional `ctaLabel`, default "View Details") |
-| CoursePurchaseCard | `CoursePurchaseCard.tsx` (sticky enrol card: thumbnail, price, single applied-coupon chip, Buy Now, optional offers CTA + Request Discount when logged in) |
+| CoursePurchaseCard | `CoursePurchaseCard.tsx` (sticky enrol card: thumbnail, price, add-ons count CTA, Buy Now, optional offers CTA + Request Discount when logged in) |
+| PackageAddonsCta | `PackageAddonsCta.tsx` (compact count + line + View → `#package-addons`) |
+| PackageAddonCard | `PackageAddonCard.tsx` (display card for a package add-on in the detail carousel) |
 | PackagePromocodeOffers | `PackagePromocodeOffers.tsx` (client: View available offers CTA → Modal; `variant` website\|account; account supports Apply) |
 | PricingPlanCard | `PricingPlanCard.tsx` (light pricing tier card; optional Most Popular) |
 | ExamCard | `ExamCard.tsx` (optional `onCounsellingSelect` opens modal instead of category link) |

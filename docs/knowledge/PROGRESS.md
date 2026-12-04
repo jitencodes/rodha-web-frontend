@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-04 (channel report hide + account forum nav)
+**Last updated:** 2026-12-04 (package detail add-ons list)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Package detail add-ons section (2026-12-04):** Purchase card shows a compact available-count line + View CTA that scrolls to `#package-addons` (above Overview in the course detail block, same style as Overview / Syllabus). Add-on cards use `Carousel`; arrows mount only when content actually overflows (ResizeObserver + sub-pixel guard). Selection still happens at checkout.
 - **Channel report hide + account forum nav dedupe (2026-12-04):** Report message stays on study-group chat only (hidden on channels). Account Discussion Forum link lives in `AccountHeader` only (removed from `AccountSidebar`). Firebase VAPID key filled in `.env` / `.env.production`.
 - **Discussion Forum always visible in nav (2026-12-04):** Website `HEADER_NAV` + footer Resources keep Discussion Forum for production (no env gate). Account header adds a Forum action (profile menu on small screens); search quick links also link to `/discussion-forum`.
 - **Discussion forum technical SEO (2026-12-04):** Public doubt forums/topics are crawlable and indexable for organic search.
