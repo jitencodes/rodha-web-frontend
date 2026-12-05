@@ -1,9 +1,11 @@
 import { AppImage } from "@/components/ui/AppImage";
 import { Badge } from "@/components/ui/Badge";
+import { PackageAddonsCta } from "@/components/cards/PackageAddonsCta";
 import { PackagePromocodeOffers } from "@/components/cards/PackagePromocodeOffers";
 import { PackagePurchaseActions } from "@/components/cards/PackagePurchaseActions";
 import { DiscountRequestCta } from "@/components/account/discount-requests/DiscountRequestCta";
 import type { DiscountStudentInfo } from "@/components/account/discount-requests/DiscountRequestDialog";
+import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
 import type { DiscountCurrentViewModel } from "@/lib/api/modules/student/discount-requests/types";
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
@@ -28,8 +30,8 @@ interface CoursePurchaseCardProps {
   discount?: CoursePurchaseDiscountProps;
   /** Listed package promocodes (logged-in); apply happens on checkout. */
   promocodeOffers?: CheckoutPromocodeOption[];
-  /** Add-ons the viewer can still buy with this package. */
-  availableAddonCount?: number;
+  /** Package add-ons from the detail API (display-only; pick at checkout). */
+  addons?: AddonViewModel[];
 }
 
 /** Compact sticky purchase card — image, essentials, price, Buy Now. */
@@ -42,7 +44,7 @@ export function CoursePurchaseCard({
   isLoggedIn = false,
   discount,
   promocodeOffers = [],
-  availableAddonCount = 0,
+  addons = [],
 }: CoursePurchaseCardProps) {
   const posterSrc =
     course.thumbnail ||
@@ -50,6 +52,7 @@ export function CoursePurchaseCard({
     COURSE_IMAGE_FALLBACK;
   const enrollHref = course.externalLink || course.enrollmentUrl || "#";
   const usePackageCheckout = packageId != null || isSelfEnrolled;
+  const availableAddonCount = addons.filter((addon) => addon.selectable).length;
   const appliedCode = course.appliedCouponCode?.trim() || "";
   const bestOffer =
     promocodeOffers.find((offer) => offer.isBest) ?? promocodeOffers[0] ?? null;
@@ -152,6 +155,14 @@ export function CoursePurchaseCard({
             className="mt-3"
             offers={promocodeOffers}
             appliedCode={appliedCode || null}
+          />
+        ) : null}
+
+        {addons.length > 0 ? (
+          <PackageAddonsCta
+            className="mt-3"
+            availableCount={availableAddonCount}
+            totalCount={addons.length}
           />
         ) : null}
 

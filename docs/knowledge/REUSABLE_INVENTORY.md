@@ -131,7 +131,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ShareBlog | `blog/ShareBlog.tsx` (client; Copy Link, WhatsApp, Facebook, X, LinkedIn share buttons; `url`+`title` props) |
 | CourseDetailPageView | `course/CourseDetailPage.tsx` (assembler for `/courses/[slug]`) |
 | CourseHeroSection | `course/CourseHeroSection.tsx` |
-| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` |
+| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` (optional add-ons carousel above Overview, then Overview + Syllabus) |
 | CourseCurriculumAccordion | `course/CourseCurriculumAccordion.tsx` |
 | CourseFacultySection | `course/CourseFacultySection.tsx` |
 | CourseIncludedScheduleSection | `course/CourseIncludedScheduleSection.tsx` |
@@ -149,7 +149,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | BlogCard | `BlogCard.tsx` (`variant?: "overlay" \| "article"`; overlay = dark legacy homepage card; article = light listing/detail card with category link, calendar/clock meta) |
 | CourseCard | `CourseCard.tsx` |
 | CourseCardV2 | `CourseCardV2.tsx` (MBA light poster cards; optional `href`; optional `ctaLabel`, default "View Details") |
-| CoursePurchaseCard | `CoursePurchaseCard.tsx` (sticky enrol card: thumbnail, price, single applied-coupon chip, Buy Now, optional offers CTA + Request Discount when logged in) |
+| CoursePurchaseCard | `CoursePurchaseCard.tsx` (sticky enrol card: thumbnail, price, add-ons count CTA, Buy Now, optional offers CTA + Request Discount when logged in) |
+| PackageAddonsCta | `PackageAddonsCta.tsx` (compact count + line + View → `#package-addons`) |
+| PackageAddonCard | `PackageAddonCard.tsx` (display card for a package add-on in the detail carousel) |
 | PackagePromocodeOffers | `PackagePromocodeOffers.tsx` (client: View available offers CTA → Modal; `variant` website\|account; account supports Apply) |
 | PricingPlanCard | `PricingPlanCard.tsx` (light pricing tier card; optional Most Popular) |
 | ExamCard | `ExamCard.tsx` (optional `onCounsellingSelect` opens modal instead of category link) |
@@ -205,7 +207,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | PackageUpgradeCheckoutClient | `PackageUpgradeCheckoutClient.tsx` (upgrade quote summary + free/Razorpay pay; reuses location/UTM dialogs) |
 | CheckoutDrawer | `checkout/CheckoutDrawer.tsx` (right sidebar: guest details → sign in → checkout; `PackageCheckoutProvider` / `usePackageCheckout` open it from any Buy Now) |
 | CheckoutPanel | `checkout/CheckoutPanel.tsx` (`layout` page\|drawer; state in `useCheckout`, blocks in `CheckoutSections`) |
-| AddonPicker | `checkout/AddonPicker.tsx` (selectable add-on rows; checkout + upgrade) |
+| AddonPicker | `checkout/AddonPicker.tsx` (selectable add-on rows; checkout + upgrade; dependency-gated) |
+| addon dependencies | `lib/api/modules/addons/dependencies.ts` (`isAddonCheckboxEnabled`, `nextAddonSelection`, `pruneInvalidAddonSelection`, formula) |
 | usePayGate | `checkout/usePayGate.tsx` (mobile by OTP + state steps before payment; checkout + upgrade) |
 | PackageAddonsButton | `checkout/PackageAddonsButton.tsx` (buy add-ons for an owned package) |
 | OrderRetryDelivery | `OrderRetryDelivery.tsx` (retry a failed delivery) |

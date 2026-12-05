@@ -1,6 +1,9 @@
 import type {
   AddonApi,
   AddonCarrierApi,
+  AddonDependencyGroup,
+  AddonDependencyGroupApi,
+  AddonDependencyOp,
   AddonType,
   AddonViewModel,
   OrderAddonApi,
@@ -39,6 +42,37 @@ function asType(value: unknown): AddonType | null {
     : null;
 }
 
+function asOp(value: unknown, fallback: AddonDependencyOp): AddonDependencyOp {
+  return value === "AND" || value === "OR" ? value : fallback;
+}
+
+function mapDependencyGroups(
+  groups: AddonDependencyGroupApi[] | null | undefined,
+  selfId: number
+): AddonDependencyGroup[] {
+  if (!Array.isArray(groups)) return [];
+  return groups.flatMap((group, index) => {
+    if (!group || !Array.isArray(group.addonIds)) return [];
+    const seen = new Set<number>();
+    const addonIds: number[] = [];
+    for (const raw of group.addonIds) {
+      const id = asId(raw);
+      if (id == null || id === selfId || seen.has(id)) continue;
+      seen.add(id);
+      addonIds.push(id);
+    }
+    if (addonIds.length === 0) return [];
+    return [
+      {
+        addonIds,
+        op: asOp(group.op, "OR"),
+        // First rule's join is ignored by the evaluator; keep a stable default.
+        join: asOp(group.join, index === 0 ? "AND" : "AND"),
+      },
+    ];
+  });
+}
+
 function addonDetail(addon: AddonApi, name: string): string {
   const points = addon.buddyPackage?.doubtPoints;
   if (typeof points === "number" && points > 0) {
@@ -61,6 +95,8 @@ export function mapAddon(
   if (!addon || id == null || !name) return null;
   const type = asType(addon.type);
   const owned = addon.owned === true;
+  const selectable =
+    !owned && addon.isActive !== false && addon.selectable !== false;
   const price = asAmount(addon.price);
   const actual = asAmount(addon.actualPrice);
   return {
@@ -73,9 +109,16 @@ export function mapAddon(
     // Strike-through only makes sense when the list price is higher.
     actualPrice: actual > price ? actual : null,
     owned,
-    selectable:
-      !owned && addon.isActive !== false && addon.selectable !== false,
+    selectable,
+    // Owned / unavailable rows stay unticked even if the API sends selected.
+    selected: selectable && addon.selected === true,
+    dependencyGroups: mapDependencyGroups(addon.dependencyGroups, id),
   };
+}
+
+/** Sellable add-on ids the API marked `selected` (upgrade quote defaults). */
+export function selectedAddonIds(addons: AddonViewModel[]): number[] {
+  return addons.filter((addon) => addon.selected).map((addon) => addon.id);
 }
 
 export function mapAddons(

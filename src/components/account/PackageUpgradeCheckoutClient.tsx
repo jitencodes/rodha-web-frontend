@@ -19,6 +19,11 @@ import { PackagePromocodeOffers } from "@/components/cards/PackagePromocodeOffer
 import { AddonPicker } from "@/components/checkout/AddonPicker";
 import { usePayGate } from "@/components/checkout/usePayGate";
 import { formatCartMoney } from "@/lib/account/cart-totals";
+import {
+  nextAddonSelection,
+  pruneInvalidAddonSelection,
+} from "@/lib/api/modules/addons/dependencies";
+import { selectedAddonIds } from "@/lib/api/modules/addons/mapper";
 import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
 import { upgradePromoFields } from "@/lib/api/modules/student/package-upgrades/mapper";
@@ -97,7 +102,13 @@ export function PackageUpgradeCheckoutClient({
   const [pending, setPending] = useState(false);
   /** Razorpay took the payment but verification failed: block a second payment. */
   const [unconfirmed, setUnconfirmed] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  /** First open: API `selected` (cart-addons-default), then gated by dependency rules. */
+  const [selectedIds, setSelectedIds] = useState<number[]>(() =>
+    pruneInvalidAddonSelection(
+      initialQuote.addons,
+      selectedAddonIds(initialQuote.addons)
+    )
+  );
   const payStartedRef = useRef(false);
 
   // After a refresh an add-on may be owned or withdrawn: only sellable ones count.
@@ -142,6 +153,9 @@ export function PackageUpgradeCheckoutClient({
       }
       setQuote(data.quote);
       setPromo(selection);
+      setSelectedIds((prev) =>
+        pruneInvalidAddonSelection(data.quote!.addons, prev)
+      );
       return true;
     } catch {
       setCouponError("Something went wrong. Check your connection and try again.");
@@ -173,12 +187,11 @@ export function PackageUpgradeCheckoutClient({
   }
 
   function toggleAddon(addon: AddonViewModel) {
+    // Dependency-locked clicks are handled in AddonPicker (toast).
+    const next = nextAddonSelection(quote.addons, selectedIds, addon);
+    if (next == null) return;
     setError(null);
-    setSelectedIds((prev) =>
-      prev.includes(addon.id)
-        ? prev.filter((id) => id !== addon.id)
-        : [...prev, addon.id]
-    );
+    setSelectedIds(next);
   }
 
   function releasePay() {
