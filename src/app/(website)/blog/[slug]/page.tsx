@@ -19,6 +19,7 @@ import {
 
 import { SITE_URL, EXTERNAL_URLS } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
+import { normalizeEditorSpaces } from "@/lib/rich-text";
 
 import { getBlogBySlug } from "@/lib/api/modules/blogs/service";
 
@@ -236,9 +237,9 @@ export default async function BlogPostPage({
 
               {/* Article content */}
               <div
-                className="blog-prose text-body min-w-0 max-w-full break-words overflow-wrap-anywhere"
+                className="blog-prose text-body min-w-0 max-w-full break-words"
                 dangerouslySetInnerHTML={{
-                  __html: post.content,
+                  __html: normalizeEditorSpaces(post.content),
                 }}
               />
             </div>

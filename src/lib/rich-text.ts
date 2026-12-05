@@ -60,6 +60,19 @@ function plainTextToHtml(value: string): string {
     .join("");
 }
 
+/**
+ * Editors (Quill, TinyMCE, CKEditor) often emit `&nbsp;` between words. A
+ * sentence joined by non-breaking spaces is one unbreakable "word", so the
+ * browser splits it mid-word ("Conc|ept") when the line overflows. Turn them
+ * into normal spaces, keeping `<p>&nbsp;</p>` spacer lines visible.
+ */
+export function normalizeEditorSpaces(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(/&nbsp;|&#160;|&#xa0;| /gi, " ")
+    .replace(/<p>\s+<\/p>/gi, "<p><br /></p>");
+}
+
 /** Open off-site links in a new tab with a safe `rel`. */
 function normaliseLinks(html: string): string {
   return html.replace(/<a\b([^>]*)>/gi, (match, attrs: string) => {
@@ -92,7 +105,7 @@ export function toSafeRichHtml(value: string | null | undefined): string {
     // Editors leave empty trailing paragraphs (`<p><br></p>`).
     .replace(/(?:<p>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)+$/i, "");
 
-  const html = normaliseLinks(cleaned);
+  const html = normaliseLinks(normalizeEditorSpaces(cleaned));
   const hasContent = Boolean(htmlToPlainText(html)) || /<img\b/i.test(html);
   return hasContent ? html : "";
 }
