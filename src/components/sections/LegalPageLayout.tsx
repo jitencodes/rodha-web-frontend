@@ -1,3 +1,4 @@
+import { normalizeEditorSpaces } from "@/lib/rich-text";
 import Link from "next/link";
 import { Container } from "@/components/layout/Container";
 import { LEGAL_CONTACT } from "@/data/legal";
@@ -59,8 +60,8 @@ export function LegalPageLayout({ page }: LegalPageLayoutProps) {
           >
             <article className="rounded-[6px] border border-section-beige bg-white p-5 md:p-8 shadow-sm">
               <div
-                className="blog-prose legal-prose text-body min-w-0 max-w-full break-words overflow-wrap-anywhere"
-                dangerouslySetInnerHTML={{ __html: page.html }}
+                className="blog-prose legal-prose text-body min-w-0 max-w-full break-words"
+                dangerouslySetInnerHTML={{ __html: normalizeEditorSpaces(page.html) }}
               />
             </article>
 

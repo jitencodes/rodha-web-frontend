@@ -1095,7 +1095,7 @@ background-size: cover;
     --rt-border: #e5e5e5;
     color: var(--rt-text);
     line-height: 1.7;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     min-width: 0;
     max-width: 100%;
   }
@@ -1233,8 +1233,8 @@ background-size: cover;
   .blog-prose {
     color: #404040;
     line-height: 1.75;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    overflow-wrap: break-word;
+    word-break: normal;
     max-width: 100%;
     min-width: 0;
   }
