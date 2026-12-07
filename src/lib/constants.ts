@@ -53,12 +53,11 @@ export function buildRodhaBuddyUrl(token?: string | null): string {
   return `${origin}/#/auto-login?authToken=${encodeURIComponent(jwt)}`;
 }
 
-export function getGraphyDashboardUrl(): string {
-  return (
-    process.env.NEXT_PUBLIC_GRAPHY_DASHBOARD_URL?.trim() ||
-    "https://rodha.graphy.com/t/u/activeCourses"
-  );
-}
+/** @deprecated Prefer `@/lib/graphy/accounts` — kept for existing imports. */
+export {
+  getGraphyDashboardUrl,
+  getGraphyOrigin,
+} from "@/lib/graphy/accounts";
 
 export function getCatCommunityUrl(): string {
   return process.env.NEXT_PUBLIC_CAT_COMMUNITY_URL?.trim() || "";

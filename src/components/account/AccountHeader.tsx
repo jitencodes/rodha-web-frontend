@@ -23,8 +23,10 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
 import { accountQuickLinks } from "@/lib/search/quick-links";
 import { getInitials } from "@/lib/initials";
-import { getGraphyDashboardUrl } from "@/lib/constants";
-import { withSsoToken } from "@/lib/auth/sso";
+import {
+  buildGraphyLiveClassroomUrl,
+  graphySsoApiPath,
+} from "@/lib/graphy/accounts";
 import { expireSessionClient, isUnauthorizedStatus } from "@/lib/auth/session-expired";
 import { readPreferredWebsiteCategoryIdClient } from "@/lib/api/website-category-preference";
 import {
@@ -129,9 +131,7 @@ export function AccountHeader({
     setGraphyPending(true);
     try {
       const categoryId = readPreferredWebsiteCategoryIdClient();
-      const res = await fetch(
-        `/api/graphy/sso?websiteCategoryId=${encodeURIComponent(String(categoryId))}`
-      );
+      const res = await fetch(graphySsoApiPath(categoryId));
       if (isUnauthorizedStatus(res.status)) {
         await expireSessionClient();
         return;
@@ -141,8 +141,11 @@ export function AccountHeader({
         graphy?: { ssoToken?: string; ssoUrl?: string };
       };
       if (!res.ok || !data.ok) return;
-      const base = getGraphyDashboardUrl();
-      const href = withSsoToken(base, data.graphy?.ssoToken);
+      const href = buildGraphyLiveClassroomUrl({
+        websiteCategoryId: categoryId,
+        ssoToken: data.graphy?.ssoToken,
+        ssoUrl: data.graphy?.ssoUrl,
+      });
       if (href) {
         window.open(href, "_blank", "noopener,noreferrer");
       }

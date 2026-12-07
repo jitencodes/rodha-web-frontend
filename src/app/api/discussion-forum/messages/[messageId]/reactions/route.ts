@@ -5,10 +5,7 @@ import {
   removeGroupMessageReaction,
 } from "@/lib/api/modules/groups/service";
 import { toForumPreviewAnswer } from "@/lib/api/modules/groups/ui";
-import type {
-  ForumMessageViewModel,
-  ForumReactionType,
-} from "@/lib/api/modules/groups/types";
+import type { ForumMessageViewModel } from "@/lib/api/modules/groups/types";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { revalidateForumTopicPaths } from "@/lib/forum/revalidate";
 import { forumRouteError } from "@/lib/forum/route-errors";
@@ -23,18 +20,12 @@ type ReactionMeta = {
   topicSlug: string;
   forumSlug: string;
   topicId: number;
+  groupId: number | string | null;
 };
 
 function parseMessageId(raw: string): number | null {
   const messageId = Number.parseInt(raw, 10);
   return Number.isFinite(messageId) && messageId > 0 ? messageId : null;
-}
-
-function parseReactionType(value: unknown): ForumReactionType | null {
-  if (typeof value !== "string") return null;
-  const key = value.trim().toLowerCase();
-  if (key === "like" || key === "dislike") return key;
-  return null;
 }
 
 function asPositiveInt(value: unknown): number {
@@ -47,6 +38,18 @@ function asPositiveInt(value: unknown): number {
   return Number.isFinite(raw) && raw > 0 ? raw : 0;
 }
 
+function parseReactionTypeId(value: unknown): number | null {
+  const id = asPositiveInt(value);
+  return id > 0 ? id : null;
+}
+
+function parseGroupId(body: Record<string, unknown> | null): number | string | null {
+  const raw = body?.group_id ?? body?.groupId ?? body?.group_slug ?? body?.groupSlug;
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
+  if (typeof raw === "string" && raw.trim()) return raw.trim();
+  return null;
+}
+
 function parseMeta(body: Record<string, unknown> | null): ReactionMeta {
   const topicSlug =
     typeof body?.topic_slug === "string" ? body.topic_slug.trim() : "";
@@ -56,6 +59,7 @@ function parseMeta(body: Record<string, unknown> | null): ReactionMeta {
     topicSlug,
     forumSlug,
     topicId: asPositiveInt(body?.topic_id),
+    groupId: parseGroupId(body),
   };
 }
 
@@ -67,7 +71,10 @@ function errorResponse(error: unknown, fallback: string) {
   return forumRouteError(error, fallback);
 }
 
-/** Add / change reaction. Body `{ reaction_type, topic_id?, topic_slug?, forum_slug? }`. */
+/**
+ * Add / switch / remove (toggle) reaction.
+ * Body `{ reaction_type_id, group_id, topic_id?, topic_slug?, forum_slug? }`.
+ */
 export async function POST(request: Request, context: RouteContext) {
   const accessToken = await getAccessToken();
   if (!accessToken) {
@@ -92,18 +99,28 @@ export async function POST(request: Request, context: RouteContext) {
       unknown
     > | null;
 
-    const reactionType = parseReactionType(body?.reaction_type);
-    if (!reactionType) {
+    const reactionTypeId = parseReactionTypeId(
+      body?.reaction_type_id ?? body?.reactionTypeId
+    );
+    if (!reactionTypeId) {
       return NextResponse.json(
-        { ok: false, error: "reaction_type must be like or dislike." },
+        { ok: false, error: "reaction_type_id is required." },
         { status: 400 }
       );
     }
 
     const meta = parseMeta(body);
+    if (meta.groupId == null) {
+      return NextResponse.json(
+        { ok: false, error: "group_id is required." },
+        { status: 400 }
+      );
+    }
+
     const result = await reactToGroupMessage(accessToken, {
       messageId,
-      reactionType,
+      reactionTypeId,
+      groupId: meta.groupId,
     });
 
     if (!result.message) {
@@ -129,8 +146,7 @@ export async function POST(request: Request, context: RouteContext) {
 
 /**
  * Remove the current user's reaction.
- * `DELETE api/app/groups/messages/:messageId/reactions`
- * Optional JSON body: `{ topic_id?, topic_slug?, forum_slug? }` for response shape / revalidate.
+ * Body `{ group_id, topic_id?, topic_slug?, forum_slug? }`.
  */
 export async function DELETE(request: Request, context: RouteContext) {
   const accessToken = await getAccessToken();
@@ -156,8 +172,18 @@ export async function DELETE(request: Request, context: RouteContext) {
       unknown
     > | null;
     const meta = parseMeta(body);
+    if (meta.groupId == null) {
+      return NextResponse.json(
+        { ok: false, error: "group_id is required." },
+        { status: 400 }
+      );
+    }
 
-    const result = await removeGroupMessageReaction(accessToken, messageId);
+    const result = await removeGroupMessageReaction(
+      accessToken,
+      messageId,
+      meta.groupId
+    );
 
     if (meta.forumSlug && meta.topicSlug) {
       revalidateForumTopicPaths(meta.forumSlug, meta.topicSlug);

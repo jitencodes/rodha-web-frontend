@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-04 (addon dependency groups)
+**Last updated:** 2026-12-07 (group reactions master)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,8 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Group reactions via admin master (2026-12-07)** (`docs/FE_INTEGRATION_GROUP_REACTIONS.md`): breaking change from `reaction_type: like|dislike` → `reaction_type_id`. Message shape uses `reactionCounts[]` + `myReactionTypeId`. App picker `GET api/app/group-reactions` (BFF `/api/discussion-forum/reactions`); chat + topic thread show master emoji chips + SmilePlus picker; socket `reaction:updated` keeps local `myReactionTypeId`.
+- **Graphy multi-account redirect hosts (2026-12-07):** Live Classroom, course Open, Quick Content, and live Join rewrite Graphy URLs onto the selected exam's account origin (`src/lib/graphy/accounts.ts`: MBA→`rodha.graphy.com`, CLAT→`clat.rodha.co.in`, IPMAT→`ipmat.rodha.co.in`, SSC→`ssc.rodha.co.in`) and request SSO with that `websiteCategoryId`. `NEXT_PUBLIC_GRAPHY_DASHBOARD_URL` is path-only.
 - **Package add-on dependency groups (2026-12-04)** (`docs/FE_INTEGRATION_PACKAGE_ADDON_DEPENDENCY_GROUPS.md`): map `dependencyGroups` (`op` / `join`); gate checkout + upgrade with `isAddonCheckboxEnabled`; locked rows stay clickable (Lock badge + toast e.g. “VARC Booster can only be purchased with GDPI”); untick prereqs clears dependents; package-detail “Requires …” line; BE 400 still reloads cart.
 - **Package detail add-ons section (2026-12-04):** Purchase card shows a compact available-count line + View CTA that scrolls to `#package-addons` (above Overview in the course detail block, same style as Overview / Syllabus). Add-on cards use `Carousel`; arrows mount only when content actually overflows (ResizeObserver + sub-pixel guard). Selection still happens at checkout.
 - **Channel report hide + account forum nav dedupe (2026-12-04):** Report message stays on study-group chat only (hidden on channels). Account Discussion Forum link lives in `AccountHeader` only (removed from `AccountSidebar`). Firebase VAPID key filled in `.env` / `.env.production`.

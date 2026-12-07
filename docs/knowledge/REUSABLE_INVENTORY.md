@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-11-20 (Manage Packages / package upgrade)
+**Last updated:** 2026-12-07 (group reaction master)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -311,6 +311,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Module | File | Role |
 |--------|------|------|
 | constants | `constants.ts` | Site config, categories, trust metrics, value props |
+| graphy accounts | `graphy/accounts.ts` | Multi-account Graphy origins, dashboard URL, takeUrl host rewrite, SSO open helpers |
+| forum reactions | `hooks/useForumReactions.ts`, `sections/discussion-forum/ForumMessageReactions.tsx` | Master-driven reaction picker + chips for chat/topic |
 | rich-text | `rich-text.ts` | `toSafeRichHtml` (strips scripts / handlers / inline styles; external links open in a new tab), `htmlToPlainText` (cards, hero, SEO) |
 | api client | `api/client.ts`, `api/env.ts`, `api/types.ts`, `api/query.ts` | Shared `apiGet` / `apiGetOrNull` / `apiPost`, env, envelope |
 | api announcements | `api/modules/announcements/*` | Active announcements service + mapper |

@@ -690,6 +690,16 @@ Format:
 - **Rationale:** Multi-Graphy accounts (MBA=1, CLAT=3, IPMAT=4, SSC=5) need the live exam context, not a hardcoded MBA default.
 - **Consequences:** Switching exam on account refreshes SSR data; on the website it navigates to `/category/:slug` and keeps the preference. Package-scoped calls still prefer the package's own `websiteCategoryId`.
 
+### 2026-12-07 — Group reactions use admin master ids
+- **Decision:** Discussion reactions load active types from `GET api/app/group-reactions` and react with `reaction_type_id` + `group_id`. Message UI uses `reactionCounts` chips and `myReactionTypeId`; hardcoded like/dislike buttons are removed.
+- **Rationale:** Backend replaced string like/dislike with a managed master (docs/FE_INTEGRATION_GROUP_REACTIONS.md).
+- **Consequences:** Admin can add/deactivate emojis without a FE deploy; inactive types still show on old messages but not in the picker.
+
+### 2026-12-07 — Graphy launch URLs use category account origins
+- **Decision:** `src/lib/graphy/accounts.ts` maps `websiteCategoryId` → Graphy origin (MBA `rodha.graphy.com`, CLAT `clat.rodha.co.in`, IPMAT `ipmat.rodha.co.in`, SSC `ssc.rodha.co.in`). Live Classroom, course Open, content cards, and live Join rewrite known Graphy hosts onto that origin and SSO with the selected category. `NEXT_PUBLIC_GRAPHY_DASHBOARD_URL` supplies only the dashboard path (default `/t/u/activeCourses`).
+- **Rationale:** SSO was already category-aware, but redirects still opened the static MBA host after exam switcher changes.
+- **Consequences:** Adding a Graphy account requires updating `GRAPHY_ACCOUNT_ORIGINS`. Prefer API `takeUrl` path/query; FE owns the host.
+
 ### 2026-12-02 — Web FCM scaffold before backend token API
 - **Decision:** Integrate Firebase Messaging on the website now (`FcmProvider`, generated SW, BFF `/api/account/fcm-token`). When upstream FCM routes are missing (404/501), treat registration as `pending` and keep the token in `localStorage`.
 - **Rationale:** Forum/channels rely on FCM (Socket.IO is `group_chat` only). FE can ship permission + token acquisition while backend finishes the upsert endpoint.

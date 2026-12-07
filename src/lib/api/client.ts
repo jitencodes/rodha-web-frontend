@@ -24,6 +24,8 @@ export interface ApiMutateOptions {
   signal?: AbortSignal;
   accessToken?: string;
   headers?: Record<string, string>;
+  /** Optional JSON body for DELETE requests that need one. */
+  body?: string;
 }
 
 function buildHeaders(options: {
@@ -207,12 +209,15 @@ export async function apiDelete<TResponse>(
   const normalizedPath = path.startsWith("/") ? path.slice(1) : path;
   const url = `${baseUrl}${normalizedPath}`;
 
+  const hasBody = typeof options.body === "string";
   const response = await fetch(url, {
     method: "DELETE",
     headers: buildHeaders({
       accessToken: options.accessToken,
+      json: hasBody,
       extra: options.headers,
     }),
+    body: hasBody ? options.body : undefined,
     signal: options.signal,
     cache: "no-store",
   });

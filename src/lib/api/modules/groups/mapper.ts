@@ -19,6 +19,8 @@ import type {
   ForumRailTopicsApi,
   ForumRailTopicsViewModel,
   ForumReactionType,
+  ReactionCountItem,
+  ReactionMasterItem,
   ForumTopicApi,
   ForumTopicAuthorApi,
   ForumTopicAuthorViewModel,
@@ -326,6 +328,69 @@ export function mapMyReaction(
   return null;
 }
 
+/** Map new `reactionCounts` array. Falls back to old `reactionTypeCount` for compat. */
+export function mapReactionCounts(
+  counts: ReactionCountItem[] | null | undefined,
+  legacyLikeDislike?: { like?: number | null; dislike?: number | null } | null
+): ReactionCountItem[] {
+  if (Array.isArray(counts) && counts.length > 0) {
+    return counts
+      .filter(
+        (item) =>
+          typeof item.reactionTypeId === "number" &&
+          typeof item.count === "number" &&
+          item.count > 0
+      )
+      .map((item) => ({
+        reactionTypeId: item.reactionTypeId,
+        name: (item.name ?? "").trim(),
+        emoji: (item.emoji ?? "").trim(),
+        count: Math.max(0, item.count),
+      }));
+  }
+  // Backward compat: convert old like/dislike counts
+  if (legacyLikeDislike) {
+    const result: ReactionCountItem[] = [];
+    const like = asNonNegativeCount(legacyLikeDislike.like);
+    const dislike = asNonNegativeCount(legacyLikeDislike.dislike);
+    if (like > 0) result.push({ reactionTypeId: 1, name: "Like", emoji: "👍", count: like });
+    if (dislike > 0) result.push({ reactionTypeId: 2, name: "Dislike", emoji: "👎", count: dislike });
+    return result;
+  }
+  return [];
+}
+
+/** Derive `myReactionTypeId` from new field or old `myReaction` string. */
+export function mapMyReactionTypeId(
+  newId: number | null | undefined,
+  legacyReaction: string | null | undefined
+): number | null {
+  if (typeof newId === "number" && Number.isFinite(newId) && newId > 0) return newId;
+  const key = legacyReaction?.trim().toLowerCase() ?? "";
+  if (key === "like") return 1;
+  if (key === "dislike") return 2;
+  return null;
+}
+
+/** Map the picker list from `GET api/app/group-reactions`. */
+export function mapReactionMasterList(
+  items: unknown
+): ReactionMasterItem[] {
+  if (!Array.isArray(items)) return [];
+  return (items as ReactionMasterItem[])
+    .filter(
+      (item) =>
+        typeof item?.id === "number" &&
+        typeof item?.emoji === "string" &&
+        item.emoji.trim()
+    )
+    .map((item) => ({
+      id: item.id,
+      name: (item.name ?? "").trim(),
+      emoji: item.emoji.trim(),
+    }));
+}
+
 function asPositiveId(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
@@ -436,14 +501,32 @@ export function mapForumMessage(
     .map(mapForumMessageAttachment)
     .filter((item): item is ForumMessageAttachmentViewModel => item !== null);
 
+  const reactionCounts = mapReactionCounts(
+    message.reactionCounts,
+    message.reactionTypeCount
+  );
+  const myReactionTypeId = mapMyReactionTypeId(
+    message.myReactionTypeId,
+    message.myReaction
+  );
+  // Compat: derive old like/dislike from new counts
+  const likeEntry = reactionCounts.find(
+    (r) => r.name.toLowerCase() === "like" || r.reactionTypeId === 1
+  );
+  const dislikeEntry = reactionCounts.find(
+    (r) => r.name.toLowerCase() === "dislike" || r.reactionTypeId === 2
+  );
+
   return {
     id: message.id,
     content: message.content?.trim() ?? "",
     createdAt: message.createdAt?.trim() || "",
     editedAt: message.editedAt?.trim() || null,
     author: mapAuthor(message.user),
-    likeCount: asNonNegativeCount(message.reactionTypeCount?.like),
-    dislikeCount: asNonNegativeCount(message.reactionTypeCount?.dislike),
+    reactionCounts,
+    myReactionTypeId,
+    likeCount: likeEntry?.count ?? 0,
+    dislikeCount: dislikeEntry?.count ?? 0,
     myReaction: mapMyReaction(message.myReaction),
     attachments,
     status,

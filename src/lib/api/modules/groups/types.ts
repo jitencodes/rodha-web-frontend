@@ -384,11 +384,22 @@ export interface UpdateForumMessageParams {
   content: string;
 }
 
+/** @deprecated Old hardcoded reaction type. Use `reactionTypeId` from the master. */
 export type ForumReactionType = "like" | "dislike";
+
+/** Active reaction from `GET api/app/group-reactions`. */
+export interface ReactionMasterItem {
+  id: number;
+  name: string;
+  emoji: string;
+}
 
 export interface ReactToForumMessageParams {
   messageId: number;
-  reactionType: ForumReactionType;
+  /** Reaction id from the master list (`GET api/app/group-reactions`). */
+  reactionTypeId: number;
+  /** Group id or slug — required by the API. */
+  groupId: number | string;
 }
 
 export interface ForumMessageReactionResultApi {
@@ -399,7 +410,7 @@ export interface ForumMessageReactionResultApi {
 
 export interface ForumMessageReactionResultViewModel {
   action: string;
-  /** Null when DELETE returns no message payload — client clears `myReaction` locally. */
+  /** Null when DELETE returns no message payload — client clears reactions locally. */
   message: ForumMessageViewModel | null;
 }
 
@@ -419,9 +430,21 @@ export interface ForumMessageReactionApi {
   user?: ForumTopicAuthorApi | null;
   reactionType?: {
     id?: number | null;
+    name?: string | null;
+    emoji?: string | null;
+    /** @deprecated Replaced by `name`. */
     key?: string | null;
+    /** @deprecated Replaced by `name`. */
     label?: string | null;
   } | null;
+}
+
+/** Per-reaction count chip on a message. */
+export interface ReactionCountItem {
+  reactionTypeId: number;
+  name: string;
+  emoji: string;
+  count: number;
 }
 
 // ── Polls & events (docs/FE_INTEGRATION_GROUP_POLLS.md / _EVENTS.md) ─────
@@ -538,11 +561,17 @@ export interface ForumMessageApi {
     slug?: string | null;
   } | null;
   attachments?: ForumMessageAttachmentApi[] | null;
+  /** @deprecated Old shape. Use `reactionCounts` instead. */
   reactionTypeCount?: {
     like?: number | null;
     dislike?: number | null;
   } | null;
+  /** New master-based reaction counts (array of {reactionTypeId, name, emoji, count}). */
+  reactionCounts?: ReactionCountItem[] | null;
+  /** @deprecated Old shape. Use `myReactionTypeId` instead. */
   myReaction?: string | null;
+  /** New: id of the reaction the current user placed (null = none). */
+  myReactionTypeId?: number | null;
   reactions?: ForumMessageReactionApi[] | null;
   replyCount?: number | null;
   /** `null` for normal messages. */
@@ -576,8 +605,15 @@ export interface ForumMessageViewModel {
   createdAt: string;
   editedAt: string | null;
   author: ForumTopicAuthorViewModel;
+  /** Master-based reaction counts — chips under the message. */
+  reactionCounts: ReactionCountItem[];
+  /** Id of the reaction the logged-in user placed (null = none). */
+  myReactionTypeId: number | null;
+  /** @deprecated Compat — first entry with name "Like", or 0. */
   likeCount: number;
+  /** @deprecated Compat — first entry with name "Dislike", or 0. */
   dislikeCount: number;
+  /** @deprecated Use `myReactionTypeId`. */
   myReaction: ForumReactionType | null;
   attachments: ForumMessageAttachmentViewModel[];
   /** API status, e.g. active / moderated. */

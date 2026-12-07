@@ -26,8 +26,6 @@ import {
   Loader2,
   Megaphone,
   Pencil,
-  ThumbsDown,
-  ThumbsUp,
   Trash2,
   Users,
   X,
@@ -39,6 +37,7 @@ import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar"
 import { ForumChatComposer } from "@/components/sections/discussion-forum/ForumChatComposer";
 import { ForumGroupIcon } from "@/components/sections/discussion-forum/ForumGroupIcon";
 import { ForumEventCard } from "@/components/sections/discussion-forum/ForumEventCard";
+import { ForumMessageReactions } from "@/components/sections/discussion-forum/ForumMessageReactions";
 import { ForumPollCard } from "@/components/sections/discussion-forum/ForumPollCard";
 import {
   ForumReportDialog,
@@ -47,6 +46,7 @@ import {
 import { ForumSpaceMembers } from "@/components/sections/discussion-forum/ForumSpaceMembers";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import type { ForumPreviewAnswer } from "@/data/discussion-forum";
+import { useForumReactions } from "@/hooks/useForumReactions";
 import { useGroupChatRealtime } from "@/hooks/useGroupChatRealtime";
 import { useNow } from "@/hooks/useNow";
 import type {
@@ -246,9 +246,6 @@ function SpaceDetails({ space }: { space: GroupSpaceDetailViewModel }) {
   );
 }
 
-const reactionButton =
-  "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] font-medium tabular-nums transition-colors disabled:opacity-50";
-
 /**
  * Study group chat / channel feed (light forum theme):
  * - study groups: chat bubbles (own on the right), typing indicator, composer
@@ -414,7 +411,12 @@ export function ForumSpaceChat({
           const next = keepAnswers ? keepMyAnswers(item, message) : message;
           return {
             ...next,
-            myReaction: keepMyReaction ? item.myReaction ?? null : message.myReaction ?? null,
+            myReactionTypeId: keepMyReaction
+              ? item.myReactionTypeId ?? null
+              : message.myReactionTypeId ?? null,
+            myReaction: keepMyReaction
+              ? item.myReaction ?? null
+              : message.myReaction ?? null,
           };
         })
       );
@@ -512,31 +514,54 @@ export function ForumSpaceChat({
     setMessages((current) => mergeMessages(current, [created]));
   };
 
-  const toggleReaction = async (message: ForumPreviewAnswer, type: "like" | "dislike") => {
+  const { items: reactionPicker } = useForumReactions(canReact);
+
+  const toggleReaction = async (
+    message: ForumPreviewAnswer,
+    reactionTypeId: number
+  ) => {
     if (!canReact || reactingId != null) return;
-    const removing = message.myReaction === type;
+    const removing = message.myReactionTypeId === reactionTypeId;
     try {
       setReactingId(message.id);
-      const response = await fetchAuthed(`/api/discussion-forum/messages/${message.id}/reactions`, {
-        method: removing ? "DELETE" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(removing ? {} : { reaction_type: type }),
-      });
+      const response = await fetchAuthed(
+        `/api/discussion-forum/messages/${message.id}/reactions`,
+        {
+          method: removing ? "DELETE" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            removing
+              ? { group_id: space.id }
+              : { group_id: space.id, reaction_type_id: reactionTypeId }
+          ),
+        }
+      );
       const body = (await response.json().catch(() => null)) as ApiResult<ForumPreviewAnswer>;
       if (!response.ok || !body?.ok) {
         throw new Error(body?.error || "Unable to update reaction.");
       }
       if (body.data) {
-        replaceMessage({ ...body.data, myReaction: body.data.myReaction ?? null }, false);
+        replaceMessage(
+          {
+            ...body.data,
+            myReactionTypeId: body.data.myReactionTypeId ?? null,
+            reactionCounts: body.data.reactionCounts ?? [],
+          },
+          false
+        );
       } else if (removing) {
         replaceMessage(
           {
             ...message,
+            myReactionTypeId: null,
             myReaction: null,
-            reactionTypeCount: {
-              ...message.reactionTypeCount,
-              [type]: Math.max(0, message.reactionTypeCount[type] - 1),
-            },
+            reactionCounts: (message.reactionCounts ?? [])
+              .map((item) =>
+                item.reactionTypeId === reactionTypeId
+                  ? { ...item, count: Math.max(0, item.count - 1) }
+                  : item
+              )
+              .filter((item) => item.count > 0),
           },
           false
         );
@@ -724,8 +749,6 @@ export function ForumSpaceChat({
   }, [messages]);
 
   const renderActions = (message: ForumPreviewAnswer, mine: boolean) => {
-    const like = message.reactionTypeCount.like;
-    const dislike = message.reactionTypeCount.dislike;
     // Polls can't be edited; events are edited from the admin panel only.
     const editable =
       mine &&
@@ -742,40 +765,13 @@ export function ForumSpaceChat({
           mine && !isChannel && "justify-end"
         )}
       >
-        <button
-          type="button"
-          onClick={() => void toggleReaction(message, "like")}
-          disabled={!canReact || reactingId === message.id}
-          aria-pressed={message.myReaction === "like"}
-          aria-label={message.myReaction === "like" ? "Remove like" : "Like"}
-          className={cn(
-            reactionButton,
-            message.myReaction === "like"
-              ? "border-orange-200 bg-orange-50 text-orange-700"
-              : "border-transparent text-neutral-500 hover:border-neutral-200 hover:bg-white hover:text-orange-600",
-            like === 0 && message.myReaction !== "like" && "md:opacity-0 md:group-hover/msg:opacity-100 md:focus-visible:opacity-100"
-          )}
-        >
-          <ThumbsUp className="size-3" aria-hidden />
-          {like > 0 ? formatForumCount(like) : null}
-        </button>
-        <button
-          type="button"
-          onClick={() => void toggleReaction(message, "dislike")}
-          disabled={!canReact || reactingId === message.id}
-          aria-pressed={message.myReaction === "dislike"}
-          aria-label={message.myReaction === "dislike" ? "Remove dislike" : "Dislike"}
-          className={cn(
-            reactionButton,
-            message.myReaction === "dislike"
-              ? "border-red-200 bg-red-50 text-red-600"
-              : "border-transparent text-neutral-500 hover:border-neutral-200 hover:bg-white hover:text-neutral-800",
-            dislike === 0 && message.myReaction !== "dislike" && "md:opacity-0 md:group-hover/msg:opacity-100 md:focus-visible:opacity-100"
-          )}
-        >
-          <ThumbsDown className="size-3" aria-hidden />
-          {dislike > 0 ? formatForumCount(dislike) : null}
-        </button>
+        <ForumMessageReactions
+          message={message}
+          picker={reactionPicker}
+          disabled={!canReact}
+          busy={reactingId === message.id}
+          onReact={(reactionTypeId) => void toggleReaction(message, reactionTypeId)}
+        />
         {mine ? (
           <span className="flex items-center gap-0.5 md:opacity-0 md:transition-opacity md:group-focus-within/msg:opacity-100 md:group-hover/msg:opacity-100">
             {editable ? (

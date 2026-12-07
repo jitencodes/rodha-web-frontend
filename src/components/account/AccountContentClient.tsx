@@ -15,8 +15,12 @@ import {
 } from "@/lib/account/course-content-filters";
 import { parsePageParam } from "@/lib/account/pagination";
 import type { AccountCourseContentItem } from "@/lib/api/modules/student/courses/mapper";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { fetchAuthed } from "@/lib/auth/session-expired";
-import { withSsoToken } from "@/lib/auth/sso";
+import {
+  buildGraphyOpenUrl,
+  graphySsoApiPath,
+} from "@/lib/graphy/accounts";
 
 type FilterOption = { value: string; label: string };
 
@@ -46,6 +50,7 @@ export function AccountContentClient({
   packageOptions,
 }: AccountContentClientProps) {
   const searchParams = useSearchParams();
+  const { selectedId: websiteCategoryId } = useSelectedWebsiteCategory();
   const [isPending, startTransition] = useTransition();
 
   const type = parseQuickActionType(searchParams.get("type"));
@@ -131,7 +136,7 @@ export function AccountContentClient({
     try {
       const [listRes, ssoRes] = await Promise.all([
         fetchAuthed(`/api/account/courses/quick-actions?${qs.toString()}`),
-        fetchAuthed("/api/graphy/sso"),
+        fetchAuthed(graphySsoApiPath(websiteCategoryId)),
       ]);
       const listJson = (await listRes.json()) as QuickActionsApiResponse;
       const ssoJson = (await ssoRes.json()) as SsoApiResponse;
@@ -166,6 +171,7 @@ export function AccountContentClient({
     completionStatus,
     liveClassStatus,
     resultStatus,
+    websiteCategoryId,
   ]);
 
   useEffect(() => {
@@ -244,7 +250,11 @@ export function AccountContentClient({
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {items.map((item) => {
             const href = item.takeUrl
-              ? withSsoToken(item.takeUrl, ssoToken)
+              ? buildGraphyOpenUrl({
+                  targetUrl: item.takeUrl,
+                  ssoToken,
+                  websiteCategoryId,
+                })
               : "";
             return (
               <li key={item.id}>

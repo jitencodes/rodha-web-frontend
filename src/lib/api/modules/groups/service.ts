@@ -15,6 +15,7 @@ import {
   mapForumMessage,
   mapForumMessageList,
   mapForumMessageReactionResult,
+  mapReactionMasterList,
   mapReportReasons,
   mapGroupDetail,
   mapGroupMediaPermissions,
@@ -55,6 +56,7 @@ import type {
   GetForumTopicsParams,
   PostForumMessageParams,
   ReactToForumMessageParams,
+  ReactionMasterItem,
   UpdateForumMessageParams,
   ForumEventResponse,
   ReportReasonViewModel,
@@ -551,13 +553,37 @@ export async function deleteGroupMessage(
   await apiDelete<unknown>(`${PATH}/messages/${messageId}`, { accessToken });
 }
 
-/** Set a reaction on a message/answer. Requires Bearer. Body `{ reaction_type }`. */
+/**
+ * Active reaction picker for chats / forums.
+ * `GET api/app/group-reactions`
+ */
+export async function getGroupReactions(
+  accessToken: string
+): Promise<ReactionMasterItem[] | null> {
+  if (!accessToken.trim()) return null;
+  const data = await apiGetOrNull<{ items?: unknown } | unknown[]>(
+    "api/app/group-reactions",
+    { accessToken, cache: "no-store" }
+  );
+  if (data == null) return null;
+  const items = Array.isArray(data)
+    ? data
+    : Array.isArray((data as { items?: unknown }).items)
+      ? (data as { items: unknown[] }).items
+      : [];
+  return mapReactionMasterList(items);
+}
+
+/**
+ * Toggle a reaction on a message/answer (master-based).
+ * Body `{ group_id, reaction_type_id }`.
+ */
 export async function reactToGroupMessage(
   accessToken: string,
   params: ReactToForumMessageParams
 ): Promise<ForumMessageReactionResultViewModel> {
   const messageId = params.messageId;
-  const reactionType = params.reactionType;
+  const reactionTypeId = params.reactionTypeId;
 
   if (!accessToken.trim()) {
     throw new Error("Not authenticated");
@@ -565,16 +591,16 @@ export async function reactToGroupMessage(
   if (!Number.isFinite(messageId) || messageId <= 0) {
     throw new Error("Invalid message id");
   }
-  if (reactionType !== "like" && reactionType !== "dislike") {
+  if (!Number.isFinite(reactionTypeId) || reactionTypeId <= 0) {
     throw new Error("Invalid reaction type");
   }
 
   const data = await apiPost<
     ForumMessageReactionResultApi,
-    { reaction_type: string }
+    { group_id: number | string; reaction_type_id: number }
   >(
     `${PATH}/messages/${messageId}/reactions`,
-    { reaction_type: reactionType },
+    { group_id: params.groupId, reaction_type_id: reactionTypeId },
     { accessToken }
   );
 
@@ -588,10 +614,12 @@ export async function reactToGroupMessage(
 /**
  * Remove the current user's reaction.
  * `DELETE api/app/groups/messages/:messageId/reactions`
+ * Body `{ group_id }`.
  */
 export async function removeGroupMessageReaction(
   accessToken: string,
-  messageId: number
+  messageId: number,
+  groupId: number | string
 ): Promise<ForumMessageReactionResultViewModel> {
   if (!accessToken.trim()) {
     throw new Error("Not authenticated");
@@ -602,7 +630,10 @@ export async function removeGroupMessageReaction(
 
   const data = await apiDelete<
     ForumMessageReactionResultApi | ForumMessageApi | null
-  >(`${PATH}/messages/${messageId}/reactions`, { accessToken });
+  >(`${PATH}/messages/${messageId}/reactions`, {
+    accessToken,
+    body: JSON.stringify({ group_id: groupId }),
+  });
 
   if (data == null) {
     return { action: "removed", message: null };

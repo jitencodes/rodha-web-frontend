@@ -1,10 +1,14 @@
-import type { ForumEventViewModel, ForumPollViewModel } from "@/lib/api/modules/groups/types";
+import type {
+  ForumEventViewModel,
+  ForumPollViewModel,
+  ReactionCountItem,
+} from "@/lib/api/modules/groups/types";
 
 /**
  * Client-facing Discussion Forum shapes (topic + replies) returned by the
  * `/api/discussion-forum/*` route handlers. Built from the Groups App API view
  * models in `src/lib/api/modules/groups/ui.ts`. Topics are questions,
- * messages are replies, and `reactionTypeCount` holds the like/dislike counts.
+ * messages are replies. Reaction chips come from `reactionCounts` (admin master).
  */
 
 export type ForumPreviewAuthor = {
@@ -45,7 +49,13 @@ export type ForumPreviewAnswer = {
   createdAt: string;
   editedAt: string | null;
   author: ForumPreviewAuthor;
+  /** Master-based reaction counts — chips under the message. */
+  reactionCounts: ReactionCountItem[];
+  /** Id of the reaction the logged-in user placed (null = none). */
+  myReactionTypeId: number | null;
+  /** @deprecated Compat. */
   reactionTypeCount: { like: number; dislike: number };
+  /** @deprecated Use `myReactionTypeId`. */
   myReaction?: "like" | "dislike" | null;
   attachments: ForumPreviewAttachment[];
   /** Null for top-level posts; parent id for threaded replies. */

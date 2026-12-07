@@ -10,8 +10,6 @@ import {
   MessageSquareReply,
   Pencil,
   Plus,
-  ThumbsDown,
-  ThumbsUp,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,6 +17,7 @@ import { toast } from "sonner";
 import { ForumAttachments } from "@/components/sections/discussion-forum/ForumAttachments";
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
 import { ForumMessageComposer } from "@/components/sections/discussion-forum/ForumMessageComposer";
+import { ForumMessageReactions } from "@/components/sections/discussion-forum/ForumMessageReactions";
 import {
   ForumReportDialog,
   useReportedMessages,
@@ -32,10 +31,10 @@ import type {
   ForumPreviewAnswer,
   ForumPreviewQuestion,
 } from "@/data/discussion-forum";
+import { useForumReactions } from "@/hooks/useForumReactions";
 import { fetchAuthed } from "@/lib/auth/session-expired";
 import {
   canEditForumMessage,
-  formatForumCount,
   formatForumRelativeTime,
 } from "@/lib/forum/format";
 import { cn } from "@/lib/utils";
@@ -141,6 +140,7 @@ export function ForumTopicThread({
   const [deleting, setDeleting] = useState(false);
   const [reactingId, setReactingId] = useState<number | null>(null);
   const [loadingRepliesId, setLoadingRepliesId] = useState<number | null>(null);
+  const { items: reactionPicker } = useForumReactions(canInteract);
 
   // Navigating between topics reuses this component; reset to the new thread.
   const [syncedInitial, setSyncedInitial] = useState(initialPosts);
@@ -195,42 +195,54 @@ export function ForumTopicThread({
     );
   };
 
-  const toggleReaction = async (postId: number, type: "like" | "dislike") => {
+  const toggleReaction = async (postId: number, reactionTypeId: number) => {
     if (!canInteract) {
       requireLogin("Sign in to react to a reply.");
       return;
     }
     if (reactingId != null) return;
     const current = posts.find((item) => item.id === postId);
-    const removing = current?.myReaction === type;
+    const removing = current?.myReactionTypeId === reactionTypeId;
 
     try {
       setReactingId(postId);
-      const response = await fetchAuthed(`/api/discussion-forum/messages/${postId}/reactions`, {
-        method: removing ? "DELETE" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...(removing ? {} : { reaction_type: type }),
-          topic_id: topic.id,
-          topic_slug: topic.slug,
-          forum_slug: groupSlug,
-        }),
-      });
+      const response = await fetchAuthed(
+        `/api/discussion-forum/messages/${postId}/reactions`,
+        {
+          method: removing ? "DELETE" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            group_id: groupId,
+            ...(removing ? {} : { reaction_type_id: reactionTypeId }),
+            topic_id: topic.id,
+            topic_slug: topic.slug,
+            forum_slug: groupSlug,
+          }),
+        }
+      );
       const body = (await response.json().catch(() => null)) as ApiResult<ForumPreviewAnswer>;
       if (!response.ok || !body?.ok) {
         throw new Error(body?.error || "Unable to update reaction.");
       }
 
       if (body.data) {
-        mergePost(postId, { ...body.data, myReaction: body.data.myReaction ?? null });
+        mergePost(postId, {
+          ...body.data,
+          myReactionTypeId: body.data.myReactionTypeId ?? null,
+          reactionCounts: body.data.reactionCounts ?? [],
+        });
       } else if (removing && current) {
         mergePost(postId, {
           ...current,
+          myReactionTypeId: null,
           myReaction: null,
-          reactionTypeCount: {
-            ...current.reactionTypeCount,
-            [type]: Math.max(0, current.reactionTypeCount[type] - 1),
-          },
+          reactionCounts: (current.reactionCounts ?? [])
+            .map((item) =>
+              item.reactionTypeId === reactionTypeId
+                ? { ...item, count: Math.max(0, item.count - 1) }
+                : item
+            )
+            .filter((item) => item.count > 0),
         });
       }
     } catch (error) {
@@ -417,15 +429,12 @@ export function ForumTopicThread({
     const hiddenReplies = Math.max(0, (post.replyCount ?? 0) - children.length);
     const isOwn = Boolean(currentUserId && post.author.id && post.author.id === currentUserId);
     const isEditing = editingId === post.id && canEditForumMessage(post.createdAt);
-    const like = post.reactionTypeCount?.like ?? 0;
-    const dislike = post.reactionTypeCount?.dislike ?? 0;
-
     return (
       <li key={post.id} className="space-y-3">
         <article
           id={`post-${post.id}`}
           aria-label={`Reply by ${post.author.fullName}`}
-          className="flex scroll-mt-24 flex-col overflow-hidden rounded-xl border border-orange-100 bg-white shadow-sm"
+          className="group/msg flex scroll-mt-24 flex-col overflow-hidden rounded-xl border border-orange-100 bg-white shadow-sm"
         >
           <PostCardHeader
             name={post.author.fullName}
@@ -480,38 +489,14 @@ export function ForumTopicThread({
           </div>
 
           <footer className={cardFooter}>
-              <button
-                type="button"
-                onClick={() => void toggleReaction(post.id, "like")}
-                disabled={reactingId === post.id}
-                aria-pressed={post.myReaction === "like"}
-                aria-label={post.myReaction === "like" ? "Remove like" : "Like"}
-                className={cn(
-                  actionButton,
-                  post.myReaction === "like"
-                    ? "bg-orange-100 text-orange-700"
-                    : "text-neutral-600 hover:bg-orange-50 hover:text-orange-600"
-                )}
-              >
-                <ThumbsUp className="size-3.5" aria-hidden />
-                <span className="tabular-nums">{formatForumCount(like)}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void toggleReaction(post.id, "dislike")}
-                disabled={reactingId === post.id}
-                aria-pressed={post.myReaction === "dislike"}
-                aria-label={post.myReaction === "dislike" ? "Remove dislike" : "Dislike"}
-                className={cn(
-                  actionButton,
-                  post.myReaction === "dislike"
-                    ? "bg-red-50 text-red-600"
-                    : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
-                )}
-              >
-                <ThumbsDown className="size-3.5" aria-hidden />
-                <span className="tabular-nums">{formatForumCount(dislike)}</span>
-              </button>
+              <ForumMessageReactions
+                message={post}
+                picker={reactionPicker}
+                disabled={!canInteract}
+                busy={reactingId === post.id}
+                size="md"
+                onReact={(reactionTypeId) => void toggleReaction(post.id, reactionTypeId)}
+              />
               <button
                 type="button"
                 onClick={() => openReply(post.id)}

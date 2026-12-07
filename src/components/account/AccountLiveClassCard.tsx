@@ -4,8 +4,12 @@ import { CalendarClock, Play, Radio } from "lucide-react";
 import { useState } from "react";
 import { ClampTooltip } from "@/components/ui/ClampTooltip";
 import type { AccountLiveContentItem } from "@/lib/api/modules/student/courses/mapper";
+import { readPreferredWebsiteCategoryIdClient } from "@/lib/api/website-category-preference";
 import { fetchAuthed } from "@/lib/auth/session-expired";
-import { withSsoToken } from "@/lib/auth/sso";
+import {
+  buildGraphyOpenUrl,
+  graphySsoApiPath,
+} from "@/lib/graphy/accounts";
 import { cn } from "@/lib/utils";
 
 type AccountLiveClassCardProps = {
@@ -28,14 +32,26 @@ export function AccountLiveClassCard({
   async function handleOpen() {
     if (!item.takeUrl || opening) return;
     setOpening(true);
+    const categoryId = readPreferredWebsiteCategoryIdClient();
     try {
-      const res = await fetchAuthed("/api/graphy/sso");
+      const res = await fetchAuthed(graphySsoApiPath(categoryId));
       const json = (await res.json()) as SsoApiResponse;
       const token = json.ok ? json.graphy?.ssoToken || "" : "";
-      const href = withSsoToken(item.takeUrl, token);
+      const href = buildGraphyOpenUrl({
+        targetUrl: item.takeUrl,
+        ssoToken: token,
+        websiteCategoryId: categoryId,
+      });
       window.open(href, "_blank", "noopener,noreferrer");
     } catch {
-      window.open(item.takeUrl, "_blank", "noopener,noreferrer");
+      window.open(
+        buildGraphyOpenUrl({
+          targetUrl: item.takeUrl,
+          websiteCategoryId: categoryId,
+        }),
+        "_blank",
+        "noopener,noreferrer"
+      );
     } finally {
       setOpening(false);
     }

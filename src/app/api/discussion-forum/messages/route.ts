@@ -31,7 +31,7 @@ function asTrimmedString(value: FormDataEntryValue | null): string {
 /**
  * GET → `api/app/groups/messages` direct replies of one forum message
  * (`parent_message_id`). Used by the topic thread "Show replies" control.
- * Optional auth so `myReaction` is filled for logged-in viewers.
+ * Optional auth so `myReactionTypeId` is filled for logged-in viewers.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);

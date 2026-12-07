@@ -49,6 +49,8 @@ export function toForumPreviewAnswer(
       userType: message.author.userType,
     },
     status: message.status,
+    reactionCounts: message.reactionCounts,
+    myReactionTypeId: message.myReactionTypeId,
     reactionTypeCount: {
       like: message.likeCount,
       dislike: message.dislikeCount,

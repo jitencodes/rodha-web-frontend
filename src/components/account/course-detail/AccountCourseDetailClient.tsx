@@ -25,8 +25,12 @@ import type {
   AccountCourseContentItem,
   AccountCourseDetailViewModel,
 } from "@/lib/api/modules/student/courses/mapper";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { fetchAuthed } from "@/lib/auth/session-expired";
-import { withSsoToken } from "@/lib/auth/sso";
+import {
+  buildGraphyOpenUrl,
+  graphySsoApiPath,
+} from "@/lib/graphy/accounts";
 
 type DetailApiResponse = {
   ok: boolean;
@@ -55,6 +59,7 @@ export function AccountCourseDetailClient() {
   const params = useParams<{ courseId: string }>();
   const searchParams = useSearchParams();
   const courseId = params.courseId;
+  const { selectedId: websiteCategoryId } = useSelectedWebsiteCategory();
 
   const contentType = parseQuickActionType(searchParams.get("type"));
   const search =
@@ -123,7 +128,7 @@ export function AccountCourseDetailClient() {
         fetchAuthed(
           `/api/account/courses/${encodeURIComponent(courseId)}`
         ),
-        fetchAuthed("/api/graphy/sso"),
+        fetchAuthed(graphySsoApiPath(websiteCategoryId)),
       ]);
 
       const detailJson = (await detailRes.json()) as DetailApiResponse;
@@ -145,7 +150,7 @@ export function AccountCourseDetailClient() {
     } finally {
       setDetailLoading(false);
     }
-  }, [courseId]);
+  }, [courseId, websiteCategoryId]);
 
   const loadListing = useCallback(async () => {
     if (!courseId) return;
@@ -252,7 +257,11 @@ export function AccountCourseDetailClient() {
   }
 
   const openCourseHref = detail.courseTakeUrl
-    ? withSsoToken(detail.courseTakeUrl, ssoToken)
+    ? buildGraphyOpenUrl({
+        targetUrl: detail.courseTakeUrl,
+        ssoToken,
+        websiteCategoryId,
+      })
     : "";
   const basePath = `/account/courses/${courseId}`;
 
@@ -347,7 +356,11 @@ export function AccountCourseDetailClient() {
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {contentItems.map((item) => {
             const href = item.takeUrl
-              ? withSsoToken(item.takeUrl, ssoToken)
+              ? buildGraphyOpenUrl({
+                  targetUrl: item.takeUrl,
+                  ssoToken,
+                  websiteCategoryId,
+                })
               : "";
             return (
               <li key={item.id}>
