@@ -35,6 +35,7 @@ import { useForumReactions } from "@/hooks/useForumReactions";
 import { fetchAuthed } from "@/lib/auth/session-expired";
 import {
   canEditForumMessage,
+  formatForumCount,
   formatForumRelativeTime,
 } from "@/lib/forum/format";
 import { cn } from "@/lib/utils";

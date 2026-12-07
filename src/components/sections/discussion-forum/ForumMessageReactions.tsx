@@ -88,7 +88,7 @@ export function ForumMessageReactions({
       })}
 
       {showPickerButton ? (
-        <>
+        <div className="relative">
           <button
             type="button"
             disabled={busy}
@@ -112,7 +112,7 @@ export function ForumMessageReactions({
             <div
               role="listbox"
               aria-label="Reactions"
-              className="absolute bottom-full left-0 z-30 mb-1 flex max-w-[14rem] flex-wrap gap-1 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg"
+              className="absolute bottom-full left-1/2 z-30 mb-1.5 flex -translate-x-1/2 flex-nowrap items-center gap-1 overflow-x-auto whitespace-nowrap rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg [scrollbar-width:none]"
             >
               {picker.map((item) => {
                 const isMine = mine === item.id;
@@ -140,7 +140,7 @@ export function ForumMessageReactions({
               })}
             </div>
           ) : null}
-        </>
+        </div>
       ) : null}
     </div>
   );
