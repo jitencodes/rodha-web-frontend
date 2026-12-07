@@ -20,6 +20,11 @@ type ExamSwitcherProps = {
    * `refresh` — stay on page and re-fetch SSR (account header).
    */
   onSelectMode?: "navigate" | "refresh";
+  /**
+   * When `onSelectMode` is `refresh`, navigate here instead of staying put
+   * (e.g. leave an assigned course detail page after switching exam).
+   */
+  refreshRedirectTo?: string;
   className?: string;
 };
 
@@ -27,6 +32,7 @@ export function ExamSwitcher({
   variant = "website",
   pathnameSlug = null,
   onSelectMode = variant === "account" ? "refresh" : "navigate",
+  refreshRedirectTo,
   className,
 }: ExamSwitcherProps) {
   const router = useRouter();
@@ -56,6 +62,10 @@ export function ExamSwitcher({
     setOpen(false);
     if (onSelectMode === "navigate") {
       router.push(`/category/${cat.slug}`);
+      return;
+    }
+    if (refreshRedirectTo?.startsWith("/")) {
+      router.push(refreshRedirectTo);
       return;
     }
     router.refresh();

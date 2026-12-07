@@ -690,6 +690,15 @@ Format:
 - **Rationale:** Multi-Graphy accounts (MBA=1, CLAT=3, IPMAT=4, SSC=5) need the live exam context, not a hardcoded MBA default.
 - **Consequences:** Switching exam on account refreshes SSR data; on the website it navigates to `/category/:slug` and keeps the preference. Package-scoped calls still prefer the package's own `websiteCategoryId`.
 
+### 2026-12-07 — Homepage is `/` again
+- **Decision:** Set `NEXT_PUBLIC_DEFAULT_HOME_PATH=/` (and `getDefaultHomePath` / `next.config` fallback to `/`) so the marketing HomePage is public. `/category/cat` remains the MBA landing, not a home redirect.
+- **Rationale:** Home was temporarily redirected to MBA while the homepage was hidden; product now wants `/` live again.
+
+### 2026-12-07 — Graphy opens prefer SSO launch over static hosts
+- **Decision:** Live Classroom / takeUrl opens call `POST api/graphy/sso/launch` with `websiteCategoryId` + `landingPath` and use returned `graphy.ssoUrl`. Static `GRAPHY_ACCOUNT_ORIGINS` is fallback only when launch/GET SSO has no host.
+- **Rationale:** Multi-account hosts are owned by the backend per selected exam; FE must not hardcode the wrong Graphy domain after category switch.
+- **Consequences:** Assigned course detail switches exam → navigate to `/account/courses` so the previous category's course page is not kept open.
+
 ### 2026-12-07 — Group reactions use admin master ids
 - **Decision:** Discussion reactions load active types from `GET api/app/group-reactions` and react with `reaction_type_id` + `group_id`. Message UI uses `reactionCounts` chips and `myReactionTypeId`; hardcoded like/dislike buttons are removed.
 - **Rationale:** Backend replaced string like/dislike with a managed master (docs/FE_INTEGRATION_GROUP_REACTIONS.md).

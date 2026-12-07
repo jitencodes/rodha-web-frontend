@@ -5,21 +5,12 @@ import { useState } from "react";
 import { ClampTooltip } from "@/components/ui/ClampTooltip";
 import type { AccountLiveContentItem } from "@/lib/api/modules/student/courses/mapper";
 import { readPreferredWebsiteCategoryIdClient } from "@/lib/api/website-category-preference";
-import { fetchAuthed } from "@/lib/auth/session-expired";
-import {
-  buildGraphyOpenUrl,
-  graphySsoApiPath,
-} from "@/lib/graphy/accounts";
+import { openGraphyTakeUrl } from "@/lib/graphy/launch-client";
 import { cn } from "@/lib/utils";
 
 type AccountLiveClassCardProps = {
   item: AccountLiveContentItem;
   className?: string;
-};
-
-type SsoApiResponse = {
-  ok: boolean;
-  graphy?: { ssoToken?: string };
 };
 
 /** Live / today's content card for dashboard, continue watching, and course detail. */
@@ -34,24 +25,10 @@ export function AccountLiveClassCard({
     setOpening(true);
     const categoryId = readPreferredWebsiteCategoryIdClient();
     try {
-      const res = await fetchAuthed(graphySsoApiPath(categoryId));
-      const json = (await res.json()) as SsoApiResponse;
-      const token = json.ok ? json.graphy?.ssoToken || "" : "";
-      const href = buildGraphyOpenUrl({
-        targetUrl: item.takeUrl,
-        ssoToken: token,
-        websiteCategoryId: categoryId,
-      });
+      const href = await openGraphyTakeUrl(item.takeUrl, categoryId);
       window.open(href, "_blank", "noopener,noreferrer");
     } catch {
-      window.open(
-        buildGraphyOpenUrl({
-          targetUrl: item.takeUrl,
-          websiteCategoryId: categoryId,
-        }),
-        "_blank",
-        "noopener,noreferrer"
-      );
+      window.open(item.takeUrl, "_blank", "noopener,noreferrer");
     } finally {
       setOpening(false);
     }

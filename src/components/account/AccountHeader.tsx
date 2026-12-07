@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ChartNoAxesCombined,
   ChevronDown,
@@ -23,11 +23,8 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
 import { accountQuickLinks } from "@/lib/search/quick-links";
 import { getInitials } from "@/lib/initials";
-import {
-  buildGraphyLiveClassroomUrl,
-  graphySsoApiPath,
-} from "@/lib/graphy/accounts";
-import { expireSessionClient, isUnauthorizedStatus } from "@/lib/auth/session-expired";
+import { openGraphyLiveClassroom } from "@/lib/graphy/launch-client";
+import { expireSessionClient } from "@/lib/auth/session-expired";
 import { readPreferredWebsiteCategoryIdClient } from "@/lib/api/website-category-preference";
 import {
   clearCachedFcmToken,
@@ -56,6 +53,10 @@ export function AccountHeader({
   showExamSwitcher = false,
 }: AccountHeaderProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const onAssignedCourseDetail = /^\/account\/courses\/[^/]+\/?$/.test(
+    pathname || ""
+  );
   const { theme, toggleTheme } = useAccountTheme();
   const profileRef = useRef<HTMLDivElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -131,21 +132,11 @@ export function AccountHeader({
     setGraphyPending(true);
     try {
       const categoryId = readPreferredWebsiteCategoryIdClient();
-      const res = await fetch(graphySsoApiPath(categoryId));
-      if (isUnauthorizedStatus(res.status)) {
+      const { href, unauthorized } = await openGraphyLiveClassroom(categoryId);
+      if (unauthorized) {
         await expireSessionClient();
         return;
       }
-      const data = (await res.json()) as {
-        ok: boolean;
-        graphy?: { ssoToken?: string; ssoUrl?: string };
-      };
-      if (!res.ok || !data.ok) return;
-      const href = buildGraphyLiveClassroomUrl({
-        websiteCategoryId: categoryId,
-        ssoToken: data.graphy?.ssoToken,
-        ssoUrl: data.graphy?.ssoUrl,
-      });
       if (href) {
         window.open(href, "_blank", "noopener,noreferrer");
       }
@@ -207,6 +198,9 @@ export function AccountHeader({
             <ExamSwitcher
               variant="account"
               onSelectMode="refresh"
+              refreshRedirectTo={
+                onAssignedCourseDetail ? "/account/courses" : undefined
+              }
               className="min-w-0"
             />
           ) : null}

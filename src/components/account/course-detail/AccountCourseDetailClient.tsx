@@ -27,10 +27,8 @@ import type {
 } from "@/lib/api/modules/student/courses/mapper";
 import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { fetchAuthed } from "@/lib/auth/session-expired";
-import {
-  buildGraphyOpenUrl,
-  graphySsoApiPath,
-} from "@/lib/graphy/accounts";
+import { buildGraphyOpenUrl } from "@/lib/graphy/accounts";
+import { fetchGraphySsoForCategory } from "@/lib/graphy/launch-client";
 
 type DetailApiResponse = {
   ok: boolean;
@@ -49,11 +47,6 @@ type QuickActionsApiResponse = {
   error?: string;
 };
 
-type SsoApiResponse = {
-  ok: boolean;
-  graphy?: { ssoToken?: string };
-  error?: string;
-};
 
 export function AccountCourseDetailClient() {
   const params = useParams<{ courseId: string }>();
@@ -92,6 +85,7 @@ export function AccountCourseDetailClient() {
     totalPages: 1,
   });
   const [ssoToken, setSsoToken] = useState("");
+  const [ssoUrl, setSsoUrl] = useState("");
   const [detailLoading, setDetailLoading] = useState(true);
   const [listLoading, setListLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -124,15 +118,14 @@ export function AccountCourseDetailClient() {
     setError(null);
 
     try {
-      const [detailRes, ssoRes] = await Promise.all([
+      const [detailRes, sso] = await Promise.all([
         fetchAuthed(
           `/api/account/courses/${encodeURIComponent(courseId)}`
         ),
-        fetchAuthed(graphySsoApiPath(websiteCategoryId)),
+        fetchGraphySsoForCategory(websiteCategoryId),
       ]);
 
       const detailJson = (await detailRes.json()) as DetailApiResponse;
-      const ssoJson = (await ssoRes.json()) as SsoApiResponse;
 
       if (!detailRes.ok || !detailJson.ok || !detailJson.detail) {
         setDetail(null);
@@ -141,7 +134,8 @@ export function AccountCourseDetailClient() {
       }
 
       setDetail(detailJson.detail);
-      setSsoToken(ssoJson.ok ? ssoJson.graphy?.ssoToken || "" : "");
+      setSsoToken(sso.ssoToken);
+      setSsoUrl(sso.ssoUrl);
     } catch (err) {
       setDetail(null);
       setError(
@@ -260,6 +254,7 @@ export function AccountCourseDetailClient() {
     ? buildGraphyOpenUrl({
         targetUrl: detail.courseTakeUrl,
         ssoToken,
+        ssoUrl,
         websiteCategoryId,
       })
     : "";
@@ -359,6 +354,7 @@ export function AccountCourseDetailClient() {
               ? buildGraphyOpenUrl({
                   targetUrl: item.takeUrl,
                   ssoToken,
+                  ssoUrl,
                   websiteCategoryId,
                 })
               : "";

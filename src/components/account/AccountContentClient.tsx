@@ -17,10 +17,8 @@ import { parsePageParam } from "@/lib/account/pagination";
 import type { AccountCourseContentItem } from "@/lib/api/modules/student/courses/mapper";
 import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { fetchAuthed } from "@/lib/auth/session-expired";
-import {
-  buildGraphyOpenUrl,
-  graphySsoApiPath,
-} from "@/lib/graphy/accounts";
+import { buildGraphyOpenUrl } from "@/lib/graphy/accounts";
+import { fetchGraphySsoForCategory } from "@/lib/graphy/launch-client";
 
 type FilterOption = { value: string; label: string };
 
@@ -40,10 +38,6 @@ type QuickActionsApiResponse = {
   error?: string;
 };
 
-type SsoApiResponse = {
-  ok: boolean;
-  graphy?: { ssoToken?: string };
-};
 
 export function AccountContentClient({
   courseOptions,
@@ -118,6 +112,7 @@ export function AccountContentClient({
   const [resultType, setResultType] = useState<string>(type);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1 });
   const [ssoToken, setSsoToken] = useState("");
+  const [ssoUrl, setSsoUrl] = useState("");
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -134,12 +129,11 @@ export function AccountContentClient({
     if (resultStatus) qs.set("resultStatus", resultStatus);
 
     try {
-      const [listRes, ssoRes] = await Promise.all([
+      const [listRes, sso] = await Promise.all([
         fetchAuthed(`/api/account/courses/quick-actions?${qs.toString()}`),
-        fetchAuthed(graphySsoApiPath(websiteCategoryId)),
+        fetchGraphySsoForCategory(websiteCategoryId),
       ]);
       const listJson = (await listRes.json()) as QuickActionsApiResponse;
-      const ssoJson = (await ssoRes.json()) as SsoApiResponse;
 
       if (!listRes.ok || !listJson.ok) {
         setItems([]);
@@ -154,7 +148,8 @@ export function AccountContentClient({
         page: listJson.page ?? page,
         totalPages: listJson.totalPages ?? 1,
       });
-      setSsoToken(ssoJson.ok ? ssoJson.graphy?.ssoToken || "" : "");
+      setSsoToken(sso.ssoToken);
+      setSsoUrl(sso.ssoUrl);
     } catch {
       setItems([]);
       setPagination({ page: 1, totalPages: 1 });
@@ -253,6 +248,7 @@ export function AccountContentClient({
               ? buildGraphyOpenUrl({
                   targetUrl: item.takeUrl,
                   ssoToken,
+                  ssoUrl,
                   websiteCategoryId,
                 })
               : "";

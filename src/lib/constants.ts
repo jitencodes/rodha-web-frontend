@@ -69,7 +69,7 @@ export function getBrochureUrl(): string {
 
 export function getDefaultHomePath(): string {
   const path = process.env.NEXT_PUBLIC_DEFAULT_HOME_PATH?.trim();
-  return path || "/category/cat";
+  return path || "/";
 }
 
 export function getMetaPixelId(): string {

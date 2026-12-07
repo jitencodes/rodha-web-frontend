@@ -1,4 +1,4 @@
-import { apiGet, apiPatch } from "@/lib/api/client";
+import { apiGet, apiPatch, apiPost } from "@/lib/api/client";
 import {
   getApiBaseUrl,
   getApiKey,
@@ -110,19 +110,39 @@ export async function updateProfilePicture(
   return envelope.data;
 }
 
-export async function getGraphySso(
-  accessToken: string,
-  websiteCategoryId?: number | string | null
-): Promise<{
+export type GraphySsoPayload = {
   ssoToken: string;
   ssoUrl: string;
   graphyLearnerId: string;
-} | null> {
-  const categoryId = String(
-    websiteCategoryId != null && String(websiteCategoryId).trim() !== ""
-      ? resolveWebsiteCategoryId(websiteCategoryId)
-      : await getPreferredWebsiteCategoryId()
-  );
+};
+
+function mapGraphySso(graphy: {
+  ssoToken?: string;
+  ssoUrl?: string;
+  graphyLearnerId?: string;
+} | null | undefined): GraphySsoPayload | null {
+  if (!graphy) return null;
+  return {
+    ssoToken: graphy.ssoToken?.trim() || "",
+    ssoUrl: graphy.ssoUrl?.trim() || "",
+    graphyLearnerId: graphy.graphyLearnerId?.trim() || "",
+  };
+}
+
+async function resolveGraphyCategoryId(
+  websiteCategoryId?: number | string | null
+): Promise<number> {
+  if (websiteCategoryId != null && String(websiteCategoryId).trim() !== "") {
+    return resolveWebsiteCategoryId(websiteCategoryId);
+  }
+  return getPreferredWebsiteCategoryId();
+}
+
+export async function getGraphySso(
+  accessToken: string,
+  websiteCategoryId?: number | string | null
+): Promise<GraphySsoPayload | null> {
+  const categoryId = await resolveGraphyCategoryId(websiteCategoryId);
   const data = await apiGet<{
     graphy?: {
       ssoToken?: string;
@@ -130,18 +150,44 @@ export async function getGraphySso(
       graphyLearnerId?: string;
     };
   }>(
-    `api/graphy/sso?format=json&websiteCategoryId=${encodeURIComponent(categoryId)}`,
+    `api/graphy/sso?format=json&websiteCategoryId=${encodeURIComponent(String(categoryId))}`,
     {
       accessToken,
       cache: "no-store",
     }
   );
 
-  const graphy = data.graphy;
-  if (!graphy) return null;
-  return {
-    ssoToken: graphy.ssoToken?.trim() || "",
-    ssoUrl: graphy.ssoUrl?.trim() || "",
-    graphyLearnerId: graphy.graphyLearnerId?.trim() || "",
-  };
+  return mapGraphySso(data.graphy);
+}
+
+/**
+ * Preferred multi-account launch: backend returns the correct Graphy host
+ * for `websiteCategoryId` in `graphy.ssoUrl`.
+ * `POST api/graphy/sso/launch`
+ */
+export async function launchGraphySso(
+  accessToken: string,
+  options: {
+    websiteCategoryId?: number | string | null;
+    landingPath?: string | null;
+  } = {}
+): Promise<GraphySsoPayload | null> {
+  const categoryId = await resolveGraphyCategoryId(options.websiteCategoryId);
+  const landingPath = options.landingPath?.trim() || "/";
+  const data = await apiPost<
+    {
+      graphy?: {
+        ssoToken?: string;
+        ssoUrl?: string;
+        graphyLearnerId?: string;
+      };
+    },
+    { websiteCategoryId: number; landingPath: string }
+  >(
+    "api/graphy/sso/launch",
+    { websiteCategoryId: categoryId, landingPath },
+    { accessToken }
+  );
+
+  return mapGraphySso(data?.graphy);
 }
