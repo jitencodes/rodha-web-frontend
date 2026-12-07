@@ -1,5 +1,7 @@
+import type { AddonCarrierApi } from "@/lib/api/modules/addons/types";
+
 /** Package list item from `GET /website/packages`. */
-export interface PackageListItemApi {
+export interface PackageListItemApi extends AddonCarrierApi {
   id: number | string;
   slug: string;
   bannerImageUrl?: string | null;
@@ -9,6 +11,10 @@ export interface PackageListItemApi {
   language?: string | null;
   price?: number | null;
   discountedPrice?: number | null;
+  promocode?: {
+    code?: string | null;
+    discount?: number | string | null;
+  } | null;
   averageRating?: number | null;
   ratingCount?: number | null;
   courseCount?: number | null;
@@ -47,6 +53,11 @@ export interface PackageFacultyApi {
   experienceYears?: number | null;
   isFeatured?: boolean | null;
   isActive?: boolean | null;
+  subjects?: {
+    id: number;
+    name?: string | null;
+    isActive?: boolean;
+  }[] | null;
 }
 
 export interface PackageFaqApi {
@@ -83,6 +94,8 @@ export interface PackageCourseNodeApi {
 }
 
 export interface PackageDetailApi extends PackageListItemApi {
+  /** Website vertical (MBA = 1, …) — drives `x-website-category-id` on student APIs. */
+  websiteCategoryId?: number | null;
   description?: string | null;
   duration?: string | null;
   mode?: string | null;
@@ -153,6 +166,7 @@ export interface PackageMasterQuery {
 }
 
 export interface PackageCardViewModel {
+  appliedCouponCode?: string;
   id: string;
   packageId: number | null;
   slug: string;

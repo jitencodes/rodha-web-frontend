@@ -8,12 +8,13 @@ import { cn, isExternalHref } from "@/lib/utils";
 import {
   EXTERNAL_URLS,
   HEADER_NAV,
-  getFreeResourceUrl,
 } from "@/lib/constants";
-import { slugToCategoryId } from "@/lib/api/modules/categories/mapper";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
+import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
 import { MobileNav } from "./MobileNav";
-import { LayoutDashboard, User } from "lucide-react";
+import { LayoutDashboard, Search, User } from "lucide-react";
+import { GlobalSearchDialog } from "@/components/layout/GlobalSearchDialog";
+import { websiteQuickLinks } from "@/lib/search/quick-links";
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
 
 interface HeaderProps {
@@ -71,38 +72,39 @@ export function Header({
 }: HeaderProps) {
   const pathname = usePathname();
   const activeSlug = getCategorySlugFromPathname(pathname);
-  const activeCategory =
-    categories.find((cat) => cat.slug === activeSlug) ?? null;
-  const freeResourceHref = getFreeResourceUrl(
-    activeCategory?.counsellingExamId ??
-      (activeSlug ? slugToCategoryId(activeSlug) : null)
-  );
 
-  const [examOpen, setExamOpen] = useState(false);
-  const [resourcesOpen, setResourcesOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Label of the open nav dropdown (Resources, Discussion Forum…).
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(isLoggedInProp);
-  const examRef = useRef<HTMLDivElement>(null);
-  const resourcesRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setIsLoggedIn(isLoggedInProp || readLoggedInCookie());
   }, [isLoggedInProp, pathname]);
 
   useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
     function handleClick(e: MouseEvent) {
       const target = e.target as Node;
-      if (examRef.current && !examRef.current.contains(target)) {
-        setExamOpen(false);
-      }
-      if (resourcesRef.current && !resourcesRef.current.contains(target)) {
-        setResourcesOpen(false);
+      if (navRef.current && !navRef.current.contains(target)) {
+        setOpenMenu(null);
       }
     }
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  const examTriggerLabel = activeCategory?.name ?? "Choose your exam";
   const showExamSwitcher = categories.length > 0;
 
   return (
@@ -125,40 +127,39 @@ export function Header({
           </Link>
         </div>
 
-        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-1 justify-center min-w-0">
+        <nav ref={navRef} className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-1 justify-center min-w-0">
           {HEADER_NAV.map((item) => {
             const hasChildren = "children" in item;
-            const children = hasChildren
-              ? item.children.map((child) => ({
-                  ...child,
-                  href:
-                    child.label === "Free Resources"
-                      ? freeResourceHref
-                      : child.href,
-                }))
-              : [];
+            const children = hasChildren ? item.children : [];
             const itemHref = "href" in item ? item.href : "";
+            const isHighlighted = "highlight" in item && item.highlight;
 
             const isActive = hasChildren
               ? children.some(
                   (child) =>
                     !isExternalHref(child.href) &&
-                    pathname.startsWith(child.href)
+                    (pathname === child.href ||
+                      pathname.startsWith(`${child.href}/`))
                 )
-              : !isExternalHref(itemHref) && pathname === itemHref;
+              : !isExternalHref(itemHref) &&
+                (pathname === itemHref ||
+                  pathname.startsWith(`${itemHref}/`));
 
             if (hasChildren) {
+              const menuOpen = openMenu === item.label;
               return (
                 <div
                   key={item.label}
-                  ref={resourcesRef}
                   className="relative"
-                  onMouseEnter={() => setResourcesOpen(true)}
-                  onMouseLeave={() => setResourcesOpen(false)}
+                  onMouseEnter={() => setOpenMenu(item.label)}
+                  onMouseLeave={() => setOpenMenu(null)}
                 >
                   <button
                     type="button"
-                    aria-expanded={resourcesOpen}
+                    aria-expanded={menuOpen}
+                    onClick={() =>
+                      setOpenMenu((prev) => (prev === item.label ? null : item.label))
+                    }
                     aria-haspopup="menu"
                     className={cn(
                       "relative flex items-center gap-1 px-2 xl:px-2.5 py-1.5 text-body-sm transition-colors whitespace-nowrap after:absolute after:left-2 after:right-2 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-orange-500 after:transition-transform after:duration-300",
@@ -172,7 +173,7 @@ export function Header({
                     <svg
                       className={cn(
                         "h-3.5 w-3.5 transition-transform duration-300",
-                        resourcesOpen && "rotate-180"
+                        menuOpen && "rotate-180"
                       )}
                       viewBox="0 0 20 20"
                       fill="currentColor"
@@ -188,7 +189,7 @@ export function Header({
                   <div
                     className={cn(
                       "absolute right-0 top-full z-50 transition-all duration-200",
-                      resourcesOpen
+                      menuOpen
                         ? "visible opacity-100"
                         : "invisible opacity-0"
                     )}
@@ -235,7 +236,9 @@ export function Header({
                   "relative px-2 xl:px-2.5 py-1.5 text-body-sm transition-colors whitespace-nowrap after:absolute after:left-2 after:right-2 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-orange-500 after:transition-transform after:duration-300",
                   isActive
                     ? "text-orange-400 [text-shadow:0_0_14px_rgba(249,115,22,0.18)] after:scale-x-100"
-                    : "text-text-secondary hover:text-text-primary after:scale-x-0 hover:after:scale-x-100"
+                    : isHighlighted
+                      ? "rounded-md bg-orange-500/12 font-semibold text-orange-300 hover:bg-orange-500/20 hover:text-orange-200 after:scale-x-0"
+                      : "text-text-secondary hover:text-text-primary after:scale-x-0 hover:after:scale-x-100"
                 )}
               >
                 {item.label}
@@ -245,83 +248,21 @@ export function Header({
         </nav>
 
         <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="inline-flex size-9.5 items-center justify-center rounded-sm border border-white/15 text-white/80 transition-colors hover:border-orange-400/50 hover:bg-orange-500/10 hover:text-orange-300"
+            aria-label="Search"
+          >
+            <Search className="size-4" strokeWidth={1.75} />
+          </button>
           {showExamSwitcher ? (
-            <div
-              onMouseLeave={() => setExamOpen(false)}
-              ref={examRef}
-              className="relative hidden lg:flex justify-end w-46"
-            >
-              <button
-                onMouseEnter={() => setExamOpen(!examOpen)}
-                aria-expanded={examOpen}
-                aria-haspopup="listbox"
-                className={cn(
-                  "flex items-center justify-between gap-1.5 h-9.5 px-4 rounded-sm whitespace-nowrap text-[#F06B23] shadow-lg",
-                  "bg-transparent",
-                  "border border-[#F06B23] hover:bg-orange-600/10 hover:border-[#f06b23ca]",
-                  "focus:outline-none focus:ring-2 focus:ring-[#f06b23ef]",
-                  examTriggerLabel === "Choose your exam" ? "w-46" : "w-35"
-                )}
-              >
-                {examTriggerLabel}
-                <svg
-                  className={cn(
-                    "h-3.5 w-3.5 text-white/50 transition-transform shrink-0",
-                    examOpen && "rotate-180"
-                  )}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </button>
-              {examOpen && (
-                <div role="listbox" className="absolute top-full right-0">
-                  <div
-                    className={cn(
-                      "mt-3 w-72 z-50 overflow-hidden rounded-xl",
-                      "border border-orange-500/20",
-                      "bg-[#121212]/95 backdrop-blur-sm",
-                      "animate-[dropdown-in_180ms_var(--ease-premium)]"
-                    )}
-                  >
-                    {categories.map((cat) => {
-                      const isActive = cat.slug === activeSlug;
-                      return (
-                        <Link
-                          key={cat.id}
-                          href={`/category/${cat.slug}`}
-                          role="option"
-                          aria-selected={isActive}
-                          onClick={() => setExamOpen(false)}
-                          className={cn(
-                            "block px-3 py-3 transition-all duration-200",
-                            "border-b border-white/5 last:border-b-0",
-                            "hover:bg-orange-500/10 hover:text-orange-300",
-                            "focus:bg-orange-500/10",
-                            isActive &&
-                              "bg-orange-500/15 text-orange-300 border-l-2 border-orange-500"
-                          )}
-                        >
-                          <span className="block text-white">
-                            {cat.menuLabel}
-                          </span>
-                          <span className="mt-1 block text-caption text-white/60">
-                            {cat.description}
-                          </span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
+            <ExamSwitcher
+              variant="website"
+              pathnameSlug={activeSlug}
+              onSelectMode="navigate"
+              className="hidden lg:block"
+            />
           ) : null}
           <a
             href="/api/buddy/auto-login"
@@ -450,9 +391,26 @@ export function Header({
             </div>
           </div>
         </div>
-        <MobileNav
-          activeCategorySlug={activeSlug}
-          categories={categories}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="inline-flex size-10 items-center justify-center text-text-secondary lg:hidden"
+            aria-label="Search"
+          >
+            <Search className="size-5" strokeWidth={1.75} />
+          </button>
+          <MobileNav
+            activeCategorySlug={activeSlug}
+            categories={categories}
+            onSearch={() => setSearchOpen(true)}
+          />
+        </div>
+        <GlobalSearchDialog
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          scope="website"
+          quickLinks={websiteQuickLinks(categories)}
         />
       </div>
     </header>

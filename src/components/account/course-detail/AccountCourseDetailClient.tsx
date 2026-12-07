@@ -8,9 +8,12 @@ import { AccountContentTypeTabs } from "@/components/account/AccountContentTypeT
 import { AccountLiveClassesSection } from "@/components/account/AccountLiveClassesSection";
 import { AccountPagination } from "@/components/account/AccountPagination";
 import { AccountQuickContentToolbar } from "@/components/account/AccountQuickContentToolbar";
+import { CourseArchiveButton } from "@/components/account/CourseArchiveButton";
+import { CourseChangeCta } from "@/components/account/course-changes/CourseChangeCta";
 import { AccountCourseContentCard } from "@/components/account/course-detail/AccountCourseContentCard";
 import { AccountCourseDetailHeader } from "@/components/account/course-detail/AccountCourseDetailHeader";
 import { AccountCourseProgressCard } from "@/components/account/course-detail/AccountCourseProgressCard";
+import { RichTextContent } from "@/components/ui/RichTextContent";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
   DEFAULT_CONTENT_TYPE,
@@ -22,8 +25,10 @@ import type {
   AccountCourseContentItem,
   AccountCourseDetailViewModel,
 } from "@/lib/api/modules/student/courses/mapper";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { fetchAuthed } from "@/lib/auth/session-expired";
-import { withSsoToken } from "@/lib/auth/sso";
+import { buildGraphyOpenUrl } from "@/lib/graphy/accounts";
+import { fetchGraphySsoForCategory } from "@/lib/graphy/launch-client";
 
 type DetailApiResponse = {
   ok: boolean;
@@ -42,16 +47,12 @@ type QuickActionsApiResponse = {
   error?: string;
 };
 
-type SsoApiResponse = {
-  ok: boolean;
-  graphy?: { ssoToken?: string };
-  error?: string;
-};
 
 export function AccountCourseDetailClient() {
   const params = useParams<{ courseId: string }>();
   const searchParams = useSearchParams();
   const courseId = params.courseId;
+  const { selectedId: websiteCategoryId } = useSelectedWebsiteCategory();
 
   const contentType = parseQuickActionType(searchParams.get("type"));
   const search =
@@ -84,6 +85,7 @@ export function AccountCourseDetailClient() {
     totalPages: 1,
   });
   const [ssoToken, setSsoToken] = useState("");
+  const [ssoUrl, setSsoUrl] = useState("");
   const [detailLoading, setDetailLoading] = useState(true);
   const [listLoading, setListLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -116,15 +118,14 @@ export function AccountCourseDetailClient() {
     setError(null);
 
     try {
-      const [detailRes, ssoRes] = await Promise.all([
+      const [detailRes, sso] = await Promise.all([
         fetchAuthed(
           `/api/account/courses/${encodeURIComponent(courseId)}`
         ),
-        fetchAuthed("/api/graphy/sso"),
+        fetchGraphySsoForCategory(websiteCategoryId),
       ]);
 
       const detailJson = (await detailRes.json()) as DetailApiResponse;
-      const ssoJson = (await ssoRes.json()) as SsoApiResponse;
 
       if (!detailRes.ok || !detailJson.ok || !detailJson.detail) {
         setDetail(null);
@@ -133,7 +134,8 @@ export function AccountCourseDetailClient() {
       }
 
       setDetail(detailJson.detail);
-      setSsoToken(ssoJson.ok ? ssoJson.graphy?.ssoToken || "" : "");
+      setSsoToken(sso.ssoToken);
+      setSsoUrl(sso.ssoUrl);
     } catch (err) {
       setDetail(null);
       setError(
@@ -142,7 +144,7 @@ export function AccountCourseDetailClient() {
     } finally {
       setDetailLoading(false);
     }
-  }, [courseId]);
+  }, [courseId, websiteCategoryId]);
 
   const loadListing = useCallback(async () => {
     if (!courseId) return;
@@ -249,7 +251,12 @@ export function AccountCourseDetailClient() {
   }
 
   const openCourseHref = detail.courseTakeUrl
-    ? withSsoToken(detail.courseTakeUrl, ssoToken)
+    ? buildGraphyOpenUrl({
+        targetUrl: detail.courseTakeUrl,
+        ssoToken,
+        ssoUrl,
+        websiteCategoryId,
+      })
     : "";
   const basePath = `/account/courses/${courseId}`;
 
@@ -260,6 +267,27 @@ export function AccountCourseDetailClient() {
         language={detail.language}
         categoryLabel={detail.categoryLabel}
         openCourseHref={openCourseHref || undefined}
+        archived={detail.archived}
+        actions={
+          <>
+            <CourseArchiveButton
+              variant="header"
+              courseId={detail.courseId}
+              courseTitle={detail.title}
+              archived={detail.archived}
+              onChanged={(id, archived) =>
+                setDetail((prev) =>
+                  prev?.courseId === id ? { ...prev, archived } : prev
+                )
+              }
+            />
+            <CourseChangeCta
+              key={detail.courseId}
+              courseId={detail.courseId}
+              courseTitle={detail.title}
+            />
+          </>
+        }
       />
 
       <AccountCourseProgressCard
@@ -278,9 +306,11 @@ export function AccountCourseDetailClient() {
           <h2 className="font-montserrat text-[15px] font-bold text-[var(--account-text)]">
             Description
           </h2>
-          <p className="mt-2 text-body-sm leading-relaxed text-[var(--account-text-muted)] whitespace-pre-wrap">
-            {detail.syllabus}
-          </p>
+          <RichTextContent
+            html={detail.syllabus}
+            variant="account"
+            className="mt-2 text-body-sm"
+          />
         </section>
       ) : null}
 
@@ -321,7 +351,12 @@ export function AccountCourseDetailClient() {
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {contentItems.map((item) => {
             const href = item.takeUrl
-              ? withSsoToken(item.takeUrl, ssoToken)
+              ? buildGraphyOpenUrl({
+                  targetUrl: item.takeUrl,
+                  ssoToken,
+                  ssoUrl,
+                  websiteCategoryId,
+                })
               : "";
             return (
               <li key={item.id}>

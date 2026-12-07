@@ -314,11 +314,13 @@ export function mapCategoryPage(
   );
 
   const banner = mapWebsiteBanner(api.banner);
+  // Courses section copy from the admin banner; empty = keep the defaults.
+  const coursesTitle = api.banner?.packageHeading?.trim() || "";
+  const coursesBadge = api.banner?.packageSubHeading?.trim() || "";
   const primaryCta = banner?.ctas[0];
   const mappedCourses = mapCourses(api.courses, categoryId);
   const mappedTestSeries = mapTestSeries(api);
-  const mappedFaqs =
-    api.faqs
+  const mappedFaqs = api.faqs
       ?.filter((faq) => faq.isActive !== false)
       .filter(
         (faq) => Boolean(faq.question?.trim()) && Boolean(faq.answer?.trim())
@@ -356,9 +358,16 @@ export function mapCategoryPage(
             ? { label: primaryCta.label, href: primaryCta.href }
             : null,
           videoId: banner.videoId || undefined,
+          videoUrl: banner.videoUrl || undefined,
           imageUrl: banner.imageUrl || undefined,
+          redirectUrl: banner.redirectUrl || undefined,
         }
       : null,
+    sectionCopy: {
+      ...base.sectionCopy,
+      ...(coursesTitle ? { coursesTitle } : {}),
+      ...(coursesBadge ? { coursesBadge } : {}),
+    },
     quickStats: banner?.stacks.length
       ? banner.stacks.map((stack) => ({
           id: stack.id,

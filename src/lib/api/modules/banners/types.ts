@@ -33,9 +33,15 @@ export interface WebsiteBannerApi {
   title?: string | null;
   titleHighlights?: unknown;
   description?: string | null;
+  /** Optional admin heading for the page packages / courses section. */
+  packageHeading?: string | null;
+  /** Optional admin sub-heading (badge) for that section. */
+  packageSubHeading?: string | null;
   stacks?: WebsiteBannerStackApi[] | unknown | null;
   listItems?: WebsiteBannerListItemApi[] | unknown | null;
   cats?: WebsiteBannerCtaApi[] | unknown | null;
+  /** Where a click on the banner image goes (internal path or absolute URL). */
+  redirectUrl?: string | null;
   isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -69,7 +75,11 @@ export interface WebsiteBannerViewModel {
   titleHighlights: string[];
   description: string | null;
   videoId: string | null;
+  /** Direct file when `mediaUrl` is a video and no YouTube id is present. */
+  videoUrl: string | null;
   imageUrl: string | null;
+  /** Click-through target for the banner image. Null = image is not a link. */
+  redirectUrl: string | null;
   stacks: BannerStackViewModel[];
   listItems: BannerListItemViewModel[];
   ctas: BannerCtaViewModel[];

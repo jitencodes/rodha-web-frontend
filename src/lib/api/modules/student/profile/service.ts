@@ -1,58 +1,55 @@
-import { apiGet, apiPatch } from "@/lib/api/client";
+import { apiGet, apiPatch, apiPost } from "@/lib/api/client";
 import {
   getApiBaseUrl,
   getApiKey,
   getApiSource,
 } from "@/lib/api/env";
 import { ApiError, type ApiEnvelope } from "@/lib/api/types";
+import type { StudentProfileDetailApi } from "@/lib/api/modules/student/registration/types";
+import { resolveWebsiteCategoryId } from "@/lib/api/website-category";
+import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
+import { mapStudentProfileDetail } from "./mapper";
+import type { StudentProfileViewModel } from "./types";
 
-export interface StudentProfileViewModel {
-  id: string;
-  email: string;
-  mobile: string;
-  fullName: string;
-  profilePicturePath: string | null;
-}
-
-interface ProfileApi {
-  id?: string;
-  email?: string;
-  mobile?: string;
-  fullName?: string;
-  profilePicturePath?: string | null;
-}
+export type { StudentProfileViewModel } from "./types";
 
 export async function getStudentProfile(
-  accessToken: string
+  accessToken: string,
+  websiteCategoryId?: number | string | null
 ): Promise<StudentProfileViewModel | null> {
-  const data = await apiGet<ProfileApi>("api/website/student/profile", {
-    accessToken,
-    cache: "no-store",
-  });
-  const id = typeof data.id === "string" ? data.id : "";
-  const email = typeof data.email === "string" ? data.email : "";
-  if (!id || !email) return null;
-  return {
-    id,
-    email,
-    mobile: typeof data.mobile === "string" ? data.mobile : "",
-    fullName: typeof data.fullName === "string" ? data.fullName : "",
-    profilePicturePath:
-      typeof data.profilePicturePath === "string"
-        ? data.profilePicturePath
-        : null,
-  };
+  try {
+    const data = await apiGet<StudentProfileDetailApi>(
+      "api/website/student/profile",
+      {
+        accessToken,
+        cache: "no-store",
+        headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),
+      }
+    );
+    return mapStudentProfileDetail(data ?? {});
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("[getStudentProfile]", error);
+    }
+    return null;
+  }
 }
 
 export async function updateStudentPassword(
   accessToken: string,
   currentPassword: string,
-  newPassword: string
+  newPassword: string,
+  websiteCategoryId?: number | string | null
 ): Promise<void> {
-  await apiPatch("api/website/student/password", {
-    currentPassword,
-    newPassword,
-  }, { accessToken });
+  await apiPatch(
+    "api/website/student/password",
+    {
+      currentPassword,
+      newPassword,
+    },
+    { accessToken, headers: await preferredWebsiteCategoryHeaders(websiteCategoryId) }
+  );
 }
 
 export async function updateProfilePicture(
@@ -76,15 +73,12 @@ export async function updateProfilePicture(
   const apiKey = getApiKey();
   if (apiKey) headers["x-api-key"] = apiKey;
 
-  const response = await fetch(
-    `${baseUrl}api/auth/me/profile-picture`,
-    {
-      method: "PATCH",
-      headers,
-      body: form,
-      cache: "no-store",
-    }
-  );
+  const response = await fetch(`${baseUrl}api/auth/me/profile-picture`, {
+    method: "PATCH",
+    headers,
+    body: form,
+    cache: "no-store",
+  });
 
   let body: unknown;
   try {
@@ -116,27 +110,84 @@ export async function updateProfilePicture(
   return envelope.data;
 }
 
-export async function getGraphySso(accessToken: string): Promise<{
+export type GraphySsoPayload = {
   ssoToken: string;
   ssoUrl: string;
   graphyLearnerId: string;
-} | null> {
-  const data = await apiGet<{
-    graphy?: {
-      ssoToken?: string;
-      ssoUrl?: string;
-      graphyLearnerId?: string;
-    };
-  }>("api/graphy/sso?format=json", {
-    accessToken,
-    cache: "no-store",
-  });
+};
 
-  const graphy = data.graphy;
+function mapGraphySso(graphy: {
+  ssoToken?: string;
+  ssoUrl?: string;
+  graphyLearnerId?: string;
+} | null | undefined): GraphySsoPayload | null {
   if (!graphy) return null;
   return {
     ssoToken: graphy.ssoToken?.trim() || "",
     ssoUrl: graphy.ssoUrl?.trim() || "",
     graphyLearnerId: graphy.graphyLearnerId?.trim() || "",
   };
+}
+
+async function resolveGraphyCategoryId(
+  websiteCategoryId?: number | string | null
+): Promise<number> {
+  if (websiteCategoryId != null && String(websiteCategoryId).trim() !== "") {
+    return resolveWebsiteCategoryId(websiteCategoryId);
+  }
+  return getPreferredWebsiteCategoryId();
+}
+
+export async function getGraphySso(
+  accessToken: string,
+  websiteCategoryId?: number | string | null
+): Promise<GraphySsoPayload | null> {
+  const categoryId = await resolveGraphyCategoryId(websiteCategoryId);
+  const data = await apiGet<{
+    graphy?: {
+      ssoToken?: string;
+      ssoUrl?: string;
+      graphyLearnerId?: string;
+    };
+  }>(
+    `api/graphy/sso?format=json&websiteCategoryId=${encodeURIComponent(String(categoryId))}`,
+    {
+      accessToken,
+      cache: "no-store",
+    }
+  );
+
+  return mapGraphySso(data.graphy);
+}
+
+/**
+ * Preferred multi-account launch: backend returns the correct Graphy host
+ * for `websiteCategoryId` in `graphy.ssoUrl`.
+ * `POST api/graphy/sso/launch`
+ */
+export async function launchGraphySso(
+  accessToken: string,
+  options: {
+    websiteCategoryId?: number | string | null;
+    landingPath?: string | null;
+  } = {}
+): Promise<GraphySsoPayload | null> {
+  const categoryId = await resolveGraphyCategoryId(options.websiteCategoryId);
+  const landingPath = options.landingPath?.trim() || "/";
+  const data = await apiPost<
+    {
+      graphy?: {
+        ssoToken?: string;
+        ssoUrl?: string;
+        graphyLearnerId?: string;
+      };
+    },
+    { websiteCategoryId: number; landingPath: string }
+  >(
+    "api/graphy/sso/launch",
+    { websiteCategoryId: categoryId, landingPath },
+    { accessToken }
+  );
+
+  return mapGraphySso(data?.graphy);
 }

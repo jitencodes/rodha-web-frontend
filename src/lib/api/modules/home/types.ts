@@ -19,6 +19,7 @@ export interface HomeBannerApi {
   stacks?: unknown;
   listItems?: unknown;
   cats?: unknown;
+  redirectUrl?: string | null;
   isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -92,7 +93,9 @@ export interface HomeBannerViewModel {
   description: string | null;
   stacks: HeroStackViewModel[];
   videoId: string | null;
+  videoUrl: string | null;
   imageUrl: string | null;
+  redirectUrl: string | null;
 }
 
 export interface HomeFaqViewModel {

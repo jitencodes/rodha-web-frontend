@@ -134,6 +134,7 @@ export function CategoryLandingPage({
           isLoggedIn={isLoggedIn}
           videoId={category.hero.videoId}
           imageUrl={category.hero.imageUrl}
+          imageRedirectUrl={category.hero.redirectUrl}
         />
       ) : null}
 
@@ -184,6 +185,14 @@ export function CategoryLandingPage({
               </InfiniteMarquee>
             </div>
           )}
+          <div className="mt-8 flex justify-center md:mt-10">
+            <Link
+              href={`/results?category=${category.slug}`}
+              className="btn-view-all btn-outlined-premium premium-border-glow glow-accent-orange shine-sweep shine-sweep-outline inline-flex"
+            >
+              View All Results
+            </Link>
+          </div>
         </Container>
       </section>}
 
@@ -375,6 +384,14 @@ export function CategoryLandingPage({
               )}
             </div>
           </RevealGroup>
+          <div className="mt-8 flex justify-center md:mt-10">
+            <Link
+              href={`/testimonials?category=${category.slug}`}
+              className="btn-view-all btn-outlined-premium premium-border-glow glow-accent-orange shine-sweep shine-sweep-outline inline-flex"
+            >
+              View All Testimonials
+            </Link>
+          </div>
         </Container>
       </section>
       )}
@@ -383,7 +400,7 @@ export function CategoryLandingPage({
         title={category.cta.title}
         subtitle={category.cta.subtitle}
         backgroundImage="/assets/images/background/cta background image.JPG"
-        decorativeImage="/assets/images/about us/award-to-boy.png"
+        decorativeImage="/assets/images/about us/award-to-girl.png"
         primaryAction={category.cta.primaryAction}
         secondaryAction={category.cta.secondaryAction}
       />
@@ -392,6 +409,7 @@ export function CategoryLandingPage({
         stories={category.stories}
         subtitle={category.sectionCopy.storiesSubtitle}
         className={sectionSurface(category.sectionThemes.stories)}
+        viewAllHref={`/success-stories?category=${category.slug}`}
       />
 
       <HomeAppPromotionSection />

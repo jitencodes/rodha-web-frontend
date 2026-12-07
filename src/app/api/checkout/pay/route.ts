@@ -1,14 +1,27 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { getAccessToken } from "@/lib/auth/server-session";
+import { checkoutStudentCart } from "@/lib/api/modules/student/cart/service";
+import { bffErrorResponse } from "@/lib/http/bff-response";
 import {
-  checkoutStudentCart,
-  refreshEnrollments,
-} from "@/lib/api/modules/student/cart/service";
-import { ApiError } from "@/lib/api/types";
+  resolveCheckoutUtm,
+  UTM_COOKIE_NAME,
+} from "@/lib/tracking/utm";
 
 export const runtime = "nodejs";
 
-export async function POST() {
+const STATE_NAME_MAX = 80;
+
+function readStateName(body: unknown): string | undefined {
+  if (!body || typeof body !== "object") return undefined;
+  const value = (body as { stateName?: unknown }).stateName;
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > STATE_NAME_MAX) return undefined;
+  return trimmed;
+}
+
+export async function POST(request: Request) {
   const accessToken = await getAccessToken();
   if (!accessToken) {
     return NextResponse.json(
@@ -17,15 +30,33 @@ export async function POST() {
     );
   }
 
+  let stateName: string | undefined;
+  let body: unknown = null;
   try {
-    const checkout = await checkoutStudentCart(accessToken);
-    if ((checkout.mode || "").toLowerCase() === "free") {
-      try {
-        await refreshEnrollments(accessToken);
-      } catch {
-        // non-blocking
-      }
-    }
+    body = await request.json();
+    stateName = readStateName(body);
+  } catch {
+    stateName = undefined;
+  }
+
+  try {
+    const jar = await cookies();
+    // Single source (body, else cookie) — never merged across campaigns.
+    const utm = resolveCheckoutUtm(body, jar.get(UTM_COOKIE_NAME)?.value);
+    const categoryId =
+      body && typeof body === "object"
+        ? (body as { websiteCategoryId?: unknown }).websiteCategoryId
+        : undefined;
+    const checkout = await checkoutStudentCart(
+      accessToken,
+      {
+        ...utm,
+        ...(stateName ? { stateName } : {}),
+      },
+      typeof categoryId === "number" || typeof categoryId === "string"
+        ? categoryId
+        : null
+    );
     return NextResponse.json({
       ok: true,
       mode: checkout.mode,
@@ -41,8 +72,8 @@ export async function POST() {
       invoice: checkout.invoice,
     });
   } catch (error) {
-    const message =
-      error instanceof ApiError ? error.message : "Checkout failed";
-    return NextResponse.json({ ok: false, error: message }, { status: 502 });
+    // 400 = cart empty / add-on withdrawn; 409 = a code was refused or an
+    // add-on is already owned. The client reloads the cart for both.
+    return bffErrorResponse(error, "Checkout failed");
   }
 }

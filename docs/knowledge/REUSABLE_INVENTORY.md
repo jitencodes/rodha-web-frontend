@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-10-07 (Account course learning hub)
+**Last updated:** 2026-12-07 (group reaction master)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -13,15 +13,18 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 |-----------|------|
 | Accordion | `Accordion.tsx` |
 | AccentUnderline | `AccentUnderline.tsx` |
+| AppImage | `AppImage.tsx` (next/image for rasters; plain img for SVG so the optimizer does not reject them) |
+| BannerImageLink | `BannerImageLink.tsx` (wraps a hero banner image in a link when CMS `redirectUrl` is set; external → new tab) |
 | AmbientBackground | `AmbientBackground.tsx` |
 | Badge | `Badge.tsx` |
 | Breadcrumb | `Breadcrumb.tsx` |
 | Button | `Button.tsx` |
 | Carousel | `Carousel.tsx` (arrow controls, responsive item sizing support, mouse drag, and native touch swipe) |
-| ClampTooltip | `ClampTooltip.tsx` (line-clamp + viewport-aware full-text tooltip when truncated) |
+| ClampTooltip | `ClampTooltip.tsx` (line-clamp or single-line `truncate`; flips above/below on viewport space; portal tip) |
 | CountdownTimer | `CountdownTimer.tsx` |
 | Divider | `Divider.tsx` |
-| DropdownSelect | `DropdownSelect.tsx` (optional `variant?: "dark" \| "light"`, `prefixIcon`, `error`; menu portaled to `document.body`) |
+| DropdownSelect | `DropdownSelect.tsx` (optional `variant?: "dark" \| "light" \| "account"`, `prefixIcon`, `error`; `searchable` adds a filter input (prefix matches first, ↑/↓/Enter); menu portaled) |
+| RichTextContent | `RichTextContent.tsx` (CMS editor HTML or plain text → sanitized, themed `.rich-text`; `variant?: "light" \| "account"`) |
 | BottomSheet | `BottomSheet.tsx` (mobile slide-up panel; portaled; body scroll lock) |
 | Input | `Input.tsx` (optional `variant?: "dark" \| "light"`; default dark) |
 | CounsellingCtaButton | `CounsellingCtaButton.tsx` |
@@ -41,12 +44,16 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Component | File |
 |-----------|------|
 | Container | `Container.tsx` |
-| Footer | `Footer.tsx` (no Success Stories; Free Resources is category-aware) |
+| Footer | `Footer.tsx` (no Success Stories; Free Resources → `/resources`) |
 | CounsellingModalProvider | `CounsellingModalProvider.tsx` |
 | FloatingCounsellingCta | `FloatingCounsellingCta.tsx` |
-| Header | `Header.tsx` (no login control; Test Series → mocks.rodha.co.in; Free Resources by vertical) |
+| Header | `Header.tsx` (no login control; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
+| ExamSwitcher | `ExamSwitcher.tsx` (`variant?: "website" \| "account"`; cookie + jotai selected vertical; navigate or refresh) |
 | MobileNav | `MobileNav.tsx` (mirrors header destinations; no Login / Sign Up) |
 | PromotionalBanner | `PromotionalBanner.tsx` (API announcements; 3D flip; countdown when `endAt`) |
+| PromoDialog | `PromoDialog.tsx` (once per 24h; `promotional-banner` API; IMAGE→link; VIDEO thumbnail→autoplay 1.5s; lead form when logged out) |
+| PurchaseToast | `PurchaseToast.tsx` (bottom-left recent purchases shown one at a time, loops; auto-close + gap from env; 24h after manual close) |
+| GlobalSearchDialog | `GlobalSearchDialog.tsx` (Ctrl/Cmd+K; quick links; entity-type filters; shimmer/stale-result loading; per-session result cache) |
 | SiteFrame | `SiteFrame.tsx` (public `(website)` layout only; hides marketing chrome on `/login` and `/signup`) |
 | StoriesModal | `VideoModal.tsx` (YouTube iframe modal for `YoutubeStoryCard` clicks) |
 
@@ -56,7 +63,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 |-----------|------|
 | CategoryHeroSection | `CategoryHeroSection.tsx` |
 | CategoryLandingPage | `CategoryLandingPage.tsx` (CMS category page + JSON copy/themes; faculty from same payload as testimonials/FAQs; stories via `SuccessStoriesSection`) |
-| SuccessStoriesSection | `SuccessStoriesSection.tsx` (“Watch how they Did it.” marquee + `YoutubeStoryCard`; hide when empty) |
+| SuccessStoriesSection | `SuccessStoriesSection.tsx` (“Watch how they Did it.” marquee + `YoutubeStoryCard`; optional `viewAllHref`; hide when empty) |
+| HtmlSitemapPage | `HtmlSitemapPage.tsx` (section-wise public sitemap links) |
 | ListingHeroSection | `listing/ListingHeroSection.tsx` (dark listing hero: breadcrumb, eyebrow, title/accent, subtitle, right-side art) |
 | CategoryCoursesSlider | `CategoryCoursesSlider.tsx` (client island: data-driven courseType chips — hide bar when ≤1 type; existing course carousel) |
 | LovedTeamSection | `LovedTeamSection.tsx` (full-width image-only carousel; autoplay 3s; team CTA assets) |
@@ -117,12 +125,14 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ContactCtaSection | `contact/ContactCtaSection.tsx` |
 | ContactFaqSection | `contact/ContactFaqSection.tsx` (`AccordionV2`) |
 | ContactBuddyCtaSection | `contact/ContactBuddyCtaSection.tsx` |
-| BlogHeroSection | `blog/BlogHeroSection.tsx` (light hero with breadcrumb, eyebrow, heading, hero-blog image) |
+| BlogHeroSection | `blog/BlogHeroSection.tsx` (dark banner, breadcrumb, optional `eyebrow` / `title` / `accent` / `description` / `breadcrumbLabel` / `imageSrc`; default image `/assets/images/blog/Blogs.png`) |
+| BlogToolbar | `src/app/(website)/blog/BlogToolbar.tsx` (category pills + search; optional `basePath`, placeholders, `extraParams`) |
+| ListingEmptyState | `listings/ListingEmptyState.tsx` (filtered listing empty state + clear link) |
 | BlogCategories | `blog/BlogCategories.tsx` (category badge links to `/blog?category=…`; optional `activeCategory`) |
 | ShareBlog | `blog/ShareBlog.tsx` (client; Copy Link, WhatsApp, Facebook, X, LinkedIn share buttons; `url`+`title` props) |
 | CourseDetailPageView | `course/CourseDetailPage.tsx` (assembler for `/courses/[slug]`) |
 | CourseHeroSection | `course/CourseHeroSection.tsx` |
-| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` |
+| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` (optional add-ons carousel above Overview, then Overview + Syllabus) |
 | CourseCurriculumAccordion | `course/CourseCurriculumAccordion.tsx` |
 | CourseFacultySection | `course/CourseFacultySection.tsx` |
 | CourseIncludedScheduleSection | `course/CourseIncludedScheduleSection.tsx` |
@@ -131,6 +141,29 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | CourseRelatedSection | `course/CourseRelatedSection.tsx` (category-style course carousel + 3s autoplay) |
 | CourseFaqSection | `course/CourseFaqSection.tsx` |
 | CourseEnquireStickyBar | `course/CourseEnquireStickyBar.tsx` (mobile Enquire Now → enquiry modal) |
+| ForumHeader | `discussion-forum/ForumHeader.tsx` (forum-only sticky header, scoped search, mobile nav drawer) |
+| ForumPageLayout | `discussion-forum/ForumPageLayout.tsx` (async 3-column shell: sidebar / feed / right rail) |
+| ForumSidebarNav | `discussion-forum/ForumSidebarNav.tsx` (Feed, collapsible Groups, See more) |
+| ForumTopicTable | `discussion-forum/ForumTopicTable.tsx` (light zebra topic table with author avatar; Likes/Views columns only when API data exists) |
+| ForumGroupSection / ForumGroupList | `discussion-forum/ForumGroupSection.tsx` (accordion: header click collapses topics), `ForumGroupList.tsx` |
+| ForumRightRail | `discussion-forum/ForumRightRail.tsx` (Latest / Best Posts from API-ranked lists) |
+| ForumTopicThread | `discussion-forum/ForumTopicThread.tsx` (GMAT post view, nested replies, reactions, edit/delete) |
+| ForumPageHeading / ForumSearchForm / ForumErrorState | `discussion-forum/*` (title + Create Topic, search-as-you-type form with styled clear button, retry panel) |
+| ForumSpaceEmptyState | `discussion-forum/ForumSpaceEmptyState.tsx` (no groups / channels onboarding with Explore courses + Contact support; no-results variant) |
+| toForumDisplayHtml / renderForumMath | `lib/forum/display.ts`, `lib/forum/math.ts` (sanitize forum HTML, then render LaTeX with KaTeX) |
+| ForumMathFormulaDialog | `discussion-forum/ForumMathFormulaDialog.tsx` (Insert equation: MathLive input, Inline/Block, quick inserts, KaTeX preview) |
+| ForumSearchResults / search-pending | `discussion-forum/ForumSearchResults.tsx`, `lib/forum/search-pending.ts` (shimmer while a forum search loads) |
+| ForumPollCard / ForumEventCard | `discussion-forum/ForumPollCard.tsx`, `ForumEventCard.tsx` (group chat polls and events; state helpers in `lib/forum/poll-event-state.ts`, time helpers in `lib/forum/events.ts`) |
+| ForumReportDialog / useReportedMessages | `discussion-forum/ForumReportDialog.tsx` (report reasons + remark; hides Report after reporting in this session) |
+| useNow | `hooks/useNow.ts` (ticking current time; null during SSR / hydration) |
+| ForumVoiceNotePlayer | `discussion-forum/ForumVoiceNotePlayer.tsx` (inline audio player for voice notes / audio attachments; one plays at a time) |
+| useVoiceRecorder / voice-note | `hooks/useVoiceRecorder.ts`, `lib/forum/voice-note.ts` (mic recording → 16 kHz mono WAV upload) |
+| useDebouncedSearchNavigation | `hooks/useDebouncedSearchNavigation.ts` (debounced `?q=` navigation for GET search pages) |
+| ForumSpaceChat | `discussion-forum/ForumSpaceChat.tsx` (study group chat / channel feed: realtime, paging, reactions, edit/delete, members panel) |
+| ForumChatComposer | `discussion-forum/ForumChatComposer.tsx` (chat input, Enter to send, photo / video / file per group permissions, paste + drop) |
+| ForumAttachments / ForumAttachmentTray | `discussion-forum/ForumAttachments.tsx` (image grid + lightbox, video player, file chips), `ForumAttachmentTray.tsx` (picked-file previews) |
+| ForumSpaceList / ForumSpaceMembers / ForumSpaceJoinCard | `discussion-forum/*` (space rows, searchable roster with role badges, invite join card) |
+| ForumSpaceListPage / ForumSpaceDetailPage | `discussion-forum/*` (shared server bodies for the study-group and channel routes) |
 
 ## Cards — `src/components/cards/`
 
@@ -140,11 +173,14 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | BlogCard | `BlogCard.tsx` (`variant?: "overlay" \| "article"`; overlay = dark legacy homepage card; article = light listing/detail card with category link, calendar/clock meta) |
 | CourseCard | `CourseCard.tsx` |
 | CourseCardV2 | `CourseCardV2.tsx` (MBA light poster cards; optional `href`; optional `ctaLabel`, default "View Details") |
-| CoursePurchaseCard | `CoursePurchaseCard.tsx` (sticky enrol card: thumbnail, benefits, price, Buy Now, Rodha Buddy) |
+| CoursePurchaseCard | `CoursePurchaseCard.tsx` (sticky enrol card: thumbnail, price, add-ons count CTA, Buy Now, optional offers CTA + Request Discount when logged in) |
+| PackageAddonsCta | `PackageAddonsCta.tsx` (compact count + line + View → `#package-addons`) |
+| PackageAddonCard | `PackageAddonCard.tsx` (display card for a package add-on in the detail carousel) |
+| PackagePromocodeOffers | `PackagePromocodeOffers.tsx` (client: View available offers CTA → Modal; `variant` website\|account; account supports Apply) |
 | PricingPlanCard | `PricingPlanCard.tsx` (light pricing tier card; optional Most Popular) |
 | ExamCard | `ExamCard.tsx` (optional `onCounsellingSelect` opens modal instead of category link) |
 | FacultyCard | `FacultyCard.tsx` |
-| FacultyCardV2 | `FacultyCardV2.tsx` (MBA premium white; optional `variant="detail"` with bio + View Profile) |
+| FacultyCardV2 | `FacultyCardV2.tsx` (up to two API subjects, `+n` remainder, designation when subjects are empty; no title fallback) |
 | FacultyExpertCard | `FacultyExpertCard.tsx` |
 | FacultyListingCard | `FacultyListingCard.tsx` |
 | FacultyStatCard | `FacultyStatCard.tsx` (dark hero stat; `FacultyIcon` / react-icons) |
@@ -166,7 +202,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | TopperCardV2 | `TopperCardV2.tsx` (homepage + category results; CAT percentile, IPMAT AIR rank, or Achiever/Topper placeholder) |
 | TopperCardAlternate | `TopperCardAlternate.tsx` |
 | ValuePropCard | `ValuePropCard.tsx` |
-| YoutubeStoryCard | `YoutubeStoryCard.tsx` (YouTube thumbnail + student/subtitle; opens `StoriesModal`)
+| ResourceCard | `ResourceCard.tsx` (API thumbnail, type badge, category, title, description) |
+| YoutubeStoryCard | `YoutubeStoryCard.tsx` (YouTube thumbnail + student/subtitle; opens `StoriesModal`) |
 
 ## Forms — `src/components/forms/`
 
@@ -175,7 +212,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ContactForm | `ContactForm.tsx` (light/dark `variant`; +91 phone chrome matching counselling; prefix icons; stub submit) |
 | LeadCaptureForm | `LeadCaptureForm.tsx` (optional light variant, defaultExam, exam year, custom CTA — course Enquire Now) |
 | NewsletterSignup | `NewsletterSignup.tsx` |
-| StateSelectField | `StateSelectField.tsx` (loads `/api/states/dropdown`; wraps `DropdownSelect`) |
+| StateSelectField | `StateSelectField.tsx` (loads `/api/states/dropdown`; wraps searchable `DropdownSelect`) |
 
 ## Auth — `src/components/auth/`
 
@@ -190,8 +227,22 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Component | File |
 |-----------|------|
 | AccountShell | `AccountShell.tsx` (fixed sidebar + header; mobile drawer; wraps theme + `AccountUserProvider` / `userAtom`) |
-| AccountSidebar | `AccountSidebar.tsx` (nav accordion, cart badge, Need Help) |
-| AccountHeader | `AccountHeader.tsx` (search → `/account/content`, clear button, Ctrl+K, theme toggle, Live Classroom, profile/Logout) |
+| AccountSidebar | `AccountSidebar.tsx` (nav accordion incl. Manage Packages, Need Help) |
+| PackageUpgradeCheckoutClient | `PackageUpgradeCheckoutClient.tsx` (upgrade quote summary + free/Razorpay pay; reuses location/UTM dialogs) |
+| CheckoutDrawer | `checkout/CheckoutDrawer.tsx` (right sidebar: guest details → sign in → checkout; `PackageCheckoutProvider` / `usePackageCheckout` open it from any Buy Now) |
+| CheckoutPanel | `checkout/CheckoutPanel.tsx` (`layout` page\|drawer; state in `useCheckout`, blocks in `CheckoutSections`) |
+| AddonPicker | `checkout/AddonPicker.tsx` (selectable add-on rows; checkout + upgrade; dependency-gated) |
+| addon dependencies | `lib/api/modules/addons/dependencies.ts` (`isAddonCheckboxEnabled`, `nextAddonSelection`, `pruneInvalidAddonSelection`, formula) |
+| usePayGate | `checkout/usePayGate.tsx` (mobile by OTP + state steps before payment; checkout + upgrade) |
+| PackageAddonsButton | `checkout/PackageAddonsButton.tsx` (buy add-ons for an owned package) |
+| OrderRetryDelivery | `OrderRetryDelivery.tsx` (retry a failed delivery) |
+| OrderInvoiceButton | `OrderInvoiceButton.tsx` (paid-order invoice: background poll while the PDF generates; click → retry-fulfill + poll, then open) |
+| PendingUpgradeNotice | `PendingUpgradeNotice.tsx` (unpaid upgrade: Complete payment via resume → Razorpay → verify, or Cancel; `compact` for Manage Packages cards) |
+| AccountHeader | `AccountHeader.tsx` (search dialog, Ctrl+K, theme toggle, notifications dropdown, Live Classroom, profile/Logout) |
+| AccountNotificationsDropdown | `AccountNotificationsDropdown.tsx` (Bell + list from `/api/account/notifications`; FCM unread hint) |
+| CourseChangeCta / CourseChangeDialog | `course-changes/*` (request a course change; disabled with a reason when blocked) |
+| CourseChangeRequestsTable | `course-changes/CourseChangeRequestsTable.tsx` (history + Cancel) |
+| AccountContinueWatchingCard `action` / `secondaryAction` | `action` replaces View with a custom CTA and hides progress / links; `secondaryAction` sits beside View |
 | AccountLiveClassCard | `AccountLiveClassCard.tsx` (todayContents / productContents; Graphy SSO open) |
 | AccountLiveClassesSection | `AccountLiveClassesSection.tsx` (hides when empty) |
 | AccountQuickActionTiles | `AccountQuickActionTiles.tsx` (Continue Watching → Quick Content types) |
@@ -199,8 +250,17 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | AccountQuickContentToolbar | `AccountQuickContentToolbar.tsx` (search outside sheet; completion/live/result filters) |
 | AccountThemeProvider | `AccountThemeProvider.tsx` (`data-account-theme`; localStorage; circular transition) |
 | AccountUserProvider | `providers/AccountUserProvider.tsx` (Jotai store + hydrate `userAtom` from `/auth/me`) |
-| UpdateStateDialog | `UpdateStateDialog.tsx` (shared state picker → `PATCH /api/account/state`) |
-| RequireStateGate | `RequireStateGate.tsx` (blocking dialog when `user.state` is null) |
+| UpdateStateDialog | `UpdateStateDialog.tsx` (state only; BFF `PATCH /api/account/state` → `api/auth/me/details`) |
+| RegistrationDialog | `RegistrationDialog.tsx` (3-step student registration A–F / G–J / K–N; masters from GET registration; BFF `POST /api/account/registration` multipart; deadline/overdue banner) |
+| StudentGateProvider | `StudentGateProvider.tsx` (email → mobile → registration gate; polls `/api/account/gate-status`; 1h dismiss reminder; overdue blocks `/account`; mounts on SiteFrame + AccountShell; `requestStudentGateCheck()` re-checks) |
+| VerifyContactDialog | `VerifyContactDialog.tsx` (email / mobile OTP: send, enter, resend; used by the gate, pay gate and profile) |
+| OtpField / OtpResend | `forms/OtpField.tsx` (code input + resend line; `useResendCooldown`) |
+| CourseArchiveButton | `CourseArchiveButton.tsx` (Archive / Restore with Undo; `variant` card \| header) |
+| ProfileDetailView | `ProfileDetailView.tsx` (read-only registration detail: hero card, personal/contact/address, Academics / Work / Books tabs) |
+| Account form controls | `forms/AccountTextField`, `AccountSelect` / `AccountMultiSelect` (searchable `react-select` + `accountReactSelectStyles` orange theme), `AccountRadioGroup`, `AccountCheckbox`, `AccountDateField`, `AccountFileUpload` (passport-photo defaults; `accept` / `validate` / `uploadLabel` / `existingFileName` for documents), `AccountFieldShell`; styles in `accountFieldStyles`; menu portal helper `src/lib/account/portal-parent.ts` |
+| EmailUpdateRequestDialog | `EmailUpdateRequestDialog.tsx` (request email update; stub BFF `POST /api/account/email-update-request`) |
+| CheckoutLocationDialog | `CheckoutLocationDialog.tsx` (checkout-only state from GPS or states dropdown; does not update the profile) |
+| RequireStateGate | `RequireStateGate.tsx` (blocking dialog for a missing state) |
 | AccountPagination | `AccountPagination.tsx` (URL `Pagination` variant from account theme) |
 | AccountContinueWatchingCard | `AccountContinueWatchingCard.tsx` (Time Spent / Valid Till / Language in body; progress + Continue CTA) |
 | AccountContinueCoursesToolbar | `AccountContinueCoursesToolbar.tsx` (Continue tab search/filters + Reset Filters + mobile BottomSheet) |
@@ -219,10 +279,16 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | OrdersPreviewCard | `OrdersPreviewCard.tsx` (dashboard My Orders preview) |
 | QuickLinksCard | `QuickLinksCard.tsx` (dashboard quick links) |
 | AccountOrdersList | `AccountOrdersList.tsx` (desktop table + mobile cards; payment/order status badges) |
-| AccountProfilePanel | `AccountProfilePanel.tsx` (avatar summary, edit name + change password; client-only) |
+| AccountProfilePanel | `AccountProfilePanel.tsx` (avatar summary, Complete registration / View Profile, email + mobile verify, state pencil, change password) |
 | CartPageClient | `CartPageClient.tsx` (cart/coupon state, recommended rail) |
 | CartItemCard | `CartItemCard.tsx` (line item + remove) |
 | CartOrderSummary | `CartOrderSummary.tsx` (sticky totals, coupon, Continue to Pay) |
+| AccountThemedPortal | `AccountThemedPortal.tsx` (portals overlays to `body` inside `.account-shell`; follows account theme, light on website pages) |
+| DiscountRequestCta | `discount-requests/DiscountRequestCta.tsx` (Request Discount button/status per package; `variant` website | account) |
+| DiscountRequestDialog | `discount-requests/DiscountRequestDialog.tsx` (config-driven discount form, submit + resubmit, multipart BFF) |
+| DiscountRequestsSection | `discount-requests/DiscountRequestsSection.tsx` (dashboard list + drawer + `?discountRequestId=` deep link) |
+| DiscountRequestDetailDrawer | `discount-requests/DiscountRequestDetailDrawer.tsx` (right drawer: details, proofs via signed link) |
+| DiscountRequestStatusBadge / DiscountValidityCountdown | `discount-requests/*` (status pill on `--account-status-*` tokens; "Expires in …" for inclusive IST `validTill`) |
 | account-theme.css | Account-scoped CSS variables (light/dark; welcome/status/progress tokens) |
 
 ## Hooks — `src/hooks/`
@@ -230,27 +296,41 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Hook | File |
 |------|------|
 | useCountdown | `useCountdown.ts` |
+| useSelectedWebsiteCategory | `useSelectedWebsiteCategory.ts` (cookie + jotai selected exam vertical for headers / APIs) |
+| FCM helpers | `src/lib/firebase/config.ts`, `messaging.ts` — web push token + SW registration |
+| FcmProvider | `providers/FcmProvider.tsx` (logged-in FCM register via `/api/account/fcm-token`; foreground → `rodha:fcm-message`; no-op without Firebase env) |
+| useForumAttachments | `useForumAttachments.ts` (validated picked files + preview URLs for forum composers) |
+| useGroupChatRealtime | `useGroupChatRealtime.ts` (Socket.IO room events + typing for one study group / channel) |
 | useCounsellingModal | `useCounsellingModal.ts` |
 | useInView | `useInView.ts` |
+| useRegistrationIncomplete | `useRegistrationIncomplete.ts` (true until registration is submitted, required or not) |
+| useResendCooldown | `useResendCooldown.ts` (seconds until an OTP can be resent) |
 
 ## Lib — `src/lib/`
 
 | Module | File | Role |
 |--------|------|------|
 | constants | `constants.ts` | Site config, categories, trust metrics, value props |
+| graphy accounts | `graphy/accounts.ts` | Multi-account Graphy origins, dashboard URL, takeUrl host rewrite, SSO open helpers |
+| forum reactions | `hooks/useForumReactions.ts`, `sections/discussion-forum/ForumMessageReactions.tsx` | Master-driven reaction picker + chips for chat/topic |
+| rich-text | `rich-text.ts` | `toSafeRichHtml` (strips scripts / handlers / inline styles; external links open in a new tab), `htmlToPlainText` (cards, hero, SEO) |
 | api client | `api/client.ts`, `api/env.ts`, `api/types.ts`, `api/query.ts` | Shared `apiGet` / `apiGetOrNull` / `apiPost`, env, envelope |
 | api announcements | `api/modules/announcements/*` | Active announcements service + mapper |
 | api banners | `api/modules/banners/*` | Shared `mapWebsiteBanner` (video over image) |
 | api categories | `api/modules/categories/*` | Active categories + category page mapper (faculty/testimonials/stories/FAQs/courses) |
 | api courses | `api/modules/courses/*` | Shared `mapCourses` + `mapCourseType` for static slider chips |
 | api faculty | `api/modules/faculty/*` | Listing + by-slug; reuses course/faculty card mappers |
+| forum paths / sidebar / rail | `forum/paths.ts`, `forum/sidebar.ts`, `forum/rail.ts` | Forum route builders, sidebar groups loader, `buildForumRail` (API latest/trending topics → linked rail items) |
+| forum attachments / sanitize / route errors | `forum/attachments.ts`, `forum/sanitize.ts`, `forum/route-errors.ts` | Attachment type / size / permission rules, allowlist HTML sanitizer, BFF error mapping (403 → 422) |
 | api subjects | `api/modules/subjects/*` | Faculty listing subject filter |
 | api about | `api/modules/about/*` | About banner, journeys, stacks, galleries |
 | api team | `api/modules/team/*` | Team banner, featured faculty, galleries |
 | api legal | `api/modules/legal/*` | Legal HTML + TOC from headings |
 | api contact | `api/modules/contact/*` | CMS contact POST (proxied by `/api/leads`) |
 | api auth | `api/modules/auth/*` | Student signup/login/google; session mapped; cookie set in Route Handlers |
+| api notifications | `api/modules/notifications/*` | Student list + FCM register/unregister; BFF `/api/account/notifications`, `/api/account/fcm-token` |
 | api home | `api/modules/home/*` | Get Home service + homepage view-model mapper |
+| content-listings | `content-listings.ts` | Shared listing query and pagination query for results, testimonials, stories, and resources |
 | course-filters | `course-filters.ts` | Course type chips/dropdowns + paid/free helpers (`isCourseFree`, `isTestSeriesFree`) |
 | course-sort | `course-sort.ts` | Packages listing sort presets (`sortBy`/`sortOrder` pairs for `/courses`) |
 | session-cookie | `auth/session-cookie.ts` | httpOnly `rodha_access_token` apply/clear helpers |
@@ -264,8 +344,10 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | submit-lead | `submit-lead.ts` | Client helper → `POST /api/leads` |
 | faculty-icons | `faculty-icons.tsx` | `FacultyIcon` — maps JSON icon keys to `react-icons` glyphs |
 | initials | `initials.ts` | `getInitials(name)` for avatar fallbacks |
-| structured-data | `structured-data.ts` | Server-rendered JSON-LD helpers (Organization, WebSite, Breadcrumb, FAQ, Person, BlogPosting) |
-| seo | `seo.ts` | `buildPageMetadata` + `DEFAULT_OG_IMAGE` for canonical/OG/Twitter across marketing pages |
+| structured-data | `structured-data.ts` | Server-rendered JSON-LD helpers (Organization, WebSite, Breadcrumb, FAQ, Person, BlogPosting, Course, WebPage, CollectionPage, DiscussionForumPosting) |
+| seo | `seo.ts` | `buildPageMetadata` (+ `noIndex` / `noIndexFollow`, truncated descriptions) + `DEFAULT_OG_IMAGE` for canonical/OG/Twitter |
+| sitemap-entries | `seo/sitemap-entries.ts` | Modular XML sitemap builders (incl. `forum` / `forum-topics`) + HTML sitemap groups |
+| forum seo-jsonld | `forum/seo-jsonld.ts` | Breadcrumb + CollectionPage / DiscussionForumPosting builders for public forum pages |
 | types | `types.ts` | Shared domain types |
 | utils | `utils.ts` | `cn()` helper |
 
@@ -273,11 +355,12 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 
 | Module | File |
 |--------|------|
-| account | `account/` — `user`, `dashboard`, `continue-watching`, `courses`, `test-series`, `orders`, `cart`, `recommended`, `profile` (static student dashboard foundation; types in `src/lib/account/types.ts`) |
+| account | `account/` — `user`, `dashboard`, `continue-watching`, `courses`, `test-series`, `orders`, `cart`, `recommended`, `profile`, `profile-options` (enum-only registration constants); registration helpers in `src/lib/account/registration-form.ts`; local draft persistence (localStorage values + IndexedDB passport photo) in `src/lib/account/registration-draft.ts`; passport photo rules (2 MB, JPG/PNG only) in `src/lib/account/passport-photo.ts`; registration API module `src/lib/api/modules/student/registration/` |
 | blog | `blog.ts` |
 | about | `about.ts` |
 | contact | `contact.ts` (page-only channels/address; does not replace Footer `CONTACT_INFO`) |
-| category-landings | `category-landings.json` + `category-landings.ts` (SoT for all five category landings) |
+| category-landings | `category-landings.json` + `category-landings.ts` (SoT for all five category landings; `getListedResults` / `getListedTestimonials` / `getListedStories`) |
+| resources | `src/lib/api/modules/resources` (resource hub listing) |
 | category-landing-defaults | `category-landing-defaults.ts` (`buildCategoryLandingFallback`, `withCategoryLandingDefaults` — name-based chrome for CMS categories without JSON) |
 | course-details | `course-details.ts` (course detail resolver: slug lookup, defaults, faculty, related, FAQs) |
 | courses | `courses.ts` (homepage / legacy) |
@@ -308,7 +391,7 @@ rodha-logo.webp (official brand), rodha-logo.svg, rodha-logo-white.svg, rodha-lo
 **Faculty listing hero:** `images/faculty/listings page/hero-faulty.png`  
 **Faculty detail:** `images/faculty/detail/results-podium.png` (results banner); achievements reuse `images/icons/rank.png`; hero decoration reuses listing `hero-faulty.png`  
 **Courses / faculty / results / blog:** JPG assets under `images/courses`, `images/faculty`, `images/results`, `images/blog` (legacy)  
-**Catalog listing hero:** `images/courses/banner/banner.png` (courses + test series listing)  
+**Catalog listing hero:** `images/courses/courses-hero.png` (courses listing). Test series listing still uses `images/courses/banner/banner.png`. Blog listing hero: `images/blog/Blogs.png`.  
 **Auth banner:** `auth/login-banner.png` (login/signup left panel)  
 **CAT 2025 students:** 46 optimized WebP portraits under `images/category/cat/students/`, named by student slug and shared by result/testimonial records  
 **IPMAT 2026 students:** 16 optimized WebP portraits under `images/category/ipmat/students/`, used on the IPMAT landing and homepage IPMAT results carousel  

@@ -5,11 +5,22 @@ import type {
   AuthSessionViewModel,
   AuthUserApi,
   AuthUserViewModel,
+  PurchaseAuthOption,
+  PurchaseIdentifyApi,
+  PurchaseIdentifyViewModel,
 } from "@/lib/api/modules/auth/types";
 import { mapAuthState } from "@/lib/api/modules/states/mapper";
+import type { StudentVerificationApi } from "@/lib/api/modules/student/gate/types";
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function mapVerified(
+  raw: StudentVerificationApi | null | undefined
+): boolean | null {
+  if (!raw) return null;
+  return raw.verified === true || raw.required === false;
 }
 
 export function mapAuthUser(
@@ -39,6 +50,8 @@ export function mapAuthUser(
         : null,
     stateId,
     state,
+    emailVerified: mapVerified(user.emailVerification),
+    mobileVerified: mapVerified(user.mobileVerification),
   };
 }
 
@@ -74,7 +87,41 @@ export function mapAuthSession(
   };
 }
 
+const PURCHASE_AUTH_OPTIONS: readonly PurchaseAuthOption[] = [
+  "EMAIL_OTP",
+  "PASSWORD",
+  "GOOGLE",
+];
+
+function asPurchaseAuthOption(value: unknown): PurchaseAuthOption | null {
+  return PURCHASE_AUTH_OPTIONS.find((option) => option === value) ?? null;
+}
+
+export function mapPurchaseIdentify(
+  data: PurchaseIdentifyApi | null | undefined
+): PurchaseIdentifyViewModel | null {
+  const journeyId = Number(data?.journeyId);
+  if (!Number.isInteger(journeyId) || journeyId <= 0) return null;
+
+  const isNewUser = asString(data?.emailStatus).toUpperCase() === "NEW";
+  const listed = (Array.isArray(data?.authOptions) ? data.authOptions : [])
+    .map(asPurchaseAuthOption)
+    .filter((option): option is PurchaseAuthOption => option != null);
+  const suggested = asPurchaseAuthOption(data?.next);
+  const options = [...new Set(suggested ? [suggested, ...listed] : listed)];
+  if (options.length === 0) {
+    options.push(...(isNewUser ? (["EMAIL_OTP"] as const) : (["PASSWORD", "GOOGLE"] as const)));
+  }
+  return { journeyId, next: suggested ?? options[0], options, isNewUser };
+}
+
 /** True when the user has a persisted state selection. */
 export function userHasState(user: AuthUserViewModel | null | undefined): boolean {
   return Boolean(user?.stateId && user.state);
+}
+
+/** True when a 10-digit mobile number is already stored. */
+export function userHasMobile(user: AuthUserViewModel | null | undefined): boolean {
+  const digits = (user?.mobile ?? "").replace(/\D/g, "");
+  return digits.length >= 10;
 }

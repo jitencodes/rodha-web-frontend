@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Toaster } from "sonner";
 import {
   AccountThemeProvider,
   useAccountTheme,
@@ -13,21 +12,24 @@ import {
   type AccountHeaderUser,
 } from "@/components/account/AccountHeader";
 import { RequireStateGate } from "@/components/account/RequireStateGate";
+import { StudentGateProvider } from "@/components/account/StudentGateProvider";
 import { AccountUserProvider } from "@/components/providers/AccountUserProvider";
+import { WebsiteStoreProvider } from "@/components/providers/WebsiteStoreProvider";
+import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
 import type { AuthUserViewModel } from "@/lib/api/modules/auth/types";
-import { useEnrollmentRefresh } from "@/hooks/useEnrollmentRefresh";
 
 function AccountShellFrame({
   children,
   user,
+  showExamSwitcher,
 }: {
   children: ReactNode;
   user: AccountHeaderUser;
+  showExamSwitcher: boolean;
 }) {
   const { theme } = useAccountTheme();
   const pathname = usePathname();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  useEnrollmentRefresh();
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -74,13 +76,14 @@ function AccountShellFrame({
         <AccountHeader
           onMenuClick={() => setMobileNavOpen(true)}
           user={user}
+          showExamSwitcher={showExamSwitcher}
         />
         <main className="min-h-0 flex-1 overflow-y-auto bg-[var(--account-bg)] px-4 py-5 sm:px-6 lg:px-8">
           {children}
         </main>
       </div>
       <RequireStateGate />
-      <Toaster position="top-center" richColors closeButton />
+      <StudentGateProvider enabled />
     </div>
   );
 }
@@ -89,16 +92,29 @@ export function AccountShell({
   children,
   user,
   authUser,
+  categories = [],
+  selectedCategoryId,
 }: {
   children: ReactNode;
   user: AccountHeaderUser;
   authUser: AuthUserViewModel | null;
+  categories?: WebsiteCategoryViewModel[];
+  selectedCategoryId?: number;
 }) {
+  const showExamSwitcher = categories.length > 0;
+
   return (
-    <AccountUserProvider user={authUser}>
-      <AccountThemeProvider>
-        <AccountShellFrame user={user}>{children}</AccountShellFrame>
-      </AccountThemeProvider>
-    </AccountUserProvider>
+    <WebsiteStoreProvider
+      categories={categories}
+      selectedCategoryId={selectedCategoryId}
+    >
+      <AccountUserProvider user={authUser}>
+        <AccountThemeProvider>
+          <AccountShellFrame user={user} showExamSwitcher={showExamSwitcher}>
+            {children}
+          </AccountShellFrame>
+        </AccountThemeProvider>
+      </AccountUserProvider>
+    </WebsiteStoreProvider>
   );
 }

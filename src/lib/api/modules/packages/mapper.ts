@@ -1,3 +1,5 @@
+import { mapCarrierAddons } from "@/lib/api/modules/addons/mapper";
+import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type {
   PackageCardViewModel,
   PackageDetailApi,
@@ -10,6 +12,7 @@ import type {
 import type { FacultyApi } from "@/lib/api/modules/faculty/types";
 import { mapFacultyCards } from "@/lib/api/modules/faculty/mapper";
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
+import { htmlToPlainText } from "@/lib/rich-text";
 import type {
   Course,
   CourseModule,
@@ -115,6 +118,7 @@ export function mapPackageListItem(
     price: sale,
     originalPrice,
     discountPercent,
+    appliedCouponCode: item.promocode?.code?.trim() || undefined,
     thumbnail: asString(item.bannerImageUrl) || COURSE_IMAGE_FALLBACK,
     tags: asStringList(item.tags),
     courseCount: asNumber(item.courseCount),
@@ -155,6 +159,7 @@ export function packageCardToCourse(
     price: pkg.price,
     originalPrice: pkg.originalPrice,
     discountPercent: pkg.discountPercent,
+    appliedCouponCode: pkg.appliedCouponCode,
     duration: pkg.courseCount > 0 ? `${pkg.courseCount} courses` : "",
     features: [],
     highlights: pkg.tags,
@@ -235,6 +240,7 @@ function toFacultyApi(item: PackageFacultyApi): FacultyApi | null {
       typeof item.experienceYears === "number" ? item.experienceYears : null,
     isFeatured: item.isFeatured === true,
     isActive: item.isActive !== false,
+    subjects: item.subjects ?? null,
   };
 }
 
@@ -288,7 +294,11 @@ function mapPackageTestimonials(
 export interface PackageDetailViewModel {
   course: Course;
   packageId: number | null;
+  /** Website vertical of the package; `null` when the API omits it. */
+  websiteCategoryId: number | null;
   isSelfEnrolled: boolean;
+  /** Add-ons sold with the package (owned ones included, not selectable). */
+  addons: AddonViewModel[];
   faqs: FaqItem[];
   similar: PackageCardViewModel[];
   graphyCategories: string[];
@@ -321,7 +331,7 @@ export function mapPackageDetail(
   const course: Course = {
     ...packageCardToCourse(card),
     description,
-    shortDescription: card.subtitle || description,
+    shortDescription: card.subtitle || htmlToPlainText(description),
     duration,
     mode,
     level,
@@ -349,7 +359,10 @@ export function mapPackageDetail(
   return {
     course,
     packageId: card.packageId,
+    websiteCategoryId:
+      typeof data.websiteCategoryId === "number" ? data.websiteCategoryId : null,
     isSelfEnrolled: card.isSelfEnrolled,
+    addons: mapCarrierAddons(data),
     faqs: mapPackageFaqs(data.faqs),
     similar: mapPackageListItems(data.similarPackages),
     graphyCategories: asStringList(data.graphyCategories),

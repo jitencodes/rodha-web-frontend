@@ -14,6 +14,154 @@ Format:
 
 ---
 
+### 2026-12-04 — Package add-on dependency groups (student website)
+- **Decision:** Map API `dependencyGroups` onto `AddonViewModel` and share `isAddonCheckboxEnabled` / `nextAddonSelection` / `pruneInvalidAddonSelection` for cart checkout, upgrade checkout, and package-detail copy. Evaluation is left-fold of rule `op` + between-rule `join` over `selected ∪ owned`, matching the BE contract.
+- **Rationale:** Illegal ticks must be blocked in UI before PATCH/checkout; unticking a prerequisite must clear dependents so we never send an invalid `addonIds` set. Package detail stays display-only but shows the formula so students understand gating before checkout.
+- **Alternatives considered:** Trust BE 400 only; nest a full boolean AST (not supported by API).
+- **Consequences:** Helpers live in `src/lib/api/modules/addons/dependencies.ts`. Admin Package Edit UI is out of this repo.
+
+### 2026-12-04 — Index public doubt forums; keep study groups/channels private
+- **Decision:** Treat open doubt forums and their topics as public SEO surfaces (sitemap, indexable meta, DiscussionForumPosting JSON-LD). Keep study groups, channels, and create-topic flows out of the index (`robots` disallow + `noindex`). On-site forum search (`?q=`) is `noindex,follow` with a clean canonical.
+- **Rationale:** Topic threads are user-generated Q&A that can rank for long-tail exam queries. Private chat spaces and compose UIs waste crawl budget and should not appear in Google.
+- **Alternatives considered:** Indexing everything under `/discussion-forum`; QAPage-only markup (Google still supports DiscussionForumPosting for general forum threads).
+- **Consequences:** Sitemap build fetches forums/topics from the Groups API (soft URL cap on topics). Search Console should be pointed at the new `forum` / `forum-topics` sitemaps after deploy.
+
+### 2026-12-03 — Forum math with KaTeX; forum HTML is always sanitized
+- **Decision:** Render LaTeX in forum topics, replies and group chat with KaTeX (`renderToString`, HTML output, `trust: false`) after sanitizing with the forum allowlist.
+- **Rationale:** The editor stores formulas as `\(…\)` text. KaTeX is synchronous, so server and client render the same markup (no hydration mismatch), unlike MathJax. Topic and reply HTML is student-written, so it must be sanitized before display.
+- **Alternatives considered:** MathJax (async, heavier); rendering math before sanitizing (the sanitizer would strip KaTeX markup).
+- **Consequences:** `katex` dependency; inline `$…# Decision Log
+
+Log significant architectural and implementation decisions here. Append new entries at the top (newest first).
+
+Format:
+
+```
+### YYYY-MM-DD — Short title
+- **Decision:** …
+- **Rationale:** …
+- **Alternatives considered:** …
+- **Consequences:** …
+```
+ is not treated as math (conflicts with prices).
+
+### 2026-11-30 — Discussion module sends `x-source: web`; rails come from the API
+- **Decision:** All `api/app/groups*` calls send `x-source: web` (overrides the site-wide `website`). The forum right rail uses the API `latest_topics` / `trending_topics` instead of per-group topic queries. UI labels: Forum (doubt forums), Groups (`group_chat`), Channels; routes unchanged.
+- **Rationale:** The API returns the rail arrays only for `x-source: web`; rail ranking belongs to the backend. Keeping URLs avoids breaking indexed forum links.
+- **Consequences:** Rail topics carry only `groupId`; forums not on the page are fetched by id (max 10). `loadGroupRail` was removed.
+
+---
+
+### 2026-11-30 — Study groups and channels return to the website (logged in)
+- **Decision:** `group_chat` and `broadcast_channel` are back as `/discussion-forum/study-groups` and `/discussion-forum/channels`, opened by numeric id, for logged-in users only, in the light forum theme. This reverses the "discussion-only" scope of 2026-11-17. Image / video buttons follow `canSendImage` / `canSendVideo` from `GET api/app/groups/:ref`. Type and size are checked in the browser and in the BFF; the API has the final say (403 → toast). Forum BFF routes map an API 403 to 422 so `fetchAuthed` does not end the session.
+- **Rationale:** Product request. Group chats may have no `seoSlug`, so ids are used. Permission errors are not session errors.
+- **Alternatives considered:** Nesting under a forum slug as before (`/[slug]/groups/[id]`), rejected because groups don't belong to a forum. Uploading from the browser straight to the API, rejected because the token would live in client JS (`/api/realtime/token` is the only exception).
+- **Consequences:** `study-groups` and `channels` are reserved forum segments. Uploads go through the Next route handler, so any proxy in front of the app must accept request bodies of at least 25 MB (up to 5 × 25 MB per message). Chat times render after hydration (time zone), with a skeleton during SSR.
+
+---
+
+### 2026-11-23 — Course change listing works before the API does
+- **Decision:** The service sends the requested listing params and uses `data.options` / `data.pagination` when present; otherwise it filters and pages the full response, retrying without the params after a 400.
+- **Rationale:** The UI ships now and moves to server listing with no frontend release.
+- **Consequences:** Remove the fallback in `course-changes/mapper.ts` and `service.ts` once the backend is live. The backend must send `pagination` on `/requests` only when it applied the filters.
+
+### 2026-11-12 — UTM: server-side capture, replace-only, single source at checkout
+- **Decision:** `rodha_utm` is written by `middleware.ts` (all pages + `/api/checkout/buy`) and by `UtmCapture` on the client. Any URL with `utm_*` replaces the whole stored set (lowercased keys); URLs without UTM leave it alone. Checkout sends one set: the body UTM when present, else the cookie.
+- **Rationale:** Client-only capture lost UTMs on server redirects (unauthenticated `/account/*`, Buy Now → login). Merging cookie + header + body could mix two campaigns.
+- **Alternatives considered:** First-touch attribution; merging new keys into old; sending UTM on signup (the signup API has no UTM fields).
+- **Consequences:** Middleware runs on every page request (cheap; it only sets a cookie when UTM is present). Supersedes the 2026-10-19 "pay route merges body with cookie header" behaviour.
+
+### 2026-11-05 — SITE_URL is https://www.rodha.co.in
+- **Decision:** Change `SITE_URL` from `https://rodha.in` to `https://www.rodha.co.in`.
+- **Rationale:** `rodha.in` returns 410 Gone, while `rodha.co.in` redirects to `www` and that is the canonical host of the current live site. Canonicals, sitemaps, OG tags and JSON-LD all use `SITE_URL`.
+- **Alternatives considered:** Keeping `rodha.in`; deriving it from `NEXT_PUBLIC_BASE_URL` (non-`www`, so every canonical would redirect).
+- **Consequences:** Canonicals on preview deployments also point to the production host.
+
+### 2026-11-05 — Sitemap index at /sitemap.xml
+- **Decision:** Move `generateSitemaps` to `src/app/sitemaps/sitemap.ts` and serve a sitemap index from `src/app/sitemap.xml/route.ts`. Keep the HTML `/sitemap` page.
+- **Rationale:** `generateSitemaps` only serves per-id files, so `/sitemap.xml` returned 404 while `robots.ts` advertised it. Next rejects a `/sitemap.xml` route beside a root `app/sitemap.ts`.
+- **Alternatives considered:** Rewrite `/sitemap.xml` to another route; one flat sitemap.
+- **Consequences:** Module URLs are `/sitemaps/sitemap/{id}.xml`. The HTML page is for visitors and the XML is for crawlers, so they are not duplicate content. Data sitemaps inherit a 60s revalidate from their API fetches.
+
+### 2026-10-28 — Registration selects via react-select + Class 12 rules
+- **Decision:** Account form single/multi selects use `react-select` (searchable) with a shared orange account theme (`accountReactSelectStyles`). Menus portal to `document.body` at z-index 1100. Class 12 Appearing is only for school/unknown status; UG/graduate force Passed. Appearing skips mandatory graduation / PG / work (UI + validation + submit payload).
+- **Rationale:** Long exam/college/board lists need search; product rules forbid Appearing once the student is UG/graduate.
+- **Alternatives considered:** Custom searchable DropdownSelect; keeping Appearing visible but disabled.
+- **Consequences:** Filter toolbars still use `DropdownSelect`. New dep: `react-select`.
+
+### 2026-10-27 — Registration dialog: manual vs auto open
+- **Decision:** Manual open keys off `completed` only (open when not completed; toast “already complete” only when `completed === true`). Auto-pop still requires dashboard `registration.required` (plus overdue-on-account / 1-hour dismiss reminder). Poll/`evaluateOpen` no longer treats `!required` as completed, so a missing registration object cannot close a manually opened dialog.
+- **Rationale:** Backend may omit `registration` until deploy; pending students were wrongly told registration was complete when `required` defaulted to false.
+- **Alternatives considered:** Treating missing registration as required for auto-pop (rejected — would false-prompt guests without enrollment).
+- **Consequences:** Profile “Complete registration” works without the status object; auto reminders resume when API returns `required: true`.
+
+### 2026-10-27 — Modular sitemaps + promotional-banner dialog
+- **Decision:** Ship Next.js `generateSitemaps` modules (`static`, `categories`, `courses`, `faculty`, `blogs`) plus an HTML `/sitemap` page and `robots.ts` that disallows account/auth/API. Replace `promotional-popup` with `promotional-banner` for the site promo dialog (date window; IMAGE click→link; VIDEO thumbnail→autoplay after 1.5s, click opens YouTube).
+- **Rationale:** PRD requires sitemap/robots; crawlers benefit from per-module XML; CMS renamed/shaped the promo payload with link + date bounds.
+- **Alternatives considered:** Single flat `sitemap.ts`; keeping both popup APIs.
+- **Consequences:** Top announcements strip stays on `announcements`. Auth/account pages are noindex. Old `promotional-popup` module removed.
+
+### 2026-10-26 — Site-wide registration gate via dashboard polling
+- **Decision:** Logged-in students poll `GET /api/account/dashboard-status` every 2 minutes. Status comes from dashboard `data.registration` (`completed` / `required` / `overdue` / `deadlineAt`). Soft-block `REGISTRATION_REQUIRED` (HTTP 201 + `success: false`) maps to overdue+required. Dismissible dialog when required (re-prompt every 1 hour via `REGISTRATION_REMINDER_INTERVAL_MS` + localStorage). On `/account/*` when overdue, dialog is mandatory (no close). Public pages keep dismissible close when overdue. Single `RegistrationGateProvider` + `RegistrationDialog`; profile CTA dispatches `rodha:open-registration`.
+- **Rationale:** Product needs frequent reminders before deadline and a hard block after soft-block without inventing a separate status API.
+- **Alternatives considered:** Only gating `/account/profile`; middleware soft-block for all routes.
+- **Consequences:** Constants live in `src/lib/constants.ts`. Dashboard SSR treats soft-block as empty lists so the page still renders under the mandatory dialog.
+
+### 2026-10-26 — GTM purchase dataLayer after payment verify
+- **Decision:** After Razorpay verify (or free checkout) succeeds, stash `{ transaction_id, value, currency }` in `sessionStorage`, redirect to `/account/checkout/success`, then push `event: "purchase"` with `ecommerce` to `window.dataLayer` once per `transaction_id`. Values come from checkout/verify (`orderNumber`, `payableAmount`, `currency` default `INR`). Meta Pixel Purchase uses the same payload.
+- **Rationale:** Marketing needs dynamic transaction id / amount / INR only after confirmed payment to avoid duplicate or unpaid conversions.
+- **Alternatives considered:** Firing from Razorpay handler before verify; query-string params on the success URL.
+- **Consequences:** Refreshing success does not re-fire. GTM must listen for the `purchase` event; container still loads only when `NEXT_PUBLIC_GTM_ID` is set (dataLayer push still runs).
+
+### 2026-10-26 — Student registration form + read-only profile detail
+- **Decision:** Replace Complete/Edit Profile with the Postman student registration flow. `GET`/`POST api/website/student/registration` (multipart + passport photo) via BFF `/api/account/registration`. Masters come from the GET payload (not hardcoded). Keep a 3-step dialog grouped as sheet sections A–F / G–J / K–N; auto-open when not submitted. After submit, students cannot edit — **View Profile** opens `/account/profile/detail` (read-only from `GET api/website/student/profile`). Mobile/state pencils still use `PATCH api/auth/me/details`.
+- **Rationale:** Registration collection is the real contract; one-time submit matches product (course unlock). Sheet defines labels, types, conditionals, and validation.
+- **Alternatives considered:** Keep `PATCH api/auth/me/details` nested JSON; dedicated multi-page registration route; student-facing update after submit (not in Postman).
+- **Consequences:** Soft-block redirects across all student APIs remain out of scope for this change. Admin registration upsert is CMS-only.
+
+### 2026-10-23 — Complete profile UI ahead of expanded API
+- **Decision:** Ship a 3-step Complete/Edit Profile dialog and Request email update UI on `/account/profile`. Dropdown masters live in `src/data/account/profile-options.ts` (verified batch/course lists; degree presets with Other → manual). Submit the full form JSON through `PATCH /api/account/profile` → existing `PATCH api/auth/me/details`. Email update uses stub `POST /api/account/email-update-request` → placeholder `api/auth/me/email-update-request`.
+- **Rationale:** Product needs the form and validation now; backend field contracts for the expanded profile and email-change request are still pending.
+- **Alternatives considered:** Blocking the UI until APIs ship; inventing a second profile PATCH path without a Postman contract.
+- **Consequences:** Superseded for registration fields by 2026-10-26 decision (registration APIs + read-only detail). Email-update stub and mobile/state details PATCH remain.
+
+### 2026-10-19 — Checkout state is order attribution, not a profile update
+- **Decision:** `POST api/website/student/checkout` receives stored `utm_*` fields plus an optional `stateName` (`Maharashtra` or `MH`), and still sends `channel: "WEB"` / `x-channel: WEB`. The browser resolves state from GPS and Google reverse geocoding, or from the states dropdown when location or geocoding is unavailable. Checkout does not call `PATCH api/auth/me/details` for this value. A missing state does not block payment.
+- **Rationale:** The order needs the buyer's current state and campaign params. That state is not the saved profile state.
+- **Alternatives considered:** Reuse the blocking Update State dialog and send `stateId` (rejected — it writes the profile and stops checkout). Send only the profile state (rejected — checkout must use the current location).
+- **Consequences:** Account gates can still require a saved mobile number and profile state. Checkout asks for mobile only, then resolves `stateName` for the checkout payload.
+
+### 2026-10-15 — Search dialog, promo popup, and listing APIs
+- **Decision:** Marketing and account search share one dialog. Queries go through `GET /api/search`, which calls `GET api/website/search` with `scope=website` or `scope=account`. Entity filters include modules the index does not register yet; a 400 for an unknown type shows an empty filter state. The promo dialog and purchase toast soft-fail when their endpoints are empty. Showing the promo, or closing it, suppresses it for 24 hours. Only a manual toast close suppresses the toast for 24 hours. Checkout adds `channel: "WEB"` and `x-channel: WEB` beside UTM fields. Contact submits `examYear` as its own field.
+- **Rationale:** Search needs a server proxy so `API_KEY` stays off the client, and the dialog has to work before the index covers every public module. The popup and purchase feed are not in Postman yet, so the UI hides them instead of inventing content.
+- **Alternatives considered:** Calling the search API from the browser; keeping static listing rows as a fallback.
+- **Consequences:** Backend contract is in `docs/api-requirements-website-ui.md`. Listing pages no longer read `category-landings.json` or `src/data/resources.ts`.
+
+### 2026-10-14 — Static listing pages until APIs exist
+- **Decision:** `/results`, `/testimonials`, and `/success-stories` read flattened `category-landings.json` (parent slug for the category filter). `/resources` reads `src/data/resources.ts`. Page size is two full rows at the widest breakpoint: 10 results (204px cards), 6 testimonials, 6 stories (300px cards), and 8 resources (4-column grid). `BlogHeroSection` and `BlogToolbar` take optional copy and `basePath` so the blog page stays the default.
+- **Rationale:** Listing APIs are not available yet. Existing cards stay fixed-width, so a page size that is not a multiple of the row leaves a short last row on a full page.
+- **Alternatives considered:** One item row per page; copying the blog hero instead of parameterizing it.
+- **Consequences:** Swap the flatten helpers for module services when the APIs land. Category pills still come from `categoriesAtom`, so a CMS slug that does not match a landing slug returns an empty list.
+
+### 2026-10-13 — GPS state, Indian mobile, GTM, and checkout UTM
+- **Decision:** Detected GPS location lives in `detectedLocationAtom` and only prefills `UpdateStateDialog` when the saved state is empty. Reverse geocoding uses `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`; an empty key hides the current-location control and skips the permission prompt. Signup and account mobile updates use `validateIndianMobile` (`Please enter valid indian number`). GTM loads from `NEXT_PUBLIC_GTM_ID` beside the existing Meta Pixel. Any `utm_*` query param is stored in the `rodha_utm` cookie and forwarded as the checkout POST body, with no other fields added.
+- **Rationale:** Saved profile state must not change until the user confirms. The checkout API previously sent `{}`; captured attribution is attached only for keys that were present.
+- **Alternatives considered:** Writing GPS into `userAtom` before save; a shared phone rule for contact forms; inventing non-`utm_*` order fields.
+- **Consequences:** Contact and lead forms still use `validatePhone`. Checkout fails closed to `{}` when the cookie is missing or invalid.
+
+
+### 2026-10-10 — Dashboard Buy links stay plain anchors
+- **Decision:** Dashboard recommendation Buy links render a native `<a href="/api/checkout/buy">` with no `onClick`. In-app destinations stay `Link`.
+- **Rationale:** `AccountRecommendedCard` is a Server Component. An `onClick` that calls `window.location.assign` cannot be serialized into the RSC payload, so `/account/dashboard` renders Next's "This page couldn't load" error on the HTTP production host. Vercel was serving the version that uses `Link` and did not hit that failure. A native anchor already performs a full navigation, which is what checkout needs.
+- **Alternatives considered:** Mark the card `"use client"` (rejected — pulls the tile into the client bundle). Encode the handler as a server action (rejected — checkout must be a document navigation).
+- **Consequences:** Do not pass event handlers from this server card. Cart "Add to Cart" remains a button only when a client parent supplies `onAddToCart`.
+
+### 2026-10-10 — Public origin for auth cookies and checkout redirects
+- **Decision:** Set cookie `Secure` from the request scheme (`x-forwarded-proto`, otherwise the request URL). Build checkout, login, and session-expired redirects with `x-forwarded-host` / `x-forwarded-proto`. Buy links use a same-tab document navigation instead of a client `<Link>` or `router.push`.
+- **Rationale:** Production cookies were always `Secure`, so browsers dropped them on HTTP IP deployments and Buy looked like a no-op. Route Handler redirects built from `request.url` could point at an internal host. App Router soft navigation does not follow `/api/checkout/buy` redirects.
+- **Alternatives considered:** Force `Secure` off in all production (rejected — weakens HTTPS). `SameSite=None` (rejected).
+- **Consequences:** HTTPS deployments stay `Secure`. HTTP IP deployments can store the session. Do not hardcode a public host. `images.dangerouslyAllowLocalIP` is on because this network resolves S3 to NAT64 addresses that Next otherwise rejects; hostnames remain limited to YouTube and `*.s3.ap-south-1.amazonaws.com`.
+
 ### 2026-10-08 — Committed env files, one API URL per environment
 - **Decision:** Commit `.env` (development, `https://innowrap.co.in/rodha/`) and `.env.production` (production, `https://api.rodha.co.in/rodha/`). `scripts/select-env.mjs` copies the file for `APP_ENV` and removes `.env.production` before `next build`. Docker `APP_ENV` and GitLab jobs follow the same split. SMTP passwords stay in `.env.local` / CI secrets, not in git.
 - **Rationale:** Next loads `.env.production` on every production-mode build, so leaving both files in the tree makes development builds call the production API. GitLab-scoped duplicates of `NEXT_PUBLIC_API_BASE_URL` were colliding the same way.
@@ -67,6 +215,12 @@ Format:
 - **Rationale:** Matches Graphy Share Postman payloads, avoids blank/invented UI, and keeps category browse → detail before checkout.
 - **Alternatives considered:** Keep Plans from `pricingPlans`; invent static section defaults; Buy Now → checkout from category cards; show all subcategory masters.
 - **Consequences:** Checkout stays on the detail purchase CTA. Empty subcategory tabs disappear. `CourseCardV2` is a single link (no nested anchors).
+
+### 2026-10-10 — Profile mobile and state via `PATCH api/auth/me/details`
+- **Decision:** `PATCH api/auth/me/state` and `/me/mobile` are retired. Account updates go through `PATCH api/auth/me/details` with `{ stateId?, mobile? }` via BFF `/api/account/state`. At least one field must be a real value. Null, `""`, or an omitted key leaves that field unchanged. Students only. The response is the updated profile and replaces the session user. `UpdateStateDialog` still renders only the fields that are missing (auto popup) or the single pencil field.
+- **Rationale:** One endpoint covers both profile fields and must not overwrite a saved value when the dialog is not editing it.
+- **Alternatives considered:** Keep sending both keys with null for the unused field; call the removed `/me/state` and `/me/mobile` routes.
+- **Consequences:** Partial edits cannot clear mobile or state. The dialog payload matches the fields on screen.
 
 ### 2026-10-06 — State selection via `/auth/me` + shared dialog
 - **Decision:** Collect `stateId` at signup; persist/read via `GET api/auth/me` (`stateId` + nested `state`); update via `PATCH api/auth/me/state` (BFF `/api/account/state`). Account shell hydrates Jotai `userAtom`. Missing `state` opens shared blocking `UpdateStateDialog` (account gate + checkout). States list from `GET api/website/states/dropdown` via `/api/states/dropdown`.
@@ -503,3 +657,107 @@ Format:
 - **Rationale:** Align all content pages to the locked category-page design system without affecting homepage or dark-page patterns.
 - **Alternatives considered:** Keeping per-page card styles; adding light variant to `FacultyListingCard`.
 - **Consequences:** Dark defaults preserved for counselling/FAQ/other forms. Homepage unchanged. Old card files can be deleted in a future cleanup pass.
+
+---
+
+### 2026-11-17 — Discussion Forum: GMAT Club layout, dedicated chrome, no fabricated metrics
+- **Decision:** The forum (`/discussion-forum/*`) uses its own header and 3-column layout instead of the website chrome, and follows the GMAT Club list/table style (Circle card grid and post-card feed dropped). Engagement columns (Likes, Views) and the home Latest/Best Posts render only from real API fields. Missing data hides the column or shows a "pending API" note; it never shows placeholder numbers.
+- **Rationale:** Product chose the compact GMAT reference. The API currently lacks topic likes/views and any cross-group feed (see `docs/discussion-api-gaps.md`), and fake engagement numbers would mislead users.
+- **Alternatives considered:** Dummy values for missing fields; building the home feed by merging per-group requests on the client.
+- **Consequences:** Columns appear automatically once the backend adds `reactionTypeCount` / `viewCount` to topics. The home rail needs `GET /api/app/groups/feed`. `/discussion-forum/groups` and `/discussion-forum/ask` are static segments, so a forum group with seoSlug `groups` or `ask` would be shadowed.
+
+---
+
+### 2026-11-17: Discussion Forum is light (dual tone) and discussion-only
+- **Decision:** The forum uses the light website surfaces (cream page, white cards, beige zebra rows) with dark header, footer and title bands, matching the website mixed theme. The public website exposes only `doubt_forum` discussions; study groups (`group_chat`) and channels (`broadcast_channel`) are removed from the website.
+- **Rationale:** Product request for theme consistency with the main site; group chats and channels are not part of the website scope.
+- **Consequences:** Forum components use neutral/orange light classes, not the dark `bg-bg-*` / `text-text-*` tokens. Group chat / channel APIs stay available to the app, but the website has no UI or service code for them. *(Scope part superseded on 2026-11-30: study groups and channels are back for logged-in users.)*
+
+---
+
+### 2026-11-19 — `x-website-category-id` source for student promocode / discount APIs
+- **Decision:** Package-scoped student calls (package promocodes, cart promocode PATCH, checkout, discount `current` / submit / resubmit) send the package's own `websiteCategoryId` from package detail. Calls with no package context (my discount requests list, form config, request detail, proof links) send `DEFAULT_WEBSITE_CATEGORY_ID` (1), or the request's `item.websiteCategoryId` when known.
+- **Rationale:** The website does not track a "current vertical" for logged-in students; the integration guide says the header is harmless where not checked.
+- **Consequences:** If the backend starts filtering the student request list by this header, the dashboard would only show MBA requests — revisit then. The checkout page makes one extra package-detail call to learn the vertical (cart items do not carry it).
+
+### 2026-11-20 — Account student APIs always send `x-website-category-id`
+- **Decision:** Every `api/website/student/*` account call (cart CRUD, checkout pay/verify, orders, profile, password, registration, discount, dashboard, courses, package upgrades) sends `x-website-category-id` via `websiteCategoryHeaders()` (package vertical when known, else default `1`). Auth `api/auth/me*` and Graphy SSO stay without it.
+- **Rationale:** Backend requires the header on account-side vertical APIs (discount form, checkout); sending it consistently avoids missing-header 400s.
+- **Consequences:** Buy Now BFF reads `categoryId` query / header (default 1). Verify accepts `websiteCategoryId` in the JSON body like pay.
+
+### 2026-12-02 — Selected exam vertical drives account APIs + Graphy SSO
+- **Decision:** Website Header and AccountHeader share an exam switcher. Selection is stored in `rodha_website_category_id` (cookie) + `selectedWebsiteCategoryIdAtom`. Student APIs without a package vertical use `preferredWebsiteCategoryHeaders()` (cookie, else `1`). Graphy SSO sends `?websiteCategoryId=` for the selected vertical (Multi Account collection).
+- **Rationale:** Multi-Graphy accounts (MBA=1, CLAT=3, IPMAT=4, SSC=5) need the live exam context, not a hardcoded MBA default.
+- **Consequences:** Switching exam on account refreshes SSR data; on the website it navigates to `/category/:slug` and keeps the preference. Package-scoped calls still prefer the package's own `websiteCategoryId`.
+
+### 2026-12-07 — Homepage is `/` again
+- **Decision:** Set `NEXT_PUBLIC_DEFAULT_HOME_PATH=/` (and `getDefaultHomePath` / `next.config` fallback to `/`) so the marketing HomePage is public. `/category/cat` remains the MBA landing, not a home redirect.
+- **Rationale:** Home was temporarily redirected to MBA while the homepage was hidden; product now wants `/` live again.
+
+### 2026-12-07 — Graphy opens prefer SSO launch over static hosts
+- **Decision:** Live Classroom / takeUrl opens call `POST api/graphy/sso/launch` with `websiteCategoryId` + `landingPath` and use returned `graphy.ssoUrl`. Static `GRAPHY_ACCOUNT_ORIGINS` is fallback only when launch/GET SSO has no host.
+- **Rationale:** Multi-account hosts are owned by the backend per selected exam; FE must not hardcode the wrong Graphy domain after category switch.
+- **Consequences:** Assigned course detail switches exam → navigate to `/account/courses` so the previous category's course page is not kept open.
+
+### 2026-12-07 — Group reactions use admin master ids
+- **Decision:** Discussion reactions load active types from `GET api/app/group-reactions` and react with `reaction_type_id` + `group_id`. Message UI uses `reactionCounts` chips and `myReactionTypeId`; hardcoded like/dislike buttons are removed.
+- **Rationale:** Backend replaced string like/dislike with a managed master (docs/FE_INTEGRATION_GROUP_REACTIONS.md).
+- **Consequences:** Admin can add/deactivate emojis without a FE deploy; inactive types still show on old messages but not in the picker.
+
+### 2026-12-07 — Graphy launch URLs use category account origins
+- **Decision:** `src/lib/graphy/accounts.ts` maps `websiteCategoryId` → Graphy origin (MBA `rodha.graphy.com`, CLAT `clat.rodha.co.in`, IPMAT `ipmat.rodha.co.in`, SSC `ssc.rodha.co.in`). Live Classroom, course Open, content cards, and live Join rewrite known Graphy hosts onto that origin and SSO with the selected category. `NEXT_PUBLIC_GRAPHY_DASHBOARD_URL` supplies only the dashboard path (default `/t/u/activeCourses`).
+- **Rationale:** SSO was already category-aware, but redirects still opened the static MBA host after exam switcher changes.
+- **Consequences:** Adding a Graphy account requires updating `GRAPHY_ACCOUNT_ORIGINS`. Prefer API `takeUrl` path/query; FE owns the host.
+
+### 2026-12-02 — Web FCM scaffold before backend token API
+- **Decision:** Integrate Firebase Messaging on the website now (`FcmProvider`, generated SW, BFF `/api/account/fcm-token`). When upstream FCM routes are missing (404/501), treat registration as `pending` and keep the token in `localStorage`.
+- **Rationale:** Forum/channels rely on FCM (Socket.IO is `group_chat` only). FE can ship permission + token acquisition while backend finishes the upsert endpoint.
+- **Consequences:** Push is inactive until Firebase env + backend API are both live. Empty Firebase env disables the provider entirely.
+
+### 2026-12-02 — Student notifications via list API (no unread count)
+- **Decision:** Account Bell loads `GET api/notifications/student/list` through BFF `/api/account/notifications`. Opening the dropdown clears a local unread hint; there is no separate mark-read or unread-count endpoint (list fetch marks returned items seen). FCM register/unregister use `api/notifications/fcm/register|unregister`.
+- **Rationale:** Matches shipped notifications API. Unread badge is best-effort from foreground FCM (`rodha:fcm-message`) only.
+- **Consequences:** Refreshing without opening the dropdown does not clear server-side `seen`. Admin/mentor list paths stay unused on the student shell.
+
+### 2026-12-02 — Same-origin Socket.IO proxy for HTTPS sites
+- **Decision:** When `NEXT_PUBLIC_SOCKET_BASE_URL` is plain HTTP and the page is HTTPS, the client dials same-origin `/api/realtime/socket` (polling only). A Route Handler proxies to the Node `/socket.io` host. Vercel `/socket.io` rewrites were abandoned (404 / 308 trailing-slash).
+- **Rationale:** Browsers block mixed content (HTTPS → HTTP). Vercel rewrite to `/socket.io` did not proxy Engine.IO correctly on the preview host.
+- **Consequences:** Prefer a real `wss://` socket host later. Ensure `NEXT_PUBLIC_SOCKET_BASE_URL` is set in Vercel env. `maxDuration=60` on the proxy helps long-poll.
+
+### 2026-11-23 — One checkout session for the sidebar and the checkout page
+- **Decision:** `src/lib/checkout/load-session.ts` builds a `CheckoutSession` (cart, add-ons, offers, discount state, student) for `/account/checkout` and `/api/checkout/session`. `useCheckout` + `CheckoutPanel` render both. Opening the sidebar re-adds the line (live prices, best promocode) and carries over still-valid add-ons and a better typed coupon.
+- **Rationale:** The sidebar must match the checkout page in features and errors without a second implementation.
+- **Alternatives considered:** Embedding the account page; a separate drawer implementation; reusing the stale cart line.
+- **Consequences:** A coupon the student removed is re-applied when the sidebar is reopened, as the buy route already did. Razorpay lives in `src/lib/checkout/razorpay.ts`, shared with package upgrade.
+
+### 2026-11-23 — Card Buy Now deep-links to the package page sidebar
+- **Decision:** `packageBuyNowHref` returns `/courses/:slug?checkout=1`; `PackageCheckoutProvider` opens the sidebar while the param is present and removes it on close. The first OTP and every resend use `email-otp/resend`.
+- **Rationale:** One purchase flow for guests and students, with no second click on the purchase card.
+- **Consequences:** Card links no longer change the cart on navigation (the buy route did). A reload while the sidebar is open keeps it open. The buy route stays for packages without a slug and old links.
+
+### 2026-11-24 — Course and package images are 16:9
+- **Decision:** All course/package images render in an `aspect-video` box with `object-cover`, thumbnails included.
+- **Rationale:** Admin uploads every course and package image at 16:9, so the frame must match to avoid cropping.
+- **Alternatives considered:** `object-contain` (letterboxes any image that is not 16:9).
+- **Consequences:** An image uploaded in another ratio is still cropped; fix it in admin. Faculty, blog, resource and test series cards keep their own ratios.
+
+### 2026-11-25 — One student gate, read from `auth/me`
+- **Decision:** Email verification, mobile verification and registration are one gate (`StudentGateProvider`) fed by `GET auth/me`. The dashboard is no longer polled for registration status. Soft-block bodies (201 + `errors.code`) are raised as `ApiError` 423.
+- **Rationale:** `auth/me` has all three statuses and stays callable while soft-blocked; the dashboard does not. 423 is not 401/403 (which would log the student out) and not 400/409 (which the checkout treats as a stale cart).
+- **Alternatives considered:** A separate provider per gate (stacked dialogs); reading codes in each component.
+- **Consequences:** Public pages show overdue gates as reminders; they open at once when a call is refused. BFF routes should pass API statuses on (`bffErrorResponse`).
+
+### 2026-11-25 — A wrong OTP is 400 from the BFF
+- **Decision:** The API answers 401 to a wrong OTP. The verify BFF checks `auth/me`: session alive → 400 with the API message, otherwise 401.
+- **Rationale:** `fetchAuthed` ends the session on 401.
+- **Consequences:** One extra call on a wrong code.
+
+### 2026-11-25 — Every student may register; `required` only prompts
+- **Decision:** The sidebar and profile "Complete registration" buttons show until the form is submitted. The popup and the block follow `required` / `overdue` (registrationActive package, not submitted).
+- **Rationale:** Product decision: students with no registrationActive package may still fill the form.
+- **Consequences:** Without an enrolled package, Course / Batch Enrolled show "—" and Books is hidden unless the API sets `requiresBooks`.
+
+### 2026-12-02 — One Jotai store per shell
+- **Decision:** Account and website shells use the single `WebsiteStoreProvider` store. Nested providers (e.g. `AccountUserProvider`) hydrate atoms into it and never mount their own `<Provider>`.
+- **Rationale:** A nested store hid the account ExamSwitcher and pinned the selected category to the default.
+- **Consequences:** Client callers without a known package vertical send no category header, so BFFs read the selected-exam cookie.

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
 import { AppToaster } from "@/components/providers/AppToaster";
+import { FcmProvider } from "@/components/providers/FcmProvider";
+import { RealtimeProvider } from "@/components/providers/RealtimeProvider";
+import { GoogleTagManager } from "@/components/providers/GoogleTagManager";
 import { MetaPixel } from "@/components/providers/MetaPixel";
+import { UtmCapture } from "@/components/providers/UtmCapture";
 import { organizationJsonLd, webSiteJsonLd } from "@/lib/structured-data";
 import { SITE_URL } from "@/lib/constants";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo";
@@ -71,6 +75,9 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${inter.variable} ${montserrat.variable} dark`}
+      // Browser extensions (e.g. screen recorders) add attributes to <html>
+      // before hydration; this only ignores attribute diffs on this element.
+      suppressHydrationWarning
     >
       <body className="min-h-screen bg-bg-primary text-text-primary font-sans antialiased">
         <script
@@ -87,7 +94,11 @@ export default function RootLayout({
           }}
         />
 
-        {children}
+        <GoogleTagManager />
+        <UtmCapture />
+        <RealtimeProvider>
+          <FcmProvider>{children}</FcmProvider>
+        </RealtimeProvider>
         <AppToaster />
         <MetaPixel />
       </body>

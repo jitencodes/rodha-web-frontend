@@ -4,6 +4,7 @@ import {
   getApiRevalidateSeconds,
   getApiSource,
 } from "@/lib/api/env";
+import { isSoftBlockBody, SOFT_BLOCK_STATUS } from "@/lib/api/soft-block";
 import { ApiError, type ApiEnvelope } from "@/lib/api/types";
 
 export interface ApiGetOptions {
@@ -15,16 +16,22 @@ export interface ApiGetOptions {
   accessToken?: string;
   /** Force no-store (authenticated GETs). */
   cache?: RequestCache;
+  /** Extra request headers (e.g. `x-website-category-id`). */
+  headers?: Record<string, string>;
 }
 
 export interface ApiMutateOptions {
   signal?: AbortSignal;
   accessToken?: string;
+  headers?: Record<string, string>;
+  /** Optional JSON body for DELETE requests that need one. */
+  body?: string;
 }
 
 function buildHeaders(options: {
   accessToken?: string;
   json?: boolean;
+  extra?: Record<string, string>;
 }): HeadersInit {
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -39,6 +46,9 @@ function buildHeaders(options: {
   }
   if (options.accessToken) {
     headers.Authorization = `Bearer ${options.accessToken}`;
+  }
+  if (options.extra) {
+    Object.assign(headers, options.extra);
   }
   return headers;
 }
@@ -69,7 +79,7 @@ async function parseEnvelope<T>(
   if (!envelope || envelope.success !== true) {
     throw new ApiError(
       envelope?.message || `API returned unsuccessful response for ${path}`,
-      response.status,
+      isSoftBlockBody(body) ? SOFT_BLOCK_STATUS : response.status,
       body
     );
   }
@@ -96,7 +106,10 @@ export async function apiGet<T>(
   const normalizedPath = path.startsWith("/") ? path.slice(1) : path;
   const url = `${baseUrl}${normalizedPath}`;
 
-  const headers = buildHeaders({ accessToken: options.accessToken });
+  const headers = buildHeaders({
+    accessToken: options.accessToken,
+    extra: options.headers,
+  });
   const revalidate = options.revalidate ?? getApiRevalidateSeconds();
   const useNoStore =
     options.cache === "no-store" || Boolean(options.accessToken);
@@ -140,6 +153,7 @@ export async function apiPost<TResponse, TBody>(
     headers: buildHeaders({
       accessToken: options.accessToken,
       json: true,
+      extra: options.headers,
     }),
     body: JSON.stringify(body),
     signal: options.signal,
@@ -170,6 +184,7 @@ export async function apiPatch<TResponse, TBody>(
     headers: buildHeaders({
       accessToken: options.accessToken,
       json: true,
+      extra: options.headers,
     }),
     body: JSON.stringify(body),
     signal: options.signal,
@@ -194,9 +209,49 @@ export async function apiDelete<TResponse>(
   const normalizedPath = path.startsWith("/") ? path.slice(1) : path;
   const url = `${baseUrl}${normalizedPath}`;
 
+  const hasBody = typeof options.body === "string";
   const response = await fetch(url, {
     method: "DELETE",
-    headers: buildHeaders({ accessToken: options.accessToken }),
+    headers: buildHeaders({
+      accessToken: options.accessToken,
+      json: hasBody,
+      extra: options.headers,
+    }),
+    body: hasBody ? options.body : undefined,
+    signal: options.signal,
+    cache: "no-store",
+  });
+
+  return parseEnvelope<TResponse>(path, response);
+}
+
+/**
+ * Multipart POST — do not set Content-Type (boundary is set by fetch).
+ * Used for profile picture, forum message attachments, etc.
+ */
+export async function apiPostFormData<TResponse>(
+  path: string,
+  form: FormData,
+  options: ApiMutateOptions = {}
+): Promise<TResponse> {
+  const baseUrl = getApiBaseUrl();
+  if (!baseUrl) {
+    throw new ApiError(
+      "NEXT_PUBLIC_API_BASE_URL is not configured",
+      0
+    );
+  }
+
+  const normalizedPath = path.startsWith("/") ? path.slice(1) : path;
+  const url = `${baseUrl}${normalizedPath}`;
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: buildHeaders({
+      accessToken: options.accessToken,
+      extra: options.headers,
+    }),
+    body: form,
     signal: options.signal,
     cache: "no-store",
   });
@@ -224,6 +279,34 @@ export async function apiGetOrNull<T>(
   try {
     return await apiGet<T>(path, options);
   } catch (error) {
+    // #region agent log
+    {
+      const status =
+        error instanceof ApiError ? error.status : undefined;
+      fetch("http://127.0.0.1:7331/ingest/539f300b-4ba6-49bb-83d3-9fd84c4ec31d", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Debug-Session-Id": "227c1e",
+        },
+        body: JSON.stringify({
+          sessionId: "227c1e",
+          runId: "pre-fix",
+          hypothesisId: "A",
+          location: "client.ts:apiGetOrNull:catch",
+          message: "apiGetOrNull soft-fail",
+          data: {
+            path,
+            status,
+            isApiError: error instanceof ApiError,
+            errorMessage:
+              error instanceof Error ? error.message : String(error),
+          },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {});
+    }
+    // #endregion
     if (process.env.NODE_ENV === "development") {
       console.warn(`[apiGetOrNull] ${path}`, error);
     }

@@ -12,9 +12,13 @@ import {
   Package,
   ShoppingBag,
   UserRound,
+  UserRoundPen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_SUPPORT_CARD } from "@/data/account/user";
+import { ACCOUNT_PROFILE_PAGE_COPY } from "@/data/account/profile";
+import { useRegistrationIncomplete } from "@/hooks/useRegistrationIncomplete";
+import { requestOpenRegistrationDialog } from "@/lib/student-gate";
 
 type AccountSidebarProps = {
   open: boolean;
@@ -24,6 +28,8 @@ type AccountSidebarProps = {
 function isProductsRoute(pathname: string) {
   return (
     pathname.startsWith("/account/courses") ||
+    pathname.startsWith("/account/packages") ||
+    pathname.startsWith("/account/course-changes") ||
     pathname.startsWith("/account/test-series")
   );
 }
@@ -47,11 +53,15 @@ export function AccountSidebar({ open, onClose }: AccountSidebarProps) {
     pathname.startsWith("/account/courses") &&
     (tab === null ||
       tab === "continue" ||
-      tab === "continue-watching");
+      tab === "continue-watching" ||
+      tab === "archived");
   const buyActive =
     pathname.startsWith("/account/courses") &&
     (tab === "buy" || tab === "buy-courses");
+  const managePackagesActive = pathname.startsWith("/account/packages");
+  const courseChangesActive = pathname.startsWith("/account/course-changes");
   const testSeriesActive = pathname.startsWith("/account/test-series");
+  const registrationIncomplete = useRegistrationIncomplete();
 
   return (
     <aside
@@ -128,6 +138,20 @@ export function AccountSidebar({ open, onClose }: AccountSidebarProps) {
               >
                 Buy Courses
               </SidebarSubLink>
+              <SidebarSubLink
+                href="/account/packages"
+                active={managePackagesActive}
+                onClick={onClose}
+              >
+                Manage Packages
+              </SidebarSubLink>
+              <SidebarSubLink
+                href="/account/course-changes"
+                active={courseChangesActive}
+                onClick={onClose}
+              >
+                Course Switch Requests
+              </SidebarSubLink>
               {/* Test Series hidden from My Products (Graphy integration). */}
               {false && (
                 <SidebarSubLink
@@ -164,6 +188,22 @@ export function AccountSidebar({ open, onClose }: AccountSidebarProps) {
         >
           My Profile
         </SidebarLink>
+
+        {registrationIncomplete ? (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              requestOpenRegistrationDialog();
+            }}
+            className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-[var(--account-radius)] border border-[var(--account-accent)] px-3 py-2.5 text-left text-[14px] font-semibold text-[var(--account-accent)] transition-colors hover:bg-[var(--account-nav-active-bg)]"
+          >
+            <UserRoundPen className="size-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
+            <span className="flex-1">
+              {ACCOUNT_PROFILE_PAGE_COPY.completeRegistrationLabel}
+            </span>
+          </button>
+        ) : null}
       </nav>
 
       <div className="shrink-0 p-3">

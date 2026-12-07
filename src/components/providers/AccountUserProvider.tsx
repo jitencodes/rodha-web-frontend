@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Provider, useSetAtom } from "jotai";
-import { createStore } from "jotai/vanilla";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useHydrateAtoms } from "jotai/utils";
+import { userHasState } from "@/lib/api/modules/auth/mapper";
 import type { AuthUserViewModel } from "@/lib/api/modules/auth/types";
-import { userAtom } from "@/lib/store/user";
+import { detectCurrentState } from "@/lib/geo/detect-current-state";
+import { getGoogleMapsApiKey } from "@/lib/constants";
+import { detectedLocationAtom, userAtom } from "@/lib/store/user";
 
 function HydrateUser({
   user,
@@ -22,7 +25,32 @@ function HydrateUser({
   return <>{children}</>;
 }
 
-/** Jotai provider for account routes — seeds `userAtom` from `/auth/me`. */
+function DetectCurrentState() {
+  const user = useAtomValue(userAtom);
+  const setDetected = useSetAtom(detectedLocationAtom);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    if (!getGoogleMapsApiKey()) return;
+    if (!user || userHasState(user)) return;
+    started.current = true;
+    void detectCurrentState().then((location) => {
+      if (location) setDetected(location);
+    });
+  }, [user, setDetected]);
+
+  return null;
+}
+
+/**
+ * Seeds `userAtom` from `/auth/me` into the surrounding Jotai store.
+ *
+ * Renders inside `WebsiteStoreProvider` and must NOT mount its own
+ * `<Provider>`: a nested store shadows `categoriesAtom` /
+ * `selectedWebsiteCategoryIdAtom`, which hid the account ExamSwitcher and
+ * pinned the selected category to the default.
+ */
 export function AccountUserProvider({
   user,
   children,
@@ -30,15 +58,12 @@ export function AccountUserProvider({
   user: AuthUserViewModel | null;
   children: ReactNode;
 }) {
-  const storeRef = useRef<ReturnType<typeof createStore> | null>(null);
-  if (!storeRef.current) {
-    storeRef.current = createStore();
-    storeRef.current.set(userAtom, user);
-  }
+  useHydrateAtoms([[userAtom, user]]);
 
   return (
-    <Provider store={storeRef.current}>
-      <HydrateUser user={user}>{children}</HydrateUser>
-    </Provider>
+    <HydrateUser user={user}>
+      <DetectCurrentState />
+      {children}
+    </HydrateUser>
   );
 }

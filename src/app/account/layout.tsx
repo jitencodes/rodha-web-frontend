@@ -1,20 +1,36 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { AccountShell } from "@/components/account/AccountShell";
 import { getCurrentUser } from "@/lib/api/modules/auth/service";
+import { getActiveCategories } from "@/lib/api/modules/categories/service";
 import { getStudentProfile } from "@/lib/api/modules/student/profile/service";
 import type { AuthUserViewModel } from "@/lib/api/modules/auth/types";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
 import { getAccessToken, getSessionUser } from "@/lib/auth/server-session";
 import { isUnauthorizedError } from "@/lib/auth/require-student";
 import "@/components/account/account-theme.css";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: { index: false, follow: false },
+  },
+};
 
 export default async function AccountLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const sessionUser = await getSessionUser();
-  const accessToken = await getAccessToken();
+  const [sessionUser, accessToken, categories, selectedCategoryId] =
+    await Promise.all([
+      getSessionUser(),
+      getAccessToken(),
+      getActiveCategories().catch(() => []),
+      getPreferredWebsiteCategoryId(),
+    ]);
 
   let authUser: AuthUserViewModel | null = sessionUser;
   let fullName = sessionUser?.fullName?.trim() || "Student";
@@ -52,6 +68,8 @@ export default async function AccountLayout({
       <AccountShell
         user={{ fullName, avatarUrl }}
         authUser={authUser}
+        categories={categories}
+        selectedCategoryId={selectedCategoryId}
       >
         {children}
       </AccountShell>

@@ -1,8 +1,9 @@
-import Image from "next/image";
+import { AppImage } from "@/components/ui/AppImage";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { FacultyIcon } from "@/lib/faculty-icons";
+import { htmlToPlainText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import type { Course, Faculty } from "@/lib/types";
 
@@ -24,6 +25,7 @@ export function CourseHeroSection({
   className,
 }: CourseHeroSectionProps) {
   const highlights = course.highlights ?? [];
+  const plainDescription = htmlToPlainText(course.description);
 
   return (
     <div className={cn("relative", className)}>
@@ -43,7 +45,7 @@ export function CourseHeroSection({
         {categoryLabel}
       </Badge>
 
-      <h1 className="mt-4 text-[32px] sm:text-[40px] md:text-hero font-bold leading-[1.1] tracking-tight text-text-primary">
+      <h1 className="mt-4 text-[26px] sm:text-[40px] md:text-hero font-bold leading-[1.1] tracking-tight text-text-primary">
         {course.title}
       </h1>
 
@@ -55,9 +57,11 @@ export function CourseHeroSection({
         </p>
       )}
 
-      <p className="mt-3 max-w-2xl text-body leading-relaxed text-text-muted">
-        {course.description}
-      </p>
+      {plainDescription ? (
+        <p className="mt-3 max-w-2xl text-body leading-relaxed text-text-muted line-clamp-2">
+          {plainDescription}
+        </p>
+      ) : null}
 
       {highlights.length > 0 && (
         <ul className="mt-6 flex flex-wrap gap-3 md:gap-4">
@@ -91,7 +95,7 @@ export function CourseHeroSection({
                   className="group flex items-center gap-2.5"
                 >
                   <span className="relative h-10 w-10 overflow-hidden rounded-full border border-white/15 bg-bg-tertiary">
-                    <Image
+                    <AppImage
                       src={
                         member.image ||
                         "/assets/images/placeholders/faculty-avatar.svg"

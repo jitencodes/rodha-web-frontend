@@ -166,3 +166,142 @@ export function courseJsonLd(course: {
     },
   };
 }
+
+export function webPageJsonLd(page: {
+  name: string;
+  description: string;
+  url: string;
+}): JsonLd {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: page.name,
+    description: page.description,
+    url: `${SITE_URL}${page.url === "/" ? "" : page.url}`,
+    isPartOf: {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
+  };
+}
+
+export function collectionPageJsonLd(page: {
+  name: string;
+  description: string;
+  url: string;
+  items?: Array<{ name: string; url: string }>;
+}): JsonLd {
+  const list = page.items?.filter((item) => item.name && item.url) ?? [];
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: page.name,
+    description: page.description,
+    url: `${SITE_URL}${page.url}`,
+    mainEntity:
+      list.length > 0
+        ? {
+            "@type": "ItemList",
+            itemListElement: list.map((item, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: item.name,
+              url: item.url.startsWith("http")
+                ? item.url
+                : `${SITE_URL}${item.url}`,
+            })),
+          }
+        : undefined,
+  };
+}
+
+type ForumCommentInput = {
+  text: string;
+  datePublished: string;
+  authorName: string;
+  /** Absolute or site-relative URL (often `#reply-{id}`). */
+  url?: string;
+  comments?: ForumCommentInput[];
+};
+
+function absoluteForumUrl(pathOrUrl: string): string {
+  if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
+    return pathOrUrl;
+  }
+  return `${SITE_URL}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
+}
+
+function forumCommentJsonLd(comment: ForumCommentInput): JsonLd {
+  const nested = (comment.comments ?? [])
+    .filter((item) => item.text && item.authorName && item.datePublished)
+    .map(forumCommentJsonLd);
+
+  return {
+    "@type": "Comment",
+    text: comment.text,
+    datePublished: comment.datePublished,
+    author: {
+      "@type": "Person",
+      name: comment.authorName,
+    },
+    ...(comment.url ? { url: absoluteForumUrl(comment.url) } : {}),
+    ...(nested.length ? { comment: nested } : {}),
+  };
+}
+
+/**
+ * Google DiscussionForumPosting for public topic threads
+ * (https://developers.google.com/search/docs/appearance/structured-data/discussion-forum).
+ */
+export function discussionForumPostingJsonLd(post: {
+  headline: string;
+  text: string;
+  url: string;
+  datePublished: string;
+  dateModified?: string;
+  authorName: string;
+  commentCount?: number;
+  comments?: ForumCommentInput[];
+}): JsonLd {
+  const pageUrl = absoluteForumUrl(post.url);
+  const comments = (post.comments ?? [])
+    .filter((item) => item.text && item.authorName && item.datePublished)
+    .map(forumCommentJsonLd);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "DiscussionForumPosting",
+    headline: post.headline,
+    text: post.text,
+    url: pageUrl,
+    mainEntityOfPage: pageUrl,
+    datePublished: post.datePublished,
+    ...(post.dateModified ? { dateModified: post.dateModified } : {}),
+    author: {
+      "@type": "Person",
+      name: post.authorName || "Rodha student",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: `${SITE_URL}/assets/images/rodha-logo.webp`,
+    },
+    isPartOf: {
+      "@type": "WebSite",
+      name: SITE_NAME,
+      url: SITE_URL,
+    },
+    ...(typeof post.commentCount === "number"
+      ? {
+          interactionStatistic: {
+            "@type": "InteractionCounter",
+            interactionType: "https://schema.org/CommentAction",
+            userInteractionCount: post.commentCount,
+          },
+        }
+      : {}),
+    ...(comments.length ? { comment: comments } : {}),
+  };
+}

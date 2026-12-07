@@ -1,3 +1,5 @@
+import type { OrderAddonViewModel } from "@/lib/api/modules/addons/types";
+
 /**
  * Typed models for the Student Account Dashboard (static foundation).
  * Listing pages that reuse marketing cards also use `Course` / `TestSeriesItem`
@@ -71,6 +73,7 @@ export interface RecommendedProduct {
   originalPrice: number;
   /** Whole-number percent off, e.g. 38 */
   discountPercent: number;
+  appliedCouponCode?: string;
   href: string;
   /** Buy Now / View Course destination when it differs from the card href. */
   ctaHref?: string;
@@ -97,7 +100,20 @@ export interface AccountOrder {
   paymentStatusLabel: string;
   amount: number;
   thumbnail?: string;
+  /** Invoice PDF link, when generated. */
   href?: string;
+  /** Paid: an invoice can be fetched or (re)generated. */
+  invoiceAvailable?: boolean;
+  /** Invoice row exists but its PDF is still on the queue. */
+  invoiceGenerating?: boolean;
+  /** `kind: UPGRADE` order. */
+  isUpgrade?: boolean;
+  /** Add-ons bought in this order. */
+  addons?: OrderAddonViewModel[];
+  /** Add-ons for a package the student already owned. */
+  addonsOnly?: boolean;
+  /** Paid, but a course or add-on could not be given (retry available). */
+  deliveryFailed?: boolean;
 }
 
 export interface CartItemMeta {

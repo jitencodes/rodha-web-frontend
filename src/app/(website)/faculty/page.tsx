@@ -3,8 +3,8 @@ import { FacultyHeroSection } from "@/components/sections/FacultyHeroSection";
 import { FacultyWhySection } from "@/components/sections/FacultyWhySection";
 import { CTABandV2Decorative } from "@/components/sections/CTABandV2Decorative";
 import { RevealGroup } from "@/components/ui/RevealGroup";
-import { breadcrumbJsonLd } from "@/lib/structured-data";
 import { buildPageMetadata } from "@/lib/seo";
+import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/structured-data";
 import { FacultyListingClient } from "./FacultyListingClient";
 import { getFacultyPage } from "@/lib/api/modules/faculty/service";
 import { getActiveCategories } from "@/lib/api/modules/categories/service";
@@ -101,6 +101,23 @@ export default async function FacultyPage({ searchParams }: FacultyPageProps) {
           ),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            collectionPageJsonLd({
+              name: "Our Faculty — Rodha",
+              description:
+                "Meet Rodha's expert faculty across MBA, Law, Banking, IPMAT, and Skill House programs.",
+              url: "/faculty",
+              items: (facultyPage?.items ?? []).map((member) => ({
+                name: member.name,
+                url: `/faculty/${member.slug}`,
+              })),
+            })
+          ),
+        }}
+      />
 
       <FacultyHeroSection banner={facultyPage?.banner ?? null} />
 
@@ -122,7 +139,7 @@ export default async function FacultyPage({ searchParams }: FacultyPageProps) {
           title="Ready to Begin Your Journey?"
           subtitle="Book a Demo Class or Explore our Courses."
           backgroundImage="/assets/images/background/cta background image.JPG"
-          decorativeImage="/assets/images/about us/award-to-boy.png"
+          decorativeImage="/assets/images/about us/award-to-girl.png"
           primaryAction={{ label: "Book a Demo Class", href: "/contact" }}
           secondaryAction={{ label: "Explore Courses", href: "/category/cat" }}
           className="reveal-child reveal-delay-1"

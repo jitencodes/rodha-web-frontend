@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAccessToken } from "@/lib/auth/server-session";
-import {
-  refreshEnrollments,
-  verifyRazorpayPayment,
-} from "@/lib/api/modules/student/cart/service";
-import { ApiError } from "@/lib/api/types";
+import { verifyRazorpayPayment } from "@/lib/api/modules/student/cart/service";
+import { readWebsiteCategoryId } from "@/lib/api/website-category.server";
+import { bffErrorResponse } from "@/lib/http/bff-response";
 
 export const runtime = "nodejs";
 
@@ -37,6 +35,12 @@ export async function POST(request: Request) {
     typeof payload.razorpay_signature === "string"
       ? payload.razorpay_signature
       : "";
+  // Explicit package vertical, else header / selected-exam cookie (never a hard default).
+  const websiteCategoryId =
+    typeof payload.websiteCategoryId === "number" ||
+    typeof payload.websiteCategoryId === "string"
+      ? payload.websiteCategoryId
+      : await readWebsiteCategoryId(request);
 
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     return NextResponse.json(
@@ -46,22 +50,17 @@ export async function POST(request: Request) {
   }
 
   try {
-    const verified = await verifyRazorpayPayment(accessToken, {
-      razorpay_order_id,
-      razorpay_payment_id,
-      razorpay_signature,
-    });
-    try {
-      await refreshEnrollments(accessToken);
-    } catch {
-      // non-blocking
-    }
+    const verified = await verifyRazorpayPayment(
+      accessToken,
+      {
+        razorpay_order_id,
+        razorpay_payment_id,
+        razorpay_signature,
+      },
+      websiteCategoryId
+    );
     return NextResponse.json({ ok: true, ...verified });
   } catch (error) {
-    const message =
-      error instanceof ApiError
-        ? error.message
-        : "Payment verification failed";
-    return NextResponse.json({ ok: false, error: message }, { status: 502 });
+    return bffErrorResponse(error, "Payment verification failed");
   }
 }

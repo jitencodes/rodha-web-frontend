@@ -8,7 +8,7 @@ import { SectionHeaderV2 } from "@/components/sections/SectionHeaderV2";
 import { CTABandV2Decorative } from "@/components/sections/CTABandV2Decorative";
 import { RevealGroup } from "@/components/ui/RevealGroup";
 
-import { breadcrumbJsonLd } from "@/lib/structured-data";
+import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/structured-data";
 import { EXTERNAL_URLS } from "@/lib/constants";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -102,6 +102,23 @@ export default async function BlogPage({
           ),
         }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            collectionPageJsonLd({
+              name: "Blog — Rodha",
+              description:
+                "CAT, IPMAT, and SSC preparation guides from Rodha.",
+              url: "/blog",
+              items: pageItems.map((post) => ({
+                name: post.title,
+                url: `/blog/${post.slug}`,
+              })),
+            })
+          ),
+        }}
+      />
 
       <BlogHeroSection />
 
@@ -158,6 +175,7 @@ export default async function BlogPage({
             {!isDefaultView && (
               <Link
                 href="/blog"
+                scroll={false}
                 className="text-body-sm font-medium text-orange-500 hover:text-orange-600 transition-colors"
               >
                 Clear filters
@@ -192,6 +210,7 @@ export default async function BlogPage({
 
               <Link
                 href="/blog"
+                scroll={false}
                 className="inline-block mt-5 text-body-sm font-medium text-orange-500 hover:text-orange-600 transition-colors"
               >
                 Clear filters
@@ -205,6 +224,7 @@ export default async function BlogPage({
               totalPages={totalPages}
               basePath="/blog"
               query={queryForPagination}
+              scroll={false}
               variant="light"
               className="pt-8"
             />
@@ -219,7 +239,7 @@ export default async function BlogPage({
           title="Ready to Begin Your Journey?"
           subtitle="Explore our programs or connect with Rodha Buddy for personalised guidance."
           backgroundImage="/assets/images/background/cta background image.JPG"
-          decorativeImage="/assets/images/about us/award-to-boy.png"
+          decorativeImage="/assets/images/about us/award-to-girl.png"
           primaryAction={{
             label: "Explore Courses",
             href: "/category/cat",
