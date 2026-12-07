@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const categorySlugs = ["cat", "ipmat", "clat", "ssc", "skillhouse"] as const;
 const buildTime = new Date().toISOString();
 const defaultHomePath =
-  process.env.NEXT_PUBLIC_DEFAULT_HOME_PATH?.trim() || "/category/cat";
+  process.env.NEXT_PUBLIC_DEFAULT_HOME_PATH?.trim() || "/";
 
 const nextConfig: NextConfig = {
   /**
