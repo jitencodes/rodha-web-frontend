@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-08 (home category switcher + results loop)
+**Last updated:** 2026-12-08 (results infinite loop + /results CTA)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Home results infinite forward loop + CTA (2026-12-08):** Results carousel clones edge slides so autoplay/arrows keep moving forward (no rewind). Banner / impact / nav “View results” links go to `/results?category={slug}` instead of removed category `#results` anchors.
 - **Public vs account exam switcher + home polish (2026-12-08):** Website header/mobile category dropdown is path-only (“Select category” on home, slug selected on `/category/:slug`) and does not write the preference cookie; account `ExamSwitcher` still persists MBA-default preference. Home category cards link to category pages (no counselling modal), center when they fit, and results banners autoplay every 3s with loop + pointer arrows.
 - **Checkout promocode list refresh (2026-12-08):** Available offers came only from the initial session load (`GET …/packages/:id/promocodes`). Addon / coupon BFF responses now refetch and return `promocodeOptions`; `useCheckout.applyCart` updates the list when add-ons change or a promo is applied/removed.
 - **Package groups/channels + checkout fulfill errors (2026-12-08):** Package detail maps API `groups` / `channels` (`{ id, name }`) and shows a “Groups & Channels” block (links to study-group / channel spaces). After Razorpay, verify failures surface the API `message` (e.g. Graphy “course must be available for sale”) plus a not-auto-refunded / contact-support hint via `lib/checkout/payment-errors.ts`; generic “could not confirm” is only when verify returns nothing. Same handling for package checkout, upgrade checkout/resume, and My Orders retry-fulfill toasts.

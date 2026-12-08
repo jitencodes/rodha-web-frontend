@@ -329,13 +329,13 @@ export const NAV_ITEMS = {
       { label: "Overview", href: "/category/cat" },
       { label: "Courses", href: "/category/cat#courses" },
       { label: "Faculty", href: "/category/cat#faculty" },
-      { label: "Results", href: "/category/cat#results" },
+      { label: "Results", href: "/results?category=cat" },
     ],
     ipmat: [
       { label: "Overview", href: "/category/ipmat" },
       { label: "Courses", href: "/category/ipmat#courses" },
       { label: "Faculty", href: "/category/ipmat#faculty" },
-      { label: "Results", href: "/category/ipmat#results" },
+      { label: "Results", href: "/results?category=ipmat" },
     ],
     clat: [
       { label: "Overview", href: "/category/clat" },

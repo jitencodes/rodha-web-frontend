@@ -21,7 +21,7 @@ interface CarouselProps {
   centerWhenNotScrollable?: boolean;
   /**
    * Infinite wrap for autoplay / arrows (best with `itemsPerView={1}`).
-   * At the last slide, next continues to the first without rewinding.
+   * Clones edge slides so motion always continues in the same direction.
    */
   loop?: boolean;
 }
@@ -56,6 +56,8 @@ export function Carousel({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const jumpingRef = useRef(false);
   const dragRef = useRef({
     active: false,
     dragging: false,
@@ -66,12 +68,64 @@ export function Carousel({
   const suppressClickRef = useRef(false);
   const childArray = React.Children.toArray(children);
   const childCount = childArray.length;
-  const canLoop = loop && childCount > 1;
+  /** Clone-based infinite only for full-bleed single slides. */
+  const canLoop = loop && childCount > 1 && itemsPerView === 1;
+
+  const trackSlides = canLoop
+    ? [
+        childArray[childCount - 1],
+        ...childArray,
+        childArray[0],
+      ]
+    : childArray;
+
+  const stepAmount = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return 0;
+    const firstChild = el.firstElementChild as HTMLElement | null;
+    if (!firstChild) return el.clientWidth * (itemsPerView === 1 ? 1 : 0.8);
+    if (itemsPerView === 1) {
+      const gap =
+        Number.parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap) ||
+        0;
+      return firstChild.offsetWidth + gap;
+    }
+    return firstChild.offsetWidth + 20;
+  }, [itemsPerView]);
+
+  const jumpTo = useCallback((left: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    jumpingRef.current = true;
+    const prev = el.style.scrollBehavior;
+    el.style.scrollBehavior = "auto";
+    el.scrollLeft = left;
+    // Restore after the browser applies the jump.
+    requestAnimationFrame(() => {
+      el.style.scrollBehavior = prev;
+      jumpingRef.current = false;
+    });
+  }, []);
+
+  /** After a smooth step lands on a clone, snap to the matching real slide. */
+  const normalizeLoopPosition = useCallback(() => {
+    if (!canLoop || jumpingRef.current) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    const amount = stepAmount();
+    if (amount <= 0) return;
+
+    const index = Math.round(el.scrollLeft / amount);
+    if (index <= 0) {
+      jumpTo(amount * childCount);
+    } else if (index >= childCount + 1) {
+      jumpTo(amount);
+    }
+  }, [canLoop, childCount, jumpTo, stepAmount]);
 
   const updateArrows = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    // Sub-pixel / gap rounding often leaves 1–2px “overflow” with nothing to scroll.
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     const epsilon = 2;
     const fits = maxScroll <= epsilon;
@@ -85,35 +139,71 @@ export function Carousel({
     setCanScrollRight(maxScroll > epsilon && el.scrollLeft < maxScroll - epsilon);
   }, [canLoop]);
 
+  const placeOnFirstRealSlide = useCallback(() => {
+    if (!canLoop) return;
+    const amount = stepAmount();
+    if (amount > 0) jumpTo(amount);
+  }, [canLoop, jumpTo, stepAmount]);
+
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+
+    placeOnFirstRealSlide();
     updateArrows();
+
     const handleScroll = () => {
       updateArrows();
+      if (jumpingRef.current) return;
+
+      if (canLoop) {
+        if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = setTimeout(() => {
+          normalizeLoopPosition();
+          updateArrows();
+        }, 80);
+      }
+
       if (!autoPlay) return;
       setIsPaused(true);
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
       resumeTimerRef.current = setTimeout(() => setIsPaused(false), 1200);
     };
+
+    function handleResize() {
+      placeOnFirstRealSlide();
+      updateArrows();
+    }
+
     el.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", updateArrows);
+    el.addEventListener("scrollend", normalizeLoopPosition);
+    window.addEventListener("resize", handleResize);
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => updateArrows())
+        ? new ResizeObserver(() => {
+            updateArrows();
+          })
         : null;
     resizeObserver?.observe(el);
-    // Children width changes after fonts / images / reveal settle.
     Array.from(el.children).forEach((child) => {
       if (child instanceof Element) resizeObserver?.observe(child);
     });
     return () => {
       el.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", updateArrows);
+      el.removeEventListener("scrollend", normalizeLoopPosition);
+      window.removeEventListener("resize", handleResize);
       resizeObserver?.disconnect();
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
     };
-  }, [autoPlay, childCount, updateArrows]);
+  }, [
+    autoPlay,
+    canLoop,
+    childCount,
+    normalizeLoopPosition,
+    placeOnFirstRealSlide,
+    updateArrows,
+  ]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -134,15 +224,6 @@ export function Carousel({
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
-  const stepAmount = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return 0;
-    const firstChild = el.firstElementChild as HTMLElement | null;
-    if (itemsPerView === 1) return el.clientWidth;
-    if (firstChild) return firstChild.offsetWidth + 20;
-    return el.clientWidth * 0.8;
-  }, [itemsPerView]);
-
   const scroll = useCallback(
     (dir: "left" | "right") => {
       const el = scrollRef.current;
@@ -150,27 +231,12 @@ export function Carousel({
       const amount = stepAmount();
       if (!amount) return;
 
-      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-      const epsilon = 2;
-
-      if (canLoop) {
-        if (dir === "right" && el.scrollLeft >= maxScroll - epsilon) {
-          // Jump without animating backwards, then advance to the next cycle start.
-          el.scrollTo({ left: 0, behavior: "auto" });
-          return;
-        }
-        if (dir === "left" && el.scrollLeft <= epsilon) {
-          el.scrollTo({ left: maxScroll, behavior: "auto" });
-          return;
-        }
-      }
-
       el.scrollBy({
         left: dir === "left" ? -amount : amount,
         behavior: "smooth",
       });
     },
-    [canLoop, stepAmount]
+    [stepAmount]
   );
 
   const handlePointerDown = useCallback(
@@ -218,30 +284,31 @@ export function Carousel({
     []
   );
 
-  const endPointerDrag = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      const el = scrollRef.current;
-      if (!el || !dragRef.current.active) return;
+  const endPointerDrag = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || !dragRef.current.active) return;
 
-      const wasDragging = dragRef.current.dragging;
-      if (
-        wasDragging &&
-        el.hasPointerCapture(dragRef.current.pointerId)
-      ) {
-        el.releasePointerCapture(dragRef.current.pointerId);
-      }
-      dragRef.current.active = false;
-      dragRef.current.dragging = false;
-      setIsDragging(false);
+    const wasDragging = dragRef.current.dragging;
+    if (
+      wasDragging &&
+      el.hasPointerCapture(dragRef.current.pointerId)
+    ) {
+      el.releasePointerCapture(dragRef.current.pointerId);
+    }
+    dragRef.current.active = false;
+    dragRef.current.dragging = false;
+    setIsDragging(false);
 
-      if (wasDragging || suppressClickRef.current) {
-        window.setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 0);
-      }
-    },
-    []
-  );
+    if (wasDragging) {
+      normalizeLoopPosition();
+    }
+
+    if (wasDragging || suppressClickRef.current) {
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+  }, [normalizeLoopPosition]);
 
   useEffect(() => {
     if (!autoPlay || prefersReducedMotion || isPaused || isDocumentHidden) return;
@@ -325,14 +392,23 @@ export function Carousel({
         }}
       >
         {itemsPerView
-          ? childArray.map((child, index) => (
+          ? trackSlides.map((child, index) => (
               <div
-                key={index}
+                key={
+                  canLoop
+                    ? index === 0
+                      ? "loop-clone-start"
+                      : index === trackSlides.length - 1
+                        ? "loop-clone-end"
+                        : `loop-slide-${index - 1}`
+                    : index
+                }
                 className="shrink-0 snap-start"
                 style={{
                   width: `${100 / itemsPerView}%`,
                   flex: `0 0 ${100 / itemsPerView}%`,
                 }}
+                aria-hidden={canLoop && (index === 0 || index === trackSlides.length - 1)}
               >
                 {child}
               </div>
