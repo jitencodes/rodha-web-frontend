@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-07 (homepage + Graphy SSO launch)
+**Last updated:** 2026-12-08 (package communities + checkout fulfill errors)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Package groups/channels + checkout fulfill errors (2026-12-08):** Package detail maps API `groups` / `channels` (`{ id, name }`) and shows a “Groups & Channels” block (links to study-group / channel spaces). After Razorpay, verify failures surface the API `message` (e.g. Graphy “course must be available for sale”) plus a not-auto-refunded / contact-support hint via `lib/checkout/payment-errors.ts`; generic “could not confirm” is only when verify returns nothing. Same handling for package checkout, upgrade checkout/resume, and My Orders retry-fulfill toasts.
 - **Homepage restored + Graphy SSO launch (2026-12-07):** `NEXT_PUBLIC_DEFAULT_HOME_PATH=/` so `/` serves HomePage again (no redirect to `/category/cat`). Graphy opens prefer `POST api/graphy/sso/launch` (`/api/graphy/sso/launch`) with selected `websiteCategoryId` + landing path; static `GRAPHY_ACCOUNT_ORIGINS` is fallback only. Switching exam on `/account/courses/[courseId]` redirects to `/account/courses`.
 - **Group reactions via admin master (2026-12-07)** (`docs/FE_INTEGRATION_GROUP_REACTIONS.md`): breaking change from `reaction_type: like|dislike` → `reaction_type_id`. Message shape uses `reactionCounts[]` + `myReactionTypeId`. App picker `GET api/app/group-reactions` (BFF `/api/discussion-forum/reactions`); chat + topic thread show master emoji chips + SmilePlus picker; socket `reaction:updated` keeps local `myReactionTypeId`.
 - **Graphy multi-account redirect hosts (2026-12-07):** Live Classroom, course Open, Quick Content, and live Join rewrite Graphy URLs onto the selected exam's account origin (`src/lib/graphy/accounts.ts`: MBA→`rodha.graphy.com`, CLAT→`clat.rodha.co.in`, IPMAT→`ipmat.rodha.co.in`, SSC→`ssc.rodha.co.in`) and request SSO with that `websiteCategoryId`. `NEXT_PUBLIC_GRAPHY_DASHBOARD_URL` is path-only.

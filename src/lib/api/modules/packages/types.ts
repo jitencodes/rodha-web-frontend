@@ -93,6 +93,12 @@ export interface PackageCourseNodeApi {
   items?: PackageCourseNodeApi[];
 }
 
+/** Discussion space linked to a package (`groups` / `channels`). */
+export interface PackageCommunityRefApi {
+  id?: number | string | null;
+  name?: string | null;
+}
+
 export interface PackageDetailApi extends PackageListItemApi {
   /** Website vertical (MBA = 1, …) — drives `x-website-category-id` on student APIs. */
   websiteCategoryId?: number | null;
@@ -114,6 +120,10 @@ export interface PackageDetailApi extends PackageListItemApi {
   testimonials?: PackageTestimonialApi[] | null;
   faqs?: PackageFaqApi[] | null;
   similarPackages?: PackageListItemApi[] | null;
+  /** Study groups included with the package. */
+  groups?: PackageCommunityRefApi[] | null;
+  /** Broadcast channels included with the package. */
+  channels?: PackageCommunityRefApi[] | null;
 }
 
 export interface PackageMasterItemApi {

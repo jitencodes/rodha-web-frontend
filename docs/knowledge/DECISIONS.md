@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-08 — Post-payment verify shows API fulfill errors (not generic confirm copy)
+- **Decision:** After Razorpay, prefer `payments/verify` (and upgrade verify) `message` via `resolvePostPaymentFailure`. Graphy / fulfill failures (e.g. “Failed to assign products on Graphy: The course must be available for sale.”) keep the API text and add a not-auto-refunded / contact-support hint. The generic “could not confirm… check My Orders” copy is only when verify returns no usable message (network / empty body).
+- **Rationale:** Money can be captured while Graphy assign fails; students must not be told the payment is merely “unconfirmed,” and retries are blocked with a support path.
+- **Alternatives considered:** Always show My Orders copy; map every status code to a unique string (brittle vs backend wording).
+- **Consequences:** Shared helper in `src/lib/checkout/payment-errors.ts` used by cart checkout, package upgrade, pending-upgrade resume, and My Orders retry-fulfill toasts.
+
 ### 2026-12-04 — Package add-on dependency groups (student website)
 - **Decision:** Map API `dependencyGroups` onto `AddonViewModel` and share `isAddonCheckboxEnabled` / `nextAddonSelection` / `pruneInvalidAddonSelection` for cart checkout, upgrade checkout, and package-detail copy. Evaluation is left-fold of rule `op` + between-rule `join` over `selected ∪ owned`, matching the BE contract.
 - **Rationale:** Illegal ticks must be blocked in UI before PATCH/checkout; unticking a prerequisite must clear dependents so we never send an invalid `addonIds` set. Package detail stays display-only but shows the formula so students understand gating before checkout.

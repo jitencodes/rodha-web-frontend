@@ -108,7 +108,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Orders | Complete | `/account/orders` table + mobile cards; API pagination (`?page=`, 10 per page); product image fallback; no Payment column |
 | Profile | Complete | `/account/profile` avatar; sidebar Complete registration CTA while incomplete; registration draft saved locally until submit; site-wide registration gate (dashboard poll, 1h reminder, overdue mandatory on account); 3-step dialog (A–F / G–J / K–N); passport photo JPG/PNG max 2 MB with submit re-check + field errors; View Profile → `/account/profile/detail`; email update stub, phone/state pencils, change password |
 | Cart content | Complete | `/account/cart` computed summary, coupon, Continue to Pay UI, You May Also Like |
-| Checkout | Complete | Coupon confetti on an applied code; `utm_*` cookie (server + client capture, replace-only, single source at pay) and checkout-only `stateName` (GPS or states dropdown, not the profile) forwarded on pay; GTM container when `NEXT_PUBLIC_GTM_ID` is set; `dataLayer` `purchase` ecommerce after verified payment (`transaction_id`, `value`, `INR`) |
+| Checkout | Complete | Coupon confetti on an applied code; `utm_*` cookie (server + client capture, replace-only, single source at pay) and checkout-only `stateName` (GPS or states dropdown, not the profile) forwarded on pay; GTM container when `NEXT_PUBLIC_GTM_ID` is set; `dataLayer` `purchase` ecommerce after verified payment (`transaction_id`, `value`, `INR`); post-Razorpay verify shows API fulfill errors (Graphy) + support hint instead of generic “could not confirm” |
 | Checkout coupons (Promocodes) | Complete | Typed code `{ code }` (any code incl. bulk); dynamic heading when applied; Available offers via dialog CTA with Apply; 400/409 under input; 409 at pay → message + cart refresh |
 | Request Discount (checkout) | Complete | `DiscountRequestCta` in checkout aside; approved discount shown with validity countdown |
 | Dashboard — My Discount Requests | Complete | Cards + detail drawer (proofs via 5-min signed link), Resubmit dialog, `?discountRequestId=` deep link; hidden when empty |
@@ -146,6 +146,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Curriculum accordion | Complete (`CourseCurriculumAccordion`; hidden when no modules) |
 | Faculty for course | Complete (package `faculty[]` via `FacultyCardV2`; hidden when empty) |
 | What's included + schedule | Complete (API benefits/schedule only; no invented defaults on package path) |
+| Groups & channels | Complete (package `groups` / `channels` `{ id, name }` → `PackageCommunitiesSection`; hidden when empty) |
 | Pricing / Plans section | Removed (purchase via sticky card only) |
 | Testimonials | Complete (package testimonials; hidden when empty) |
 | Related courses | Complete (`similarPackages` → `CourseCardV2` → `/courses/[slug]`) |

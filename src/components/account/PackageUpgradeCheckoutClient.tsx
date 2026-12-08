@@ -32,11 +32,16 @@ import type {
   UpgradeQuoteViewModel,
 } from "@/lib/api/modules/student/package-upgrades/types";
 import { fetchAuthed } from "@/lib/auth/session-expired";
+import {
+  resolvePostPaymentFailure,
+  type PostPaymentFailureKind,
+} from "@/lib/checkout/payment-errors";
 import { openRazorpay } from "@/lib/checkout/razorpay";
 import type {
   CheckoutPayResponse,
   CheckoutVerifyResponse,
 } from "@/lib/checkout/types";
+import { getSupportMailto } from "@/lib/constants";
 import { userAtom } from "@/lib/store/user";
 import { storePendingPurchase } from "@/lib/tracking/purchase";
 import { readStoredUtm } from "@/lib/tracking/utm";
@@ -102,6 +107,8 @@ export function PackageUpgradeCheckoutClient({
   const [pending, setPending] = useState(false);
   /** Razorpay took the payment but verification failed: block a second payment. */
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [postPaymentFailureKind, setPostPaymentFailureKind] =
+    useState<PostPaymentFailureKind | null>(null);
   /** First open: API `selected` (cart-addons-default), then gated by dependency rules. */
   const [selectedIds, setSelectedIds] = useState<number[]>(() =>
     pruneInvalidAddonSelection(
@@ -221,6 +228,7 @@ export function PackageUpgradeCheckoutClient({
     payStartedRef.current = true;
     setPending(true);
     setError(null);
+    setPostPaymentFailureKind(null);
     const category =
       quote.websiteCategoryId != null
         ? { websiteCategoryId: quote.websiteCategoryId }
@@ -241,6 +249,7 @@ export function PackageUpgradeCheckoutClient({
       });
       const data = (await res.json().catch(() => null)) as CheckoutPayResponse | null;
       if (!res.ok || !data?.ok) {
+        // Free upgrade fulfill can return Graphy assign failures here.
         setError(data?.error || "Upgrade checkout failed");
         releasePay();
         // 400 / 409: the target, an add-on or the enrollment changed meanwhile.
@@ -270,21 +279,27 @@ export function PackageUpgradeCheckoutClient({
       }
 
       let verified: CheckoutVerifyResponse | null = null;
+      let verifyStatus: number | null = null;
       try {
         const verifyRes = await fetchAuthed("/api/account/packages/upgrades/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...payment, ...category }),
         });
+        verifyStatus = verifyRes.status;
         verified = (await verifyRes.json().catch(() => null)) as CheckoutVerifyResponse | null;
       } catch {
         verified = null;
+        verifyStatus = null;
       }
       if (!verified?.ok) {
+        const failure = resolvePostPaymentFailure({
+          apiError: verified?.error,
+          status: verifyStatus,
+        });
         setUnconfirmed(true);
-        setError(
-          "We could not confirm your payment yet. If money was debited, check My Orders before paying again."
-        );
+        setPostPaymentFailureKind(failure.kind);
+        setError(failure.message);
         releasePay();
         return;
       }
@@ -485,7 +500,14 @@ export function PackageUpgradeCheckoutClient({
         {error ? (
           <div className="mt-4 text-[13px] text-red-500" role="alert">
             <p>{error}</p>
-            {unconfirmed ? (
+            {unconfirmed && postPaymentFailureKind === "fulfillment" ? (
+              <a
+                href={getSupportMailto()}
+                className="mt-1 inline-block font-semibold text-[var(--account-accent)]"
+              >
+                Contact support →
+              </a>
+            ) : unconfirmed ? (
               <Link
                 href="/account/orders"
                 className="mt-1 inline-block font-semibold text-[var(--account-accent)]"

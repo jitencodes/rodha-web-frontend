@@ -16,6 +16,7 @@ import { usePayGate } from "@/components/checkout/usePayGate";
 import { formatCartMoney } from "@/lib/account/cart-totals";
 import { fireCouponConfetti } from "@/lib/checkout/coupon-confetti";
 import type { CheckoutSession } from "@/lib/checkout/types";
+import { getSupportMailto } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 type CheckoutPanelProps = {
@@ -43,7 +44,14 @@ export function CheckoutPanel({
   celebratedCodeRef,
 }: CheckoutPanelProps) {
   const checkout = useCheckout({ initialSession, onPaid });
-  const { session, paying, payError, unconfirmed, busy } = checkout;
+  const {
+    session,
+    paying,
+    payError,
+    unconfirmed,
+    postPaymentFailureKind,
+    busy,
+  } = checkout;
   const { product, line, totals, packageOwned, user } = session;
 
   const ownCelebratedRef = useRef<string | null>(null);
@@ -94,7 +102,14 @@ export function CheckoutPanel({
   const payAlert = payError ? (
     <div className="text-[12px] text-red-500" role="alert">
       <p>{payError}</p>
-      {unconfirmed ? (
+      {unconfirmed && postPaymentFailureKind === "fulfillment" ? (
+        <a
+          href={getSupportMailto()}
+          className="mt-1 inline-block font-semibold text-[var(--account-accent)]"
+        >
+          Contact support →
+        </a>
+      ) : unconfirmed ? (
         <Link
           href="/account/orders"
           className="mt-1 inline-block font-semibold text-[var(--account-accent)]"
