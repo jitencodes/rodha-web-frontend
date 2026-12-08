@@ -30,10 +30,11 @@ function readLoggedInCookie(): boolean {
     .some((part) => part.trim().startsWith(`${AUTH_LOGGED_IN_COOKIE_NAME}=1`));
 }
 
+/** Only `/category/:slug` — home and other public routes stay unselected. */
 function getCategorySlugFromPathname(pathname: string): string | null {
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] === "category" && segments[1]) return segments[1];
-  return segments[0] ?? null;
+  return null;
 }
 
 function HeaderNavLink({

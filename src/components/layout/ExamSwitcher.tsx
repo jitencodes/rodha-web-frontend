@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAtomValue } from "jotai";
 import { ChevronDown } from "lucide-react";
 
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
 import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
+import { categoriesAtom } from "@/lib/store/categories";
 import { cn } from "@/lib/utils";
 
 type ExamSwitcherVariant = "website" | "account";
@@ -28,6 +30,8 @@ type ExamSwitcherProps = {
   className?: string;
 };
 
+const WEBSITE_PLACEHOLDER = "Select category";
+
 export function ExamSwitcher({
   variant = "website",
   pathnameSlug = null,
@@ -36,8 +40,27 @@ export function ExamSwitcher({
   className,
 }: ExamSwitcherProps) {
   const router = useRouter();
-  const { categories, selectedCategory, selectCategory } =
-    useSelectedWebsiteCategory({ pathnameSlug });
+  const isAccount = variant === "account";
+  const websiteCategories = useAtomValue(categoriesAtom);
+  // Always call the hook (Rules of Hooks); public UI ignores its selection/cookie.
+  const accountSelection = useSelectedWebsiteCategory({
+    pathnameSlug: isAccount ? pathnameSlug : null,
+  });
+
+  const categories = isAccount
+    ? accountSelection.categories
+    : websiteCategories;
+
+  /** Public header: path-only highlight — never the preference cookie. */
+  const websiteSelected = useMemo(() => {
+    if (!pathnameSlug) return null;
+    return categories.find((cat) => cat.slug === pathnameSlug) ?? null;
+  }, [categories, pathnameSlug]);
+
+  const selectedCategory = isAccount
+    ? accountSelection.selectedCategory
+    : websiteSelected;
+
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -54,16 +77,13 @@ export function ExamSwitcher({
 
   if (categories.length === 0) return null;
 
-  const triggerLabel = selectedCategory?.name ?? "Choose your exam";
-  const isAccount = variant === "account";
+  const triggerLabel = isAccount
+    ? selectedCategory?.name ?? "Choose your exam"
+    : selectedCategory?.name ?? WEBSITE_PLACEHOLDER;
 
-  function handleSelect(cat: WebsiteCategoryViewModel) {
-    selectCategory(cat);
+  function handleAccountSelect(cat: WebsiteCategoryViewModel) {
+    accountSelection.selectCategory(cat);
     setOpen(false);
-    if (onSelectMode === "navigate") {
-      router.push(`/category/${cat.slug}`);
-      return;
-    }
     if (refreshRedirectTo?.startsWith("/")) {
       router.push(refreshRedirectTo);
       return;
@@ -83,7 +103,7 @@ export function ExamSwitcher({
         type="button"
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-label="Choose your exam"
+        aria-label={isAccount ? "Choose your exam" : WEBSITE_PLACEHOLDER}
         onMouseEnter={() => {
           if (!isAccount) setOpen(true);
         }}
@@ -101,7 +121,7 @@ export function ExamSwitcher({
                 "h-9.5 rounded-sm border border-[#F06B23] bg-transparent px-4 text-[#F06B23] shadow-lg",
                 "hover:border-[#f06b23ca] hover:bg-orange-600/10",
                 "focus-visible:ring-[#f06b23ef]",
-                triggerLabel === "Choose your exam" ? "w-46" : "w-35"
+                !selectedCategory ? "w-46" : "w-35"
               )
         )}
       >
@@ -156,10 +176,7 @@ export function ExamSwitcher({
                     role="option"
                     aria-selected={isActive}
                     className={itemClass}
-                    onClick={() => {
-                      selectCategory(cat);
-                      setOpen(false);
-                    }}
+                    onClick={() => setOpen(false)}
                   >
                     <ExamOptionBody cat={cat} isAccount={isAccount} />
                   </Link>
@@ -173,7 +190,7 @@ export function ExamSwitcher({
                   role="option"
                   aria-selected={isActive}
                   className={itemClass}
-                  onClick={() => handleSelect(cat)}
+                  onClick={() => handleAccountSelect(cat)}
                 >
                   <ExamOptionBody cat={cat} isAccount={isAccount} />
                 </button>

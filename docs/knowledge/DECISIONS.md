@@ -14,6 +14,11 @@ Format:
 
 ---
 
+### 2026-12-08 — Public exam switcher is path-only; account keeps preference cookie
+- **Decision:** Website `ExamSwitcher` / mobile exam list highlight from `/category/:slug` only and never call `writePreferredWebsiteCategoryIdClient`. Account header keeps `useSelectedWebsiteCategory` with MBA (`1`) cookie default for student APIs / Graphy.
+- **Rationale:** Home is live again; public browsing should not overwrite the account vertical. Account still needs a stable default exam.
+- **Consequences:** Visiting a category page as a guest does not change the account cookie; students change vertical only from account chrome.
+
 ### 2026-12-08 — Post-payment verify shows API fulfill errors (not generic confirm copy)
 - **Decision:** After Razorpay, prefer `payments/verify` (and upgrade verify) `message` via `resolvePostPaymentFailure`. Graphy / fulfill failures (e.g. “Failed to assign products on Graphy: The course must be available for sale.”) keep the API text and add a not-auto-refunded / contact-support hint. The generic “could not confirm… check My Orders” copy is only when verify returns no usable message (network / empty body).
 - **Rationale:** Money can be captured while Graphy assign fails; students must not be told the payment is merely “unconfirmed,” and retries are blocked with a support path.

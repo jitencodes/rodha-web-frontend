@@ -14,6 +14,16 @@ interface CarouselProps {
   itemsPerView?: number;
   /** Enables mouse/pointer dragging in addition to native touch scrolling. */
   draggable?: boolean;
+  /**
+   * When content fits without overflow, center items in the track
+   * (e.g. home category cards on mid-width screens).
+   */
+  centerWhenNotScrollable?: boolean;
+  /**
+   * Infinite wrap for autoplay / arrows (best with `itemsPerView={1}`).
+   * At the last slide, next continues to the first without rewinding.
+   */
+  loop?: boolean;
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
@@ -34,13 +44,16 @@ export function Carousel({
   autoPlayInterval = 5000,
   itemsPerView,
   draggable = true,
+  centerWhenNotScrollable = false,
+  loop = false,
 }: CarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [fitsWithoutScroll, setFitsWithoutScroll] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isDocumentHidden, setIsDocumentHidden] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(true);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragRef = useRef({
@@ -51,7 +64,9 @@ export function Carousel({
     startScrollLeft: 0,
   });
   const suppressClickRef = useRef(false);
-  const childCount = React.Children.count(children);
+  const childArray = React.Children.toArray(children);
+  const childCount = childArray.length;
+  const canLoop = loop && childCount > 1;
 
   const updateArrows = useCallback(() => {
     const el = scrollRef.current;
@@ -59,9 +74,16 @@ export function Carousel({
     // Sub-pixel / gap rounding often leaves 1–2px “overflow” with nothing to scroll.
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     const epsilon = 2;
+    const fits = maxScroll <= epsilon;
+    setFitsWithoutScroll(fits);
+    if (canLoop && !fits) {
+      setCanScrollLeft(true);
+      setCanScrollRight(true);
+      return;
+    }
     setCanScrollLeft(el.scrollLeft > epsilon);
     setCanScrollRight(maxScroll > epsilon && el.scrollLeft < maxScroll - epsilon);
-  }, []);
+  }, [canLoop]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -112,24 +134,43 @@ export function Carousel({
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
+  const stepAmount = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return 0;
+    const firstChild = el.firstElementChild as HTMLElement | null;
+    if (itemsPerView === 1) return el.clientWidth;
+    if (firstChild) return firstChild.offsetWidth + 20;
+    return el.clientWidth * 0.8;
+  }, [itemsPerView]);
+
   const scroll = useCallback(
     (dir: "left" | "right") => {
       const el = scrollRef.current;
       if (!el) return;
-      const firstChild = el.firstElementChild as HTMLElement | null;
+      const amount = stepAmount();
+      if (!amount) return;
 
-      const amount =
-        itemsPerView === 1
-          ? el.clientWidth
-          : firstChild
-            ? firstChild.offsetWidth + 20
-            : el.clientWidth * 0.8;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      const epsilon = 2;
+
+      if (canLoop) {
+        if (dir === "right" && el.scrollLeft >= maxScroll - epsilon) {
+          // Jump without animating backwards, then advance to the next cycle start.
+          el.scrollTo({ left: 0, behavior: "auto" });
+          return;
+        }
+        if (dir === "left" && el.scrollLeft <= epsilon) {
+          el.scrollTo({ left: maxScroll, behavior: "auto" });
+          return;
+        }
+      }
+
       el.scrollBy({
         left: dir === "left" ? -amount : amount,
         behavior: "smooth",
       });
     },
-    [itemsPerView]
+    [canLoop, stepAmount]
   );
 
   const handlePointerDown = useCallback(
@@ -204,29 +245,25 @@ export function Carousel({
 
   useEffect(() => {
     if (!autoPlay || prefersReducedMotion || isPaused || isDocumentHidden) return;
+    if (childCount <= 1) return;
 
     const interval = window.setInterval(() => {
-      const el = scrollRef.current;
-      if (!el) return;
-
-      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-      const isAtEnd = maxScroll <= 2 || el.scrollLeft >= maxScroll - 2;
-      if (isAtEnd) {
-        el.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        scroll("right");
-      }
+      scroll("right");
     }, autoPlayInterval);
 
     return () => window.clearInterval(interval);
   }, [
     autoPlay,
     autoPlayInterval,
+    childCount,
     isDocumentHidden,
     isPaused,
     prefersReducedMotion,
     scroll,
   ]);
+
+  const showLeft = showArrows && (canLoop ? childCount > 1 : canScrollLeft);
+  const showRight = showArrows && (canLoop ? childCount > 1 : canScrollRight);
 
   return (
     <div
@@ -238,7 +275,7 @@ export function Carousel({
       onTouchStart={() => setIsPaused(true)}
       onTouchEnd={() => setIsPaused(false)}
     >
-      {showArrows && canScrollLeft ? (
+      {showLeft ? (
         <button
           type="button"
           onClick={() => scroll("left")}
@@ -252,7 +289,7 @@ export function Carousel({
           </svg>
         </button>
       ) : null}
-      {showArrows && canScrollRight ? (
+      {showRight ? (
         <button
           type="button"
           onClick={() => scroll("right")}
@@ -273,6 +310,7 @@ export function Carousel({
           "flex gap-5 overflow-x-auto scroll-smooth scrollbar-hide py-1.5",
           "snap-x snap-mandatory cursor-grab [touch-action:pan-x_pan-y]",
           isDragging && "cursor-grabbing scroll-auto snap-none select-none",
+          centerWhenNotScrollable && fitsWithoutScroll && "justify-center",
           itemClassName
         )}
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
@@ -287,7 +325,7 @@ export function Carousel({
         }}
       >
         {itemsPerView
-          ? Array.from(React.Children.toArray(children)).map((child, index) => (
+          ? childArray.map((child, index) => (
               <div
                 key={index}
                 className="shrink-0 snap-start"
