@@ -357,7 +357,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 
 | Module | File |
 |--------|------|
-| account | `account/` — `user`, `dashboard`, `continue-watching`, `courses`, `test-series`, `orders`, `cart`, `recommended`, `profile`, `profile-options` (enum-only registration constants); registration helpers in `src/lib/account/registration-form.ts`; local draft persistence (localStorage values + IndexedDB passport photo) in `src/lib/account/registration-draft.ts`; passport photo rules (2 MB, JPG/PNG only) in `src/lib/account/passport-photo.ts`; registration API module `src/lib/api/modules/student/registration/` |
+| account | `account/` — `user`, `dashboard`, `continue-watching`, `courses`, `test-series`, `orders`, `cart`, `recommended`, `profile`, `profile-options` (enum-only registration constants + `examYearSelectOptions` / `profileTargetYearOptions`: current→current+3); registration helpers in `src/lib/account/registration-form.ts`; local draft persistence (localStorage values + IndexedDB passport photo) in `src/lib/account/registration-draft.ts`; passport photo rules (2 MB, JPG/PNG only) in `src/lib/account/passport-photo.ts`; registration API module `src/lib/api/modules/student/registration/` |
 | blog | `blog.ts` |
 | about | `about.ts` |
 | contact | `contact.ts` (page-only channels/address; does not replace Footer `CONTACT_INFO`) |

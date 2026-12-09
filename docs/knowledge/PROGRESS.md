@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-09 (reset-password email lock + checkout addon copy)
+**Last updated:** 2026-12-09 (lead exam years = current + 3)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Lead exam year dropdowns (2026-12-09):** Enquiry, counselling (`LeadCaptureForm`), and promotional (`PromoDialog`) exam year selects use `examYearSelectOptions()` — current calendar year through current + 3 only (no past years). Shared with registration target year.
 - **Reset password email lock + checkout addon dependency copy (2026-12-09):** `/reset-password` keeps the query `email` read-only/disabled. Checkout sidebar add-on cards no longer show the `A = B` dependency formula on selected/unlocked rows — friendly “can only be purchased with …” copy stays on locked cards only.
 - **Canonical SEO origin apex `https://rodha.co.in` (2026-12-09):** `SITE_URL` follows `NEXT_PUBLIC_BASE_URL` (default apex). Aligns canonical/OG/sitemap with production env; `www` should 301 to apex at the edge.
 - **Home results infinite forward loop + CTA (2026-12-08):** Results carousel clones edge slides so autoplay/arrows keep moving forward (no rewind). Banner / impact / nav “View results” links go to `/results?category={slug}` instead of removed category `#results` anchors.

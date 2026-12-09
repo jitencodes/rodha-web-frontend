@@ -9,6 +9,7 @@ import { categoriesAtom } from "@/lib/store/categories";
 import type { CategoryId, LeadFormData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { submitLead } from "@/lib/submit-lead";
+import { examYearSelectOptions } from "@/data/account/profile-options";
 import {
   isBlockedPhoneKey,
   NAME_MAX_LENGTH,
@@ -44,13 +45,6 @@ interface LeadFieldErrors {
   examYear?: string;
 }
 
-function examYearOptions() {
-  const year = new Date().getFullYear();
-  return [year, year + 1, year + 2].map((value) => ({
-    value: String(value),
-    label: String(value),
-  }));
-}
 
 export function LeadCaptureForm({
   title = "Get a Free Counselling Session",
@@ -85,7 +79,7 @@ export function LeadCaptureForm({
   const [fieldErrors, setFieldErrors] = useState<LeadFieldErrors>({});
   const [phoneFocused, setPhoneFocused] = useState(false);
   const isLight = variant === "light";
-  const yearOptions = useMemo(() => examYearOptions(), []);
+  const yearOptions = useMemo(() => examYearSelectOptions(), []);
 
   useEffect(() => {
     setFormData((prev) => ({ ...prev, exam: defaultExam }));
