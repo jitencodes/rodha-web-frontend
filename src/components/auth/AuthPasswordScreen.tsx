@@ -251,6 +251,9 @@ export function AuthPasswordScreen({ mode }: AuthPasswordScreenProps) {
                 prefixIcon={<Icon src="/assets/icons/email.svg" size={16} />}
                 autoComplete="email"
                 aria-required
+                // Reset links already carry the account email — keep it fixed.
+                disabled={!isForgot}
+                readOnly={!isForgot}
                 error={emailError}
               />
 
