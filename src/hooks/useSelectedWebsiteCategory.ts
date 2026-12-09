@@ -29,11 +29,12 @@ function categoryBySlug(
 }
 
 /**
- * Shared selected exam vertical for website + account headers.
- * Persists to cookie so SSR student APIs and Graphy SSO see the same id.
+ * Account / student selected exam vertical.
+ * Persists to cookie so SSR student APIs and Graphy SSO see the same id (MBA = 1 default).
+ * Public website header must not use this for display — path-only via ExamSwitcher.
  */
 export function useSelectedWebsiteCategory(options?: {
-  /** When on `/category/:slug`, sync selection to that vertical. */
+  /** When on `/category/:slug`, sync selection to that vertical (account only). */
   pathnameSlug?: string | null;
 }) {
   const categories = useAtomValue(categoriesAtom);

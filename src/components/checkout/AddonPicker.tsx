@@ -15,7 +15,6 @@ import {
 import { toast } from "sonner";
 import { formatCartMoney } from "@/lib/account/cart-totals";
 import {
-  formatAddonDependencyFormula,
   formatAddonDependencyRequirement,
   formatAddonDependencyUnlockHint,
   isAddonCheckboxEnabled,
@@ -123,7 +122,6 @@ export function AddonPicker({
           const isSelected = selected.has(addon.id);
           const saving = pendingId === addon.id;
           const depsOk = isAddonCheckboxEnabled(addon, selectedIds, ownedIds);
-          const formula = formatAddonDependencyFormula(addon, addons);
           const requires = formatAddonDependencyRequirement(addon, addons);
           /** Waiting on another add-on — clickable locked state + toast. */
           const depsLocked =
@@ -131,6 +129,7 @@ export function AddonPicker({
           /** Owned / withdrawn — truly non-interactive. */
           const unavailable = !addon.selectable && !isSelected;
           const busy = disabled || pendingId != null;
+          // Dependency copy only on locked cards — never the `A = B` formula on added rows.
           const note = addon.owned
             ? "Already in your account"
             : !addon.selectable
@@ -152,7 +151,7 @@ export function AddonPicker({
                 title={
                   depsLocked
                     ? formatAddonDependencyUnlockHint(addon, addons)
-                    : formula || undefined
+                    : undefined
                 }
                 disabled={unavailable || busy}
                 onClick={() => {
@@ -218,11 +217,6 @@ export function AddonPicker({
                       {isSelected && (addon.owned || !addon.selectable)
                         ? `${note}. Remove it to continue.`
                         : note}
-                    </span>
-                  ) : null}
-                  {isSelected && formula ? (
-                    <span className="mt-0.5 block text-[11px] text-[var(--account-text-muted)]">
-                      {formula}
                     </span>
                   ) : null}
                 </span>

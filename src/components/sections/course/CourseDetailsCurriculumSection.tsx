@@ -2,9 +2,11 @@ import { PackageAddonCard } from "@/components/cards/PackageAddonCard";
 import { FacultyIcon } from "@/lib/faculty-icons";
 import { SectionHeaderV2 } from "@/components/sections/SectionHeaderV2";
 import { CourseCurriculumAccordion } from "@/components/sections/course/CourseCurriculumAccordion";
+import { PackageCommunitiesSection } from "@/components/sections/course/PackageCommunitiesSection";
 import { Carousel } from "@/components/ui/Carousel";
 import { RichTextContent } from "@/components/ui/RichTextContent";
 import type { AddonViewModel } from "@/lib/api/modules/addons/types";
+import type { PackageCommunityRefViewModel } from "@/lib/api/modules/packages/mapper";
 import { cn } from "@/lib/utils";
 import type { Course } from "@/lib/types";
 
@@ -12,12 +14,18 @@ interface CourseDetailsCurriculumSectionProps {
   course: Course;
   /** Package add-ons shown above Overview when present. */
   addons?: AddonViewModel[];
+  /** Discussion groups linked to the package. */
+  groups?: PackageCommunityRefViewModel[];
+  /** Broadcast channels linked to the package. */
+  channels?: PackageCommunityRefViewModel[];
   className?: string;
 }
 
 export function CourseDetailsCurriculumSection({
   course,
   addons = [],
+  groups = [],
+  channels = [],
   className,
 }: CourseDetailsCurriculumSectionProps) {
   const detailRows = [
@@ -58,6 +66,11 @@ export function CourseDetailsCurriculumSection({
             ))}
           </Carousel>
         </div>
+      ) : null}
+
+      {/* Hidden entirely until the API attaches groups/channels. */}
+      {groups.length > 0 || channels.length > 0 ? (
+        <PackageCommunitiesSection groups={groups} channels={channels} />
       ) : null}
 
       <div>

@@ -158,7 +158,7 @@ export function mapStudentResultGroups(
         cta: group.category.name
           ? `View ${group.category.name} Results`
           : "View Results",
-        href: `/category/${slug}#results`,
+        href: `/results?category=${encodeURIComponent(slug)}`,
         toppers,
       };
     })

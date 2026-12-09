@@ -6,6 +6,10 @@ import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type { AuthUserViewModel } from "@/lib/api/modules/auth/types";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
 import { fetchAuthed } from "@/lib/auth/session-expired";
+import {
+  resolvePostPaymentFailure,
+  type PostPaymentFailureKind,
+} from "@/lib/checkout/payment-errors";
 import { openRazorpay } from "@/lib/checkout/razorpay";
 import type {
   CheckoutCart,
@@ -25,9 +29,6 @@ type UseCheckoutOptions = {
 };
 
 const NETWORK_ERROR = "Something went wrong. Check your connection and try again.";
-
-const PAYMENT_UNCONFIRMED =
-  "We could not confirm your payment yet. If money was debited, check My Orders before paying again.";
 
 async function postJson<T>(url: string, body: unknown): Promise<{ status: number; data: T | null }> {
   const res = await fetchAuthed(url, {
@@ -49,8 +50,10 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
   const [addonError, setAddonError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
-  /** Razorpay took the payment but verification failed: block a second payment. */
+  /** Razorpay took the payment but verification/fulfill failed: block a second payment. */
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [postPaymentFailureKind, setPostPaymentFailureKind] =
+    useState<PostPaymentFailureKind | null>(null);
   const payStartedRef = useRef(false);
 
   // Take fresh server data after router.refresh().
@@ -62,12 +65,17 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
   const { product, line, websiteCategoryId } = session;
 
   /** An emptied cart carries no product; keep what is on screen. */
-  function applyCart(cart: CheckoutCart) {
+  function applyCart(
+    cart: CheckoutCart,
+    promocodeOptions?: CheckoutCartResponse["promocodeOptions"]
+  ) {
     setSession((prev) => ({
       ...prev,
       ...cart,
       product: cart.product ?? prev.product,
       addons: cart.line ? cart.addons : prev.addons,
+      // Offers re-price with cart/addons; keep previous list only if BFF omitted them.
+      ...(promocodeOptions !== undefined ? { promocodeOptions } : {}),
     }));
   }
 
@@ -105,7 +113,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
         setCouponError(data?.error || fallbackError);
         return false;
       }
-      applyCart(data.cart);
+      applyCart(data.cart, data.promocodeOptions);
       return true;
     } catch {
       setCouponError(NETWORK_ERROR);
@@ -135,6 +143,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
     setAddonPendingId(addon.id);
     setAddonError(null);
     setPayError(null);
+    setPostPaymentFailureKind(null);
     try {
       const { status, data } = await postJson<CheckoutCartResponse>("/api/checkout/addons", {
         cartItemId: line?.cartItemId ?? null,
@@ -149,7 +158,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
         if (status === 400 || status === 404 || status === 409) await reload();
         return;
       }
-      applyCart(data.cart);
+      applyCart(data.cart, data.promocodeOptions);
     } catch {
       setAddonError(NETWORK_ERROR);
     } finally {
@@ -183,6 +192,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
     payStartedRef.current = true;
     setPaying(true);
     setPayError(null);
+    setPostPaymentFailureKind(null);
 
     const category = websiteCategoryId != null ? { websiteCategoryId } : {};
     try {
@@ -191,6 +201,8 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
         { ...readStoredUtm(), ...(stateName ? { stateName } : {}), ...category }
       );
       if (!checkout?.ok) {
+        // Includes free-checkout Graphy fulfill failures — show API message as-is
+        // (no Razorpay charge yet, so no “not auto-refunded” wording).
         setPayError(checkout?.error || "Checkout failed");
         releasePay();
         // 400 cart empty / add-on withdrawn · 409 coupon refused / add-on owned.
@@ -214,17 +226,25 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
       }
 
       let verified: CheckoutVerifyResponse | null = null;
+      let verifyStatus: number | null = null;
       try {
-        ({ data: verified } = await postJson<CheckoutVerifyResponse>(
-          "/api/checkout/verify",
-          { ...payment, ...category }
-        ));
+        ({ status: verifyStatus, data: verified } =
+          await postJson<CheckoutVerifyResponse>("/api/checkout/verify", {
+            ...payment,
+            ...category,
+          }));
       } catch {
         verified = null;
+        verifyStatus = null;
       }
       if (!verified?.ok) {
+        const failure = resolvePostPaymentFailure({
+          apiError: verified?.error,
+          status: verifyStatus,
+        });
         setUnconfirmed(true);
-        setPayError(PAYMENT_UNCONFIRMED);
+        setPostPaymentFailureKind(failure.kind);
+        setPayError(failure.message);
         releasePay();
         return;
       }
@@ -261,6 +281,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
     payError,
     setPayError,
     unconfirmed,
+    postPaymentFailureKind,
     submitPayment,
     setUser,
     /** Any cart change in flight: payment must wait for it. */

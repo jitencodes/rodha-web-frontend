@@ -5,6 +5,7 @@ import {
   type CartItemPromocodeBody,
 } from "@/lib/api/modules/student/cart/service";
 import { mapCheckoutCart } from "@/lib/checkout/map-cart";
+import { loadCheckoutPromocodeOptions } from "@/lib/checkout/promocode-options";
 import { bffErrorResponse } from "@/lib/http/bff-response";
 
 export const runtime = "nodejs";
@@ -56,13 +57,20 @@ export async function POST(request: Request) {
   }
 
   try {
-    const cart = await setCartItemPromocode(
+    const websiteCategoryId = readId(payload.websiteCategoryId);
+    const apiCart = await setCartItemPromocode(
       accessToken,
       cartItemId,
       update,
-      readId(payload.websiteCategoryId)
+      websiteCategoryId
     );
-    return NextResponse.json({ ok: true, cart: mapCheckoutCart(cart) });
+    const cart = mapCheckoutCart(apiCart);
+    const promocodeOptions = await loadCheckoutPromocodeOptions(
+      accessToken,
+      cart,
+      websiteCategoryId
+    );
+    return NextResponse.json({ ok: true, cart, promocodeOptions });
   } catch (error) {
     return bffErrorResponse(error, "Unable to update coupon");
   }

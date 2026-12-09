@@ -132,7 +132,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ShareBlog | `blog/ShareBlog.tsx` (client; Copy Link, WhatsApp, Facebook, X, LinkedIn share buttons; `url`+`title` props) |
 | CourseDetailPageView | `course/CourseDetailPage.tsx` (assembler for `/courses/[slug]`) |
 | CourseHeroSection | `course/CourseHeroSection.tsx` |
-| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` (optional add-ons carousel above Overview, then Overview + Syllabus) |
+| CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` (optional add-ons carousel + groups/channels, then Overview + Syllabus) |
+| PackageCommunitiesSection | `course/PackageCommunitiesSection.tsx` (package `groups` / `channels` `{ id, name }` → forum space links; hidden when empty) |
 | CourseCurriculumAccordion | `course/CourseCurriculumAccordion.tsx` |
 | CourseFacultySection | `course/CourseFacultySection.tsx` |
 | CourseIncludedScheduleSection | `course/CourseIncludedScheduleSection.tsx` |
@@ -231,6 +232,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | PackageUpgradeCheckoutClient | `PackageUpgradeCheckoutClient.tsx` (upgrade quote summary + free/Razorpay pay; reuses location/UTM dialogs) |
 | CheckoutDrawer | `checkout/CheckoutDrawer.tsx` (right sidebar: guest details → sign in → checkout; `PackageCheckoutProvider` / `usePackageCheckout` open it from any Buy Now) |
 | CheckoutPanel | `checkout/CheckoutPanel.tsx` (`layout` page\|drawer; state in `useCheckout`, blocks in `CheckoutSections`) |
+| payment-errors | `lib/checkout/payment-errors.ts` (`resolvePostPaymentFailure` / Graphy fulfill vs unconfirmed copy + support hint) |
 | AddonPicker | `checkout/AddonPicker.tsx` (selectable add-on rows; checkout + upgrade; dependency-gated) |
 | addon dependencies | `lib/api/modules/addons/dependencies.ts` (`isAddonCheckboxEnabled`, `nextAddonSelection`, `pruneInvalidAddonSelection`, formula) |
 | usePayGate | `checkout/usePayGate.tsx` (mobile by OTP + state steps before payment; checkout + upgrade) |

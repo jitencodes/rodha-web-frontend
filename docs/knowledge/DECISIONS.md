@@ -14,6 +14,23 @@ Format:
 
 ---
 
+### 2026-12-09 — Canonical site origin is https://rodha.co.in (apex)
+- **Decision:** `SITE_URL` reads `NEXT_PUBLIC_BASE_URL` and defaults to `https://rodha.co.in` (no `www`). Production env and SEO (canonical, OG, sitemap, robots, JSON-LD) use that apex host.
+- **Rationale:** The new website will live on the main brand domain; one canonical host avoids duplicate `www` / apex indexing. Apex matches the stated production domain and existing `.env.production`.
+- **Alternatives considered:** Keep hard-coded `https://www.rodha.co.in` (would fight apex env and require every link/canonical to www).
+- **Consequences:** Infra must 301 `https://www.rodha.co.in/*` → `https://rodha.co.in/*`. Legacy `cat.rodha.co.in` becomes the old-site host after the swap; map old main-domain URLs with 301s where content still exists on the new site.
+
+### 2026-12-08 — Public exam switcher is path-only; account keeps preference cookie
+- **Decision:** Website `ExamSwitcher` / mobile exam list highlight from `/category/:slug` only and never call `writePreferredWebsiteCategoryIdClient`. Account header keeps `useSelectedWebsiteCategory` with MBA (`1`) cookie default for student APIs / Graphy.
+- **Rationale:** Home is live again; public browsing should not overwrite the account vertical. Account still needs a stable default exam.
+- **Consequences:** Visiting a category page as a guest does not change the account cookie; students change vertical only from account chrome.
+
+### 2026-12-08 — Post-payment verify shows API fulfill errors (not generic confirm copy)
+- **Decision:** After Razorpay, prefer `payments/verify` (and upgrade verify) `message` via `resolvePostPaymentFailure`. Graphy / fulfill failures (e.g. “Failed to assign products on Graphy: The course must be available for sale.”) keep the API text and add a not-auto-refunded / contact-support hint. The generic “could not confirm… check My Orders” copy is only when verify returns no usable message (network / empty body).
+- **Rationale:** Money can be captured while Graphy assign fails; students must not be told the payment is merely “unconfirmed,” and retries are blocked with a support path.
+- **Alternatives considered:** Always show My Orders copy; map every status code to a unique string (brittle vs backend wording).
+- **Consequences:** Shared helper in `src/lib/checkout/payment-errors.ts` used by cart checkout, package upgrade, pending-upgrade resume, and My Orders retry-fulfill toasts.
+
 ### 2026-12-04 — Package add-on dependency groups (student website)
 - **Decision:** Map API `dependencyGroups` onto `AddonViewModel` and share `isAddonCheckboxEnabled` / `nextAddonSelection` / `pruneInvalidAddonSelection` for cart checkout, upgrade checkout, and package-detail copy. Evaluation is left-fold of rule `op` + between-rule `join` over `selected ∪ owned`, matching the BE contract.
 - **Rationale:** Illegal ticks must be blocked in UI before PATCH/checkout; unticking a prerequisite must clear dependents so we never send an invalid `addonIds` set. Package detail stays display-only but shows the formula so students understand gating before checkout.

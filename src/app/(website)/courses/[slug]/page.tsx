@@ -151,6 +151,8 @@ export default async function CourseDetailPage({
         discount={discount}
         promocodeOffers={promocodeOffers}
         addons={pkg.addons}
+        groups={pkg.groups}
+        channels={pkg.channels}
         faqsOverride={pkg.faqs}
         similarPackages={pkg.similar}
         facultyOverride={pkg.faculty}

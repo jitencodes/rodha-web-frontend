@@ -9,11 +9,16 @@ import { toast } from "sonner";
 import { formatCartMoney } from "@/lib/account/cart-totals";
 import type { PendingUpgradeViewModel } from "@/lib/api/modules/student/package-upgrades/types";
 import { fetchAuthed } from "@/lib/auth/session-expired";
+import {
+  resolvePostPaymentFailure,
+  type PostPaymentFailureKind,
+} from "@/lib/checkout/payment-errors";
 import { openRazorpay } from "@/lib/checkout/razorpay";
 import type {
   CheckoutPayResponse,
   CheckoutVerifyResponse,
 } from "@/lib/checkout/types";
+import { getSupportMailto } from "@/lib/constants";
 import { storePendingPurchase } from "@/lib/tracking/purchase";
 import { cn } from "@/lib/utils";
 
@@ -45,8 +50,10 @@ export function PendingUpgradeNotice({
   const [error, setError] = useState<string | null>(null);
   /** Resume impossible (409): only Cancel is offered. */
   const [sessionMissing, setSessionMissing] = useState(false);
-  /** Razorpay took the money but verify failed: no second payment. */
+  /** Razorpay took the money but verify/fulfill failed: no second payment. */
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [postPaymentFailureKind, setPostPaymentFailureKind] =
+    useState<PostPaymentFailureKind | null>(null);
   const startedRef = useRef(false);
 
   const targetLabel = pending.targetTitle || "your upgrade";
@@ -64,6 +71,7 @@ export function PendingUpgradeNotice({
     startedRef.current = true;
     setBusy("resume");
     setError(null);
+    setPostPaymentFailureKind(null);
     try {
       const res = await fetchAuthed("/api/account/packages/upgrades/resume", {
         method: "POST",
@@ -93,6 +101,7 @@ export function PendingUpgradeNotice({
       }
 
       let verified: CheckoutVerifyResponse | null = null;
+      let verifyStatus: number | null = null;
       try {
         const verifyRes = await fetchAuthed(
           "/api/account/packages/upgrades/verify",
@@ -102,15 +111,20 @@ export function PendingUpgradeNotice({
             body: JSON.stringify({ ...payment, ...category }),
           }
         );
+        verifyStatus = verifyRes.status;
         verified = (await verifyRes.json().catch(() => null)) as CheckoutVerifyResponse | null;
       } catch {
         verified = null;
+        verifyStatus = null;
       }
       if (!verified?.ok) {
+        const failure = resolvePostPaymentFailure({
+          apiError: verified?.error,
+          status: verifyStatus,
+        });
         setUnconfirmed(true);
-        setError(
-          "We could not confirm your payment yet. If money was debited, check My Orders before paying again."
-        );
+        setPostPaymentFailureKind(failure.kind);
+        setError(failure.message);
         release();
         return;
       }
@@ -224,7 +238,14 @@ export function PendingUpgradeNotice({
       {error ? (
         <div className="mt-2 text-[12px] text-red-500" role="alert">
           <p>{error}</p>
-          {unconfirmed ? (
+          {unconfirmed && postPaymentFailureKind === "fulfillment" ? (
+            <a
+              href={getSupportMailto()}
+              className="mt-0.5 inline-block font-semibold text-[var(--account-accent)]"
+            >
+              Contact support →
+            </a>
+          ) : unconfirmed ? (
             <Link
               href="/account/orders"
               className="mt-0.5 inline-block font-semibold text-[var(--account-accent)]"

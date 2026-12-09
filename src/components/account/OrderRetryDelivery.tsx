@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import { fetchAuthed } from "@/lib/auth/session-expired";
+import { formatFulfillmentRetryError } from "@/lib/checkout/payment-errors";
 import { cn } from "@/lib/utils";
 
 /** Paid order whose course or add-on could not be given: retry what failed. */
@@ -26,7 +27,8 @@ export function OrderRetryDelivery({ orderId }: { orderId: string }) {
       } | null;
       if (!res.ok || !data?.ok) {
         // 409: refunded, or access was removed.
-        toast.error(data?.error || "Unable to retry delivery right now.");
+        // Graphy “not for sale” etc. — show API text + support (not auto-refunded).
+        toast.error(formatFulfillmentRetryError(data?.error));
         return;
       }
       toast.success("Delivery retried. Your access will update shortly.");
