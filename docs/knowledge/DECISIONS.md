@@ -14,6 +14,58 @@ Format:
 
 ---
 
+### 2026-12-08 — Post-payment verify shows API fulfill errors (not generic confirm copy)
+- **Decision:** After Razorpay, prefer `payments/verify` (and upgrade verify) `message` via `resolvePostPaymentFailure`. Graphy / fulfill failures (e.g. “Failed to assign products on Graphy: The course must be available for sale.”) keep the API text and add a not-auto-refunded / contact-support hint. The generic “could not confirm… check My Orders” copy is only when verify returns no usable message (network / empty body).
+- **Rationale:** Money can be captured while Graphy assign fails; students must not be told the payment is merely “unconfirmed,” and retries are blocked with a support path.
+- **Alternatives considered:** Always show My Orders copy; map every status code to a unique string (brittle vs backend wording).
+- **Consequences:** Shared helper in `src/lib/checkout/payment-errors.ts` used by cart checkout, package upgrade, pending-upgrade resume, and My Orders retry-fulfill toasts.
+
+### 2026-12-04 — Package add-on dependency groups (student website)
+- **Decision:** Map API `dependencyGroups` onto `AddonViewModel` and share `isAddonCheckboxEnabled` / `nextAddonSelection` / `pruneInvalidAddonSelection` for cart checkout, upgrade checkout, and package-detail copy. Evaluation is left-fold of rule `op` + between-rule `join` over `selected ∪ owned`, matching the BE contract.
+- **Rationale:** Illegal ticks must be blocked in UI before PATCH/checkout; unticking a prerequisite must clear dependents so we never send an invalid `addonIds` set. Package detail stays display-only but shows the formula so students understand gating before checkout.
+- **Alternatives considered:** Trust BE 400 only; nest a full boolean AST (not supported by API).
+- **Consequences:** Helpers live in `src/lib/api/modules/addons/dependencies.ts`. Admin Package Edit UI is out of this repo.
+
+### 2026-12-04 — Index public doubt forums; keep study groups/channels private
+- **Decision:** Treat open doubt forums and their topics as public SEO surfaces (sitemap, indexable meta, DiscussionForumPosting JSON-LD). Keep study groups, channels, and create-topic flows out of the index (`robots` disallow + `noindex`). On-site forum search (`?q=`) is `noindex,follow` with a clean canonical.
+- **Rationale:** Topic threads are user-generated Q&A that can rank for long-tail exam queries. Private chat spaces and compose UIs waste crawl budget and should not appear in Google.
+- **Alternatives considered:** Indexing everything under `/discussion-forum`; QAPage-only markup (Google still supports DiscussionForumPosting for general forum threads).
+- **Consequences:** Sitemap build fetches forums/topics from the Groups API (soft URL cap on topics). Search Console should be pointed at the new `forum` / `forum-topics` sitemaps after deploy.
+
+### 2026-12-03 — Forum math with KaTeX; forum HTML is always sanitized
+- **Decision:** Render LaTeX in forum topics, replies and group chat with KaTeX (`renderToString`, HTML output, `trust: false`) after sanitizing with the forum allowlist.
+- **Rationale:** The editor stores formulas as `\(…\)` text. KaTeX is synchronous, so server and client render the same markup (no hydration mismatch), unlike MathJax. Topic and reply HTML is student-written, so it must be sanitized before display.
+- **Alternatives considered:** MathJax (async, heavier); rendering math before sanitizing (the sanitizer would strip KaTeX markup).
+- **Consequences:** `katex` dependency; inline `$…# Decision Log
+
+Log significant architectural and implementation decisions here. Append new entries at the top (newest first).
+
+Format:
+
+```
+### YYYY-MM-DD — Short title
+- **Decision:** …
+- **Rationale:** …
+- **Alternatives considered:** …
+- **Consequences:** …
+```
+ is not treated as math (conflicts with prices).
+
+### 2026-11-30 — Discussion module sends `x-source: web`; rails come from the API
+- **Decision:** All `api/app/groups*` calls send `x-source: web` (overrides the site-wide `website`). The forum right rail uses the API `latest_topics` / `trending_topics` instead of per-group topic queries. UI labels: Forum (doubt forums), Groups (`group_chat`), Channels; routes unchanged.
+- **Rationale:** The API returns the rail arrays only for `x-source: web`; rail ranking belongs to the backend. Keeping URLs avoids breaking indexed forum links.
+- **Consequences:** Rail topics carry only `groupId`; forums not on the page are fetched by id (max 10). `loadGroupRail` was removed.
+
+---
+
+### 2026-11-30 — Study groups and channels return to the website (logged in)
+- **Decision:** `group_chat` and `broadcast_channel` are back as `/discussion-forum/study-groups` and `/discussion-forum/channels`, opened by numeric id, for logged-in users only, in the light forum theme. This reverses the "discussion-only" scope of 2026-11-17. Image / video buttons follow `canSendImage` / `canSendVideo` from `GET api/app/groups/:ref`. Type and size are checked in the browser and in the BFF; the API has the final say (403 → toast). Forum BFF routes map an API 403 to 422 so `fetchAuthed` does not end the session.
+- **Rationale:** Product request. Group chats may have no `seoSlug`, so ids are used. Permission errors are not session errors.
+- **Alternatives considered:** Nesting under a forum slug as before (`/[slug]/groups/[id]`), rejected because groups don't belong to a forum. Uploading from the browser straight to the API, rejected because the token would live in client JS (`/api/realtime/token` is the only exception).
+- **Consequences:** `study-groups` and `channels` are reserved forum segments. Uploads go through the Next route handler, so any proxy in front of the app must accept request bodies of at least 25 MB (up to 5 × 25 MB per message). Chat times render after hydration (time zone), with a skeleton during SSR.
+
+---
+
 ### 2026-11-23 — Course change listing works before the API does
 - **Decision:** The service sends the requested listing params and uses `data.options` / `data.pagination` when present; otherwise it filters and pages the full response, retrying without the params after a 400.
 - **Rationale:** The UI ships now and moves to server listing with no frontend release.
@@ -24,6 +76,18 @@ Format:
 - **Rationale:** Client-only capture lost UTMs on server redirects (unauthenticated `/account/*`, Buy Now → login). Merging cookie + header + body could mix two campaigns.
 - **Alternatives considered:** First-touch attribution; merging new keys into old; sending UTM on signup (the signup API has no UTM fields).
 - **Consequences:** Middleware runs on every page request (cheap; it only sets a cookie when UTM is present). Supersedes the 2026-10-19 "pay route merges body with cookie header" behaviour.
+
+### 2026-11-05 — SITE_URL is https://www.rodha.co.in
+- **Decision:** Change `SITE_URL` from `https://rodha.in` to `https://www.rodha.co.in`.
+- **Rationale:** `rodha.in` returns 410 Gone, while `rodha.co.in` redirects to `www` and that is the canonical host of the current live site. Canonicals, sitemaps, OG tags and JSON-LD all use `SITE_URL`.
+- **Alternatives considered:** Keeping `rodha.in`; deriving it from `NEXT_PUBLIC_BASE_URL` (non-`www`, so every canonical would redirect).
+- **Consequences:** Canonicals on preview deployments also point to the production host.
+
+### 2026-11-05 — Sitemap index at /sitemap.xml
+- **Decision:** Move `generateSitemaps` to `src/app/sitemaps/sitemap.ts` and serve a sitemap index from `src/app/sitemap.xml/route.ts`. Keep the HTML `/sitemap` page.
+- **Rationale:** `generateSitemaps` only serves per-id files, so `/sitemap.xml` returned 404 while `robots.ts` advertised it. Next rejects a `/sitemap.xml` route beside a root `app/sitemap.ts`.
+- **Alternatives considered:** Rewrite `/sitemap.xml` to another route; one flat sitemap.
+- **Consequences:** Module URLs are `/sitemaps/sitemap/{id}.xml`. The HTML page is for visitors and the XML is for crawlers, so they are not duplicate content. Data sitemaps inherit a 60s revalidate from their API fetches.
 
 ### 2026-10-28 — Registration selects via react-select + Class 12 rules
 - **Decision:** Account form single/multi selects use `react-select` (searchable) with a shared orange account theme (`accountReactSelectStyles`). Menus portal to `document.body` at z-index 1100. Class 12 Appearing is only for school/unknown status; UG/graduate force Passed. Appearing skips mandatory graduation / PG / work (UI + validation + submit payload).
@@ -602,6 +666,21 @@ Format:
 
 ---
 
+### 2026-11-17 — Discussion Forum: GMAT Club layout, dedicated chrome, no fabricated metrics
+- **Decision:** The forum (`/discussion-forum/*`) uses its own header and 3-column layout instead of the website chrome, and follows the GMAT Club list/table style (Circle card grid and post-card feed dropped). Engagement columns (Likes, Views) and the home Latest/Best Posts render only from real API fields. Missing data hides the column or shows a "pending API" note; it never shows placeholder numbers.
+- **Rationale:** Product chose the compact GMAT reference. The API currently lacks topic likes/views and any cross-group feed (see `docs/discussion-api-gaps.md`), and fake engagement numbers would mislead users.
+- **Alternatives considered:** Dummy values for missing fields; building the home feed by merging per-group requests on the client.
+- **Consequences:** Columns appear automatically once the backend adds `reactionTypeCount` / `viewCount` to topics. The home rail needs `GET /api/app/groups/feed`. `/discussion-forum/groups` and `/discussion-forum/ask` are static segments, so a forum group with seoSlug `groups` or `ask` would be shadowed.
+
+---
+
+### 2026-11-17: Discussion Forum is light (dual tone) and discussion-only
+- **Decision:** The forum uses the light website surfaces (cream page, white cards, beige zebra rows) with dark header, footer and title bands, matching the website mixed theme. The public website exposes only `doubt_forum` discussions; study groups (`group_chat`) and channels (`broadcast_channel`) are removed from the website.
+- **Rationale:** Product request for theme consistency with the main site; group chats and channels are not part of the website scope.
+- **Consequences:** Forum components use neutral/orange light classes, not the dark `bg-bg-*` / `text-text-*` tokens. Group chat / channel APIs stay available to the app, but the website has no UI or service code for them. *(Scope part superseded on 2026-11-30: study groups and channels are back for logged-in users.)*
+
+---
+
 ### 2026-11-19 — `x-website-category-id` source for student promocode / discount APIs
 - **Decision:** Package-scoped student calls (package promocodes, cart promocode PATCH, checkout, discount `current` / submit / resubmit) send the package's own `websiteCategoryId` from package detail. Calls with no package context (my discount requests list, form config, request detail, proof links) send `DEFAULT_WEBSITE_CATEGORY_ID` (1), or the request's `item.websiteCategoryId` when known.
 - **Rationale:** The website does not track a "current vertical" for logged-in students; the integration guide says the header is harmless where not checked.
@@ -617,10 +696,39 @@ Format:
 - **Rationale:** Multi-Graphy accounts (MBA=1, CLAT=3, IPMAT=4, SSC=5) need the live exam context, not a hardcoded MBA default.
 - **Consequences:** Switching exam on account refreshes SSR data; on the website it navigates to `/category/:slug` and keeps the preference. Package-scoped calls still prefer the package's own `websiteCategoryId`.
 
+### 2026-12-07 — Homepage is `/` again
+- **Decision:** Set `NEXT_PUBLIC_DEFAULT_HOME_PATH=/` (and `getDefaultHomePath` / `next.config` fallback to `/`) so the marketing HomePage is public. `/category/cat` remains the MBA landing, not a home redirect.
+- **Rationale:** Home was temporarily redirected to MBA while the homepage was hidden; product now wants `/` live again.
+
+### 2026-12-07 — Graphy opens prefer SSO launch over static hosts
+- **Decision:** Live Classroom / takeUrl opens call `POST api/graphy/sso/launch` with `websiteCategoryId` + `landingPath` and use returned `graphy.ssoUrl`. Static `GRAPHY_ACCOUNT_ORIGINS` is fallback only when launch/GET SSO has no host.
+- **Rationale:** Multi-account hosts are owned by the backend per selected exam; FE must not hardcode the wrong Graphy domain after category switch.
+- **Consequences:** Assigned course detail switches exam → navigate to `/account/courses` so the previous category's course page is not kept open.
+
+### 2026-12-07 — Group reactions use admin master ids
+- **Decision:** Discussion reactions load active types from `GET api/app/group-reactions` and react with `reaction_type_id` + `group_id`. Message UI uses `reactionCounts` chips and `myReactionTypeId`; hardcoded like/dislike buttons are removed.
+- **Rationale:** Backend replaced string like/dislike with a managed master (docs/FE_INTEGRATION_GROUP_REACTIONS.md).
+- **Consequences:** Admin can add/deactivate emojis without a FE deploy; inactive types still show on old messages but not in the picker.
+
+### 2026-12-07 — Graphy launch URLs use category account origins
+- **Decision:** `src/lib/graphy/accounts.ts` maps `websiteCategoryId` → Graphy origin (MBA `rodha.graphy.com`, CLAT `clat.rodha.co.in`, IPMAT `ipmat.rodha.co.in`, SSC `ssc.rodha.co.in`). Live Classroom, course Open, content cards, and live Join rewrite known Graphy hosts onto that origin and SSO with the selected category. `NEXT_PUBLIC_GRAPHY_DASHBOARD_URL` supplies only the dashboard path (default `/t/u/activeCourses`).
+- **Rationale:** SSO was already category-aware, but redirects still opened the static MBA host after exam switcher changes.
+- **Consequences:** Adding a Graphy account requires updating `GRAPHY_ACCOUNT_ORIGINS`. Prefer API `takeUrl` path/query; FE owns the host.
+
 ### 2026-12-02 — Web FCM scaffold before backend token API
-- **Decision:** Integrate Firebase Messaging on the website now (`FcmProvider`, generated SW, BFF `/api/account/fcm-token`). When upstream `api/website/student/fcm-token` is missing (404/501), treat registration as `pending` and keep the token in `localStorage`.
+- **Decision:** Integrate Firebase Messaging on the website now (`FcmProvider`, generated SW, BFF `/api/account/fcm-token`). When upstream FCM routes are missing (404/501), treat registration as `pending` and keep the token in `localStorage`.
 - **Rationale:** Forum/channels rely on FCM (Socket.IO is `group_chat` only). FE can ship permission + token acquisition while backend finishes the upsert endpoint.
 - **Consequences:** Push is inactive until Firebase env + backend API are both live. Empty Firebase env disables the provider entirely.
+
+### 2026-12-02 — Student notifications via list API (no unread count)
+- **Decision:** Account Bell loads `GET api/notifications/student/list` through BFF `/api/account/notifications`. Opening the dropdown clears a local unread hint; there is no separate mark-read or unread-count endpoint (list fetch marks returned items seen). FCM register/unregister use `api/notifications/fcm/register|unregister`.
+- **Rationale:** Matches shipped notifications API. Unread badge is best-effort from foreground FCM (`rodha:fcm-message`) only.
+- **Consequences:** Refreshing without opening the dropdown does not clear server-side `seen`. Admin/mentor list paths stay unused on the student shell.
+
+### 2026-12-02 — Same-origin Socket.IO proxy for HTTPS sites
+- **Decision:** When `NEXT_PUBLIC_SOCKET_BASE_URL` is plain HTTP and the page is HTTPS, the client dials same-origin `/api/realtime/socket` (polling only). A Route Handler proxies to the Node `/socket.io` host. Vercel `/socket.io` rewrites were abandoned (404 / 308 trailing-slash).
+- **Rationale:** Browsers block mixed content (HTTPS → HTTP). Vercel rewrite to `/socket.io` did not proxy Engine.IO correctly on the preview host.
+- **Consequences:** Prefer a real `wss://` socket host later. Ensure `NEXT_PUBLIC_SOCKET_BASE_URL` is set in Vercel env. `maxDuration=60` on the proxy helps long-poll.
 
 ### 2026-11-23 — One checkout session for the sidebar and the checkout page
 - **Decision:** `src/lib/checkout/load-session.ts` builds a `CheckoutSession` (cart, add-ons, offers, discount state, student) for `/account/checkout` and `/api/checkout/session`. `useCheckout` + `CheckoutPanel` render both. Opening the sidebar re-adds the line (live prices, best promocode) and carries over still-valid add-ons and a better typed coupon.
