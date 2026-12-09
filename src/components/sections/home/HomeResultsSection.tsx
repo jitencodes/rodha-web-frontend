@@ -40,7 +40,9 @@ export function HomeResultsSection({
             itemsPerView={1}
             className="mt-12"
             itemClassName="w-full shrink-0 snap-center"
+            autoPlay
             autoPlayInterval={3000}
+            loop
           >
             {resultBanners.map((banner) => (
               <div key={banner.id} className="w-full reveal-child">

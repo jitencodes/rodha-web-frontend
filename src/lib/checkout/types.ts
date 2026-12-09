@@ -65,6 +65,8 @@ export type CheckoutCartResponse = {
   error?: string;
   errors?: Record<string, string>;
   cart?: CheckoutCart;
+  /** Refreshed after add-on / coupon changes; omit when unchanged. */
+  promocodeOptions?: CheckoutPromocodeOption[];
 };
 
 export type CheckoutPayResponse = {

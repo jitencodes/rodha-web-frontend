@@ -2,6 +2,7 @@ import { mapCarrierAddons } from "@/lib/api/modules/addons/mapper";
 import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type {
   PackageCardViewModel,
+  PackageCommunityRefApi,
   PackageDetailApi,
   PackageFacultyApi,
   PackageFilterOption,
@@ -291,6 +292,11 @@ function mapPackageTestimonials(
   return mapped;
 }
 
+export interface PackageCommunityRefViewModel {
+  id: number;
+  name: string;
+}
+
 export interface PackageDetailViewModel {
   course: Course;
   packageId: number | null;
@@ -299,12 +305,37 @@ export interface PackageDetailViewModel {
   isSelfEnrolled: boolean;
   /** Add-ons sold with the package (owned ones included, not selectable). */
   addons: AddonViewModel[];
+  /** Study groups linked to the package (`{ id, name }`). */
+  groups: PackageCommunityRefViewModel[];
+  /** Broadcast channels linked to the package (`{ id, name }`). */
+  channels: PackageCommunityRefViewModel[];
   faqs: FaqItem[];
   similar: PackageCardViewModel[];
   graphyCategories: string[];
   graphySubCategory1: string[];
   faculty: Faculty[];
   testimonials: Testimonial[];
+}
+
+function mapPackageCommunityRefs(
+  items: PackageCommunityRefApi[] | null | undefined
+): PackageCommunityRefViewModel[] {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set<number>();
+  const mapped: PackageCommunityRefViewModel[] = [];
+  for (const item of items) {
+    const id =
+      typeof item?.id === "number"
+        ? item.id
+        : typeof item?.id === "string"
+          ? Number.parseInt(item.id, 10)
+          : NaN;
+    const name = asString(item?.name);
+    if (!Number.isFinite(id) || id <= 0 || !name || seen.has(id)) continue;
+    seen.add(id);
+    mapped.push({ id, name });
+  }
+  return mapped;
 }
 
 export function mapPackageDetail(
@@ -363,6 +394,8 @@ export function mapPackageDetail(
       typeof data.websiteCategoryId === "number" ? data.websiteCategoryId : null,
     isSelfEnrolled: card.isSelfEnrolled,
     addons: mapCarrierAddons(data),
+    groups: mapPackageCommunityRefs(data.groups),
+    channels: mapPackageCommunityRefs(data.channels),
     faqs: mapPackageFaqs(data.faqs),
     similar: mapPackageListItems(data.similarPackages),
     graphyCategories: asStringList(data.graphyCategories),

@@ -24,6 +24,7 @@ import {
 } from "@/data/course-details";
 import type { AddonViewModel } from "@/lib/api/modules/addons/types";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
+import type { PackageCommunityRefViewModel } from "@/lib/api/modules/packages/mapper";
 import type { PackageCardViewModel } from "@/lib/api/modules/packages/types";
 import { packageCardToCourse } from "@/lib/api/modules/packages/mapper";
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
@@ -53,6 +54,10 @@ interface CourseDetailPageProps {
   promocodeOffers?: CheckoutPromocodeOption[];
   /** Package add-ons from the detail API (shown on the purchase card). */
   addons?: AddonViewModel[];
+  /** Discussion groups from the package detail API. */
+  groups?: PackageCommunityRefViewModel[];
+  /** Broadcast channels from the package detail API. */
+  channels?: PackageCommunityRefViewModel[];
   faqsOverride?: FaqItem[];
   similarPackages?: PackageCardViewModel[];
   facultyOverride?: Faculty[];
@@ -71,6 +76,8 @@ export function CourseDetailPageView({
   discount,
   promocodeOffers = [],
   addons = [],
+  groups = [],
+  channels = [],
   faqsOverride,
   similarPackages,
   facultyOverride,
@@ -208,7 +215,12 @@ export function CourseDetailPageView({
             aria-hidden
           />
           <Container>
-            <CourseDetailsCurriculumSection course={course} addons={addons} />
+            <CourseDetailsCurriculumSection
+              course={course}
+              addons={addons}
+              groups={groups}
+              channels={channels}
+            />
           </Container>
         </div>
 
