@@ -8,7 +8,6 @@ import {
   HEADER_NAV,
 } from "@/lib/constants";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
-import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { usePathname } from "next/navigation";
 
 interface MobileNavProps {
@@ -55,13 +54,9 @@ export function MobileNav({
   onSearch,
 }: MobileNavProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const { selectedCategory, selectCategory } = useSelectedWebsiteCategory({
-    pathnameSlug: activeCategorySlug,
-  });
+  // Public mobile nav: highlight from URL only — do not write preference cookie.
   const activeCategory =
-    selectedCategory ??
-    categories.find((cat) => cat.slug === activeCategorySlug) ??
-    null;
+    categories.find((cat) => cat.slug === activeCategorySlug) ?? null;
 
   const [expandedItem, setExpandedItem] = useState<string | null>(null);
 
@@ -108,7 +103,7 @@ export function MobileNav({
               <p className="text-caption text-text-dimmed uppercase tracking-wider mb-2">
                 {activeCategory
                   ? `Exam: ${activeCategory.name}`
-                  : "Choose your exam"}
+                  : "Select category"}
               </p>
               {categories.map((cat) => {
                 const isActive = activeCategory?.id === cat.id;
@@ -116,10 +111,7 @@ export function MobileNav({
                   <Link
                     key={cat.id}
                     href={`/category/${cat.slug}`}
-                    onClick={() => {
-                      selectCategory(cat);
-                      setIsOpen(false);
-                    }}
+                    onClick={() => setIsOpen(false)}
                     className={cn(
                       "block py-2.5 text-body font-medium transition-colors",
                       isActive

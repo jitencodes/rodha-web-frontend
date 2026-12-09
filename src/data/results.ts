@@ -588,7 +588,7 @@ export const resultBanners: ResultBanner[] = [
       "250+ BLACKI Conversions",
 
     cta: "View CAT Results",
-    href: "/category/cat#results",
+    href: "/results?category=cat",
 
     backgroundClass:
       "bg-gradient-to-br from-[#0C2D4A] via-[#103C63] to-[#164E7A]",
@@ -612,7 +612,7 @@ export const resultBanners: ResultBanner[] = [
       "25% Conversion Rate in a span of first year",
 
     cta: "Explore Results",
-    href: "/category/ipmat#results",
+    href: "/results?category=ipmat",
 
     backgroundClass:
       "bg-gradient-to-br from-[#2A1408] via-[#4A2108] to-[#7C320C]",

@@ -1,11 +1,9 @@
 import { getCurrentUser } from "@/lib/api/modules/auth/service";
 import type { PackageDetailViewModel } from "@/lib/api/modules/packages/mapper";
 import { getPackageBySlug } from "@/lib/api/modules/packages/service";
-import { mapCheckoutPromocodeOptions } from "@/lib/api/modules/student/cart/mapper";
 import {
   addPackageToCart,
   clearStudentCart,
-  getPackagePromocodes,
   getStudentCart,
   setCartItemPromocode,
 } from "@/lib/api/modules/student/cart/service";
@@ -15,6 +13,7 @@ import { ApiError } from "@/lib/api/types";
 import { getSessionUser } from "@/lib/auth/server-session";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { mapCheckoutCart } from "@/lib/checkout/map-cart";
+import { loadCheckoutPromocodeOptions } from "@/lib/checkout/promocode-options";
 import type {
   CheckoutCart,
   CheckoutLine,
@@ -81,16 +80,13 @@ export async function loadCheckoutSession(
   const packageId = cart.product?.packageId ?? null;
   const sellsPackage = packageId != null && cart.line != null && !packageOwned;
 
-  const [promos, discountRequest, user] = await Promise.all([
-    sellsPackage
-      ? // Auth errors bubble up (session expired); anything else hides the offers.
-        getPackagePromocodes(accessToken, packageId, websiteCategoryId).catch(
-          (error: unknown) => {
-            if (isUnauthorizedError(error)) throw error;
-            return null;
-          }
-        )
-      : Promise.resolve(null),
+  const [promocodeOptions, discountRequest, user] = await Promise.all([
+    loadCheckoutPromocodeOptions(
+      accessToken,
+      cart,
+      websiteCategoryId,
+      packageOwned
+    ),
     sellsPackage && (cart.line?.salePrice ?? 0) > 0
       ? getCurrentDiscountRequestOrNull(accessToken, packageId, websiteCategoryId)
       : Promise.resolve(null),
@@ -104,7 +100,7 @@ export async function loadCheckoutSession(
     ...cart,
     packageOwned,
     websiteCategoryId,
-    promocodeOptions: mapCheckoutPromocodeOptions(promos),
+    promocodeOptions,
     discountRequest,
     user,
   };

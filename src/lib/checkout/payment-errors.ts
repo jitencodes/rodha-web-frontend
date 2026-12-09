@@ -10,7 +10,7 @@ export const PAYMENT_UNCONFIRMED =
   "We could not confirm your payment yet. If money was debited, check My Orders before paying again.";
 
 export const FULFILLMENT_SUPPORT_HINT =
-  "This charge is not auto-refunded. Please contact support and do not pay again.";
+  "If money was debited. Please contact support and do not pay again.";
 
 export type PostPaymentFailureKind = "fulfillment" | "unconfirmed" | "other";
 

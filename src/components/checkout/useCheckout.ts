@@ -65,12 +65,17 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
   const { product, line, websiteCategoryId } = session;
 
   /** An emptied cart carries no product; keep what is on screen. */
-  function applyCart(cart: CheckoutCart) {
+  function applyCart(
+    cart: CheckoutCart,
+    promocodeOptions?: CheckoutCartResponse["promocodeOptions"]
+  ) {
     setSession((prev) => ({
       ...prev,
       ...cart,
       product: cart.product ?? prev.product,
       addons: cart.line ? cart.addons : prev.addons,
+      // Offers re-price with cart/addons; keep previous list only if BFF omitted them.
+      ...(promocodeOptions !== undefined ? { promocodeOptions } : {}),
     }));
   }
 
@@ -108,7 +113,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
         setCouponError(data?.error || fallbackError);
         return false;
       }
-      applyCart(data.cart);
+      applyCart(data.cart, data.promocodeOptions);
       return true;
     } catch {
       setCouponError(NETWORK_ERROR);
@@ -153,7 +158,7 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
         if (status === 400 || status === 404 || status === 409) await reload();
         return;
       }
-      applyCart(data.cart);
+      applyCart(data.cart, data.promocodeOptions);
     } catch {
       setAddonError(NETWORK_ERROR);
     } finally {

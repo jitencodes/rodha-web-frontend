@@ -14,6 +14,16 @@ interface CarouselProps {
   itemsPerView?: number;
   /** Enables mouse/pointer dragging in addition to native touch scrolling. */
   draggable?: boolean;
+  /**
+   * When content fits without overflow, center items in the track
+   * (e.g. home category cards on mid-width screens).
+   */
+  centerWhenNotScrollable?: boolean;
+  /**
+   * Infinite wrap for autoplay / arrows (best with `itemsPerView={1}`).
+   * Clones edge slides so motion always continues in the same direction.
+   */
+  loop?: boolean;
 }
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
@@ -34,15 +44,20 @@ export function Carousel({
   autoPlayInterval = 5000,
   itemsPerView,
   draggable = true,
+  centerWhenNotScrollable = false,
+  loop = false,
 }: CarouselProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [fitsWithoutScroll, setFitsWithoutScroll] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isDocumentHidden, setIsDocumentHidden] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(true);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const jumpingRef = useRef(false);
   const dragRef = useRef({
     active: false,
     dragging: false,
@@ -51,47 +66,144 @@ export function Carousel({
     startScrollLeft: 0,
   });
   const suppressClickRef = useRef(false);
-  const childCount = React.Children.count(children);
+  const childArray = React.Children.toArray(children);
+  const childCount = childArray.length;
+  /** Clone-based infinite only for full-bleed single slides. */
+  const canLoop = loop && childCount > 1 && itemsPerView === 1;
+
+  const trackSlides = canLoop
+    ? [
+        childArray[childCount - 1],
+        ...childArray,
+        childArray[0],
+      ]
+    : childArray;
+
+  const stepAmount = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return 0;
+    const firstChild = el.firstElementChild as HTMLElement | null;
+    if (!firstChild) return el.clientWidth * (itemsPerView === 1 ? 1 : 0.8);
+    if (itemsPerView === 1) {
+      const gap =
+        Number.parseFloat(getComputedStyle(el).columnGap || getComputedStyle(el).gap) ||
+        0;
+      return firstChild.offsetWidth + gap;
+    }
+    return firstChild.offsetWidth + 20;
+  }, [itemsPerView]);
+
+  const jumpTo = useCallback((left: number) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    jumpingRef.current = true;
+    const prev = el.style.scrollBehavior;
+    el.style.scrollBehavior = "auto";
+    el.scrollLeft = left;
+    // Restore after the browser applies the jump.
+    requestAnimationFrame(() => {
+      el.style.scrollBehavior = prev;
+      jumpingRef.current = false;
+    });
+  }, []);
+
+  /** After a smooth step lands on a clone, snap to the matching real slide. */
+  const normalizeLoopPosition = useCallback(() => {
+    if (!canLoop || jumpingRef.current) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    const amount = stepAmount();
+    if (amount <= 0) return;
+
+    const index = Math.round(el.scrollLeft / amount);
+    if (index <= 0) {
+      jumpTo(amount * childCount);
+    } else if (index >= childCount + 1) {
+      jumpTo(amount);
+    }
+  }, [canLoop, childCount, jumpTo, stepAmount]);
 
   const updateArrows = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    // Sub-pixel / gap rounding often leaves 1–2px “overflow” with nothing to scroll.
     const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
     const epsilon = 2;
+    const fits = maxScroll <= epsilon;
+    setFitsWithoutScroll(fits);
+    if (canLoop && !fits) {
+      setCanScrollLeft(true);
+      setCanScrollRight(true);
+      return;
+    }
     setCanScrollLeft(el.scrollLeft > epsilon);
     setCanScrollRight(maxScroll > epsilon && el.scrollLeft < maxScroll - epsilon);
-  }, []);
+  }, [canLoop]);
+
+  const placeOnFirstRealSlide = useCallback(() => {
+    if (!canLoop) return;
+    const amount = stepAmount();
+    if (amount > 0) jumpTo(amount);
+  }, [canLoop, jumpTo, stepAmount]);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+
+    placeOnFirstRealSlide();
     updateArrows();
+
     const handleScroll = () => {
       updateArrows();
+      if (jumpingRef.current) return;
+
+      if (canLoop) {
+        if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = setTimeout(() => {
+          normalizeLoopPosition();
+          updateArrows();
+        }, 80);
+      }
+
       if (!autoPlay) return;
       setIsPaused(true);
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
       resumeTimerRef.current = setTimeout(() => setIsPaused(false), 1200);
     };
+
+    function handleResize() {
+      placeOnFirstRealSlide();
+      updateArrows();
+    }
+
     el.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", updateArrows);
+    el.addEventListener("scrollend", normalizeLoopPosition);
+    window.addEventListener("resize", handleResize);
     const resizeObserver =
       typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => updateArrows())
+        ? new ResizeObserver(() => {
+            updateArrows();
+          })
         : null;
     resizeObserver?.observe(el);
-    // Children width changes after fonts / images / reveal settle.
     Array.from(el.children).forEach((child) => {
       if (child instanceof Element) resizeObserver?.observe(child);
     });
     return () => {
       el.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", updateArrows);
+      el.removeEventListener("scrollend", normalizeLoopPosition);
+      window.removeEventListener("resize", handleResize);
       resizeObserver?.disconnect();
       if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
     };
-  }, [autoPlay, childCount, updateArrows]);
+  }, [
+    autoPlay,
+    canLoop,
+    childCount,
+    normalizeLoopPosition,
+    placeOnFirstRealSlide,
+    updateArrows,
+  ]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -116,20 +228,15 @@ export function Carousel({
     (dir: "left" | "right") => {
       const el = scrollRef.current;
       if (!el) return;
-      const firstChild = el.firstElementChild as HTMLElement | null;
+      const amount = stepAmount();
+      if (!amount) return;
 
-      const amount =
-        itemsPerView === 1
-          ? el.clientWidth
-          : firstChild
-            ? firstChild.offsetWidth + 20
-            : el.clientWidth * 0.8;
       el.scrollBy({
         left: dir === "left" ? -amount : amount,
         behavior: "smooth",
       });
     },
-    [itemsPerView]
+    [stepAmount]
   );
 
   const handlePointerDown = useCallback(
@@ -177,56 +284,53 @@ export function Carousel({
     []
   );
 
-  const endPointerDrag = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      const el = scrollRef.current;
-      if (!el || !dragRef.current.active) return;
+  const endPointerDrag = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || !dragRef.current.active) return;
 
-      const wasDragging = dragRef.current.dragging;
-      if (
-        wasDragging &&
-        el.hasPointerCapture(dragRef.current.pointerId)
-      ) {
-        el.releasePointerCapture(dragRef.current.pointerId);
-      }
-      dragRef.current.active = false;
-      dragRef.current.dragging = false;
-      setIsDragging(false);
+    const wasDragging = dragRef.current.dragging;
+    if (
+      wasDragging &&
+      el.hasPointerCapture(dragRef.current.pointerId)
+    ) {
+      el.releasePointerCapture(dragRef.current.pointerId);
+    }
+    dragRef.current.active = false;
+    dragRef.current.dragging = false;
+    setIsDragging(false);
 
-      if (wasDragging || suppressClickRef.current) {
-        window.setTimeout(() => {
-          suppressClickRef.current = false;
-        }, 0);
-      }
-    },
-    []
-  );
+    if (wasDragging) {
+      normalizeLoopPosition();
+    }
+
+    if (wasDragging || suppressClickRef.current) {
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+  }, [normalizeLoopPosition]);
 
   useEffect(() => {
     if (!autoPlay || prefersReducedMotion || isPaused || isDocumentHidden) return;
+    if (childCount <= 1) return;
 
     const interval = window.setInterval(() => {
-      const el = scrollRef.current;
-      if (!el) return;
-
-      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
-      const isAtEnd = maxScroll <= 2 || el.scrollLeft >= maxScroll - 2;
-      if (isAtEnd) {
-        el.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        scroll("right");
-      }
+      scroll("right");
     }, autoPlayInterval);
 
     return () => window.clearInterval(interval);
   }, [
     autoPlay,
     autoPlayInterval,
+    childCount,
     isDocumentHidden,
     isPaused,
     prefersReducedMotion,
     scroll,
   ]);
+
+  const showLeft = showArrows && (canLoop ? childCount > 1 : canScrollLeft);
+  const showRight = showArrows && (canLoop ? childCount > 1 : canScrollRight);
 
   return (
     <div
@@ -238,7 +342,7 @@ export function Carousel({
       onTouchStart={() => setIsPaused(true)}
       onTouchEnd={() => setIsPaused(false)}
     >
-      {showArrows && canScrollLeft ? (
+      {showLeft ? (
         <button
           type="button"
           onClick={() => scroll("left")}
@@ -252,7 +356,7 @@ export function Carousel({
           </svg>
         </button>
       ) : null}
-      {showArrows && canScrollRight ? (
+      {showRight ? (
         <button
           type="button"
           onClick={() => scroll("right")}
@@ -273,6 +377,7 @@ export function Carousel({
           "flex gap-5 overflow-x-auto scroll-smooth scrollbar-hide py-1.5",
           "snap-x snap-mandatory cursor-grab [touch-action:pan-x_pan-y]",
           isDragging && "cursor-grabbing scroll-auto snap-none select-none",
+          centerWhenNotScrollable && fitsWithoutScroll && "justify-center",
           itemClassName
         )}
         style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
@@ -287,14 +392,23 @@ export function Carousel({
         }}
       >
         {itemsPerView
-          ? Array.from(React.Children.toArray(children)).map((child, index) => (
+          ? trackSlides.map((child, index) => (
               <div
-                key={index}
+                key={
+                  canLoop
+                    ? index === 0
+                      ? "loop-clone-start"
+                      : index === trackSlides.length - 1
+                        ? "loop-clone-end"
+                        : `loop-slide-${index - 1}`
+                    : index
+                }
                 className="shrink-0 snap-start"
                 style={{
                   width: `${100 / itemsPerView}%`,
                   flex: `0 0 ${100 / itemsPerView}%`,
                 }}
+                aria-hidden={canLoop && (index === 0 || index === trackSlides.length - 1)}
               >
                 {child}
               </div>

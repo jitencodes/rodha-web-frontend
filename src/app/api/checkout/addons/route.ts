@@ -5,8 +5,10 @@ import {
   removeCartItem,
   setCartItemAddons,
 } from "@/lib/api/modules/student/cart/service";
+import type { StudentCartApi } from "@/lib/api/modules/student/cart/types";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { mapCheckoutCart } from "@/lib/checkout/map-cart";
+import { loadCheckoutPromocodeOptions } from "@/lib/checkout/promocode-options";
 import { bffErrorResponse, bffUnauthorized } from "@/lib/http/bff-response";
 
 export const runtime = "nodejs";
@@ -15,6 +17,22 @@ function readId(value: unknown): string | number | null {
   return (typeof value === "string" && value.trim()) || typeof value === "number"
     ? (value as string | number)
     : null;
+}
+
+async function cartWithOffers(
+  accessToken: string,
+  apiCart: StudentCartApi,
+  websiteCategoryId: string | number | null,
+  packageOwned?: boolean
+) {
+  const cart = mapCheckoutCart(apiCart);
+  const promocodeOptions = await loadCheckoutPromocodeOptions(
+    accessToken,
+    cart,
+    websiteCategoryId,
+    packageOwned
+  );
+  return { ok: true as const, cart, promocodeOptions };
 }
 
 /**
@@ -45,11 +63,13 @@ export async function POST(request: Request) {
   const cartItemId = readId(payload.cartItemId);
   const packageId = Number(readId(payload.packageId));
   const websiteCategoryId = readId(payload.websiteCategoryId);
+  const packageOwned =
+    typeof payload.packageOwned === "boolean" ? payload.packageOwned : undefined;
 
   try {
     if (cartItemId != null) {
       const cart =
-        addonIds.length === 0 && payload.packageOwned === true
+        addonIds.length === 0 && packageOwned === true
           ? await removeCartItem(accessToken, cartItemId, websiteCategoryId)
           : await setCartItemAddons(
               accessToken,
@@ -57,7 +77,9 @@ export async function POST(request: Request) {
               addonIds,
               websiteCategoryId
             );
-      return NextResponse.json({ ok: true, cart: mapCheckoutCart(cart) });
+      return NextResponse.json(
+        await cartWithOffers(accessToken, cart, websiteCategoryId, packageOwned)
+      );
     }
 
     if (!Number.isInteger(packageId) || packageId <= 0 || addonIds.length === 0) {
@@ -72,7 +94,9 @@ export async function POST(request: Request) {
       websiteCategoryId,
       addonIds
     );
-    return NextResponse.json({ ok: true, cart: mapCheckoutCart(cart) });
+    return NextResponse.json(
+      await cartWithOffers(accessToken, cart, websiteCategoryId, packageOwned)
+    );
   } catch (error) {
     return bffErrorResponse(error, "Unable to update add-ons");
   }
