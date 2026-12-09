@@ -278,24 +278,7 @@ export const HEADER_NAV = [
       },
     ],
   },
-  // Public in production — do not gate or comment out for launch.
-  {
-    label: "Discussion Forum",
-    children: [
-      {
-        label: "Forum",
-        href: "/discussion-forum",
-      },
-      {
-        label: "Groups",
-        href: "/discussion-forum/study-groups",
-      },
-      {
-        label: "Channels",
-        href: "/discussion-forum/channels",
-      },
-    ],
-  },
+  // Discussion Forum is live on main/testing only — keep it out of production header/mobile nav.
   // Test Series hidden from public header (Graphy integration).
   // {
   //   label: "Test Series",
