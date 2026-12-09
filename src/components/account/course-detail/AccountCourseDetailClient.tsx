@@ -25,8 +25,10 @@ import type {
   AccountCourseContentItem,
   AccountCourseDetailViewModel,
 } from "@/lib/api/modules/student/courses/mapper";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { fetchAuthed } from "@/lib/auth/session-expired";
-import { withSsoToken } from "@/lib/auth/sso";
+import { buildGraphyOpenUrl } from "@/lib/graphy/accounts";
+import { fetchGraphySsoForCategory } from "@/lib/graphy/launch-client";
 
 type DetailApiResponse = {
   ok: boolean;
@@ -45,16 +47,12 @@ type QuickActionsApiResponse = {
   error?: string;
 };
 
-type SsoApiResponse = {
-  ok: boolean;
-  graphy?: { ssoToken?: string };
-  error?: string;
-};
 
 export function AccountCourseDetailClient() {
   const params = useParams<{ courseId: string }>();
   const searchParams = useSearchParams();
   const courseId = params.courseId;
+  const { selectedId: websiteCategoryId } = useSelectedWebsiteCategory();
 
   const contentType = parseQuickActionType(searchParams.get("type"));
   const search =
@@ -87,6 +85,7 @@ export function AccountCourseDetailClient() {
     totalPages: 1,
   });
   const [ssoToken, setSsoToken] = useState("");
+  const [ssoUrl, setSsoUrl] = useState("");
   const [detailLoading, setDetailLoading] = useState(true);
   const [listLoading, setListLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -119,15 +118,14 @@ export function AccountCourseDetailClient() {
     setError(null);
 
     try {
-      const [detailRes, ssoRes] = await Promise.all([
+      const [detailRes, sso] = await Promise.all([
         fetchAuthed(
           `/api/account/courses/${encodeURIComponent(courseId)}`
         ),
-        fetchAuthed("/api/graphy/sso"),
+        fetchGraphySsoForCategory(websiteCategoryId),
       ]);
 
       const detailJson = (await detailRes.json()) as DetailApiResponse;
-      const ssoJson = (await ssoRes.json()) as SsoApiResponse;
 
       if (!detailRes.ok || !detailJson.ok || !detailJson.detail) {
         setDetail(null);
@@ -136,7 +134,8 @@ export function AccountCourseDetailClient() {
       }
 
       setDetail(detailJson.detail);
-      setSsoToken(ssoJson.ok ? ssoJson.graphy?.ssoToken || "" : "");
+      setSsoToken(sso.ssoToken);
+      setSsoUrl(sso.ssoUrl);
     } catch (err) {
       setDetail(null);
       setError(
@@ -145,7 +144,7 @@ export function AccountCourseDetailClient() {
     } finally {
       setDetailLoading(false);
     }
-  }, [courseId]);
+  }, [courseId, websiteCategoryId]);
 
   const loadListing = useCallback(async () => {
     if (!courseId) return;
@@ -252,7 +251,12 @@ export function AccountCourseDetailClient() {
   }
 
   const openCourseHref = detail.courseTakeUrl
-    ? withSsoToken(detail.courseTakeUrl, ssoToken)
+    ? buildGraphyOpenUrl({
+        targetUrl: detail.courseTakeUrl,
+        ssoToken,
+        ssoUrl,
+        websiteCategoryId,
+      })
     : "";
   const basePath = `/account/courses/${courseId}`;
 
@@ -347,7 +351,12 @@ export function AccountCourseDetailClient() {
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {contentItems.map((item) => {
             const href = item.takeUrl
-              ? withSsoToken(item.takeUrl, ssoToken)
+              ? buildGraphyOpenUrl({
+                  targetUrl: item.takeUrl,
+                  ssoToken,
+                  ssoUrl,
+                  websiteCategoryId,
+                })
               : "";
             return (
               <li key={item.id}>
