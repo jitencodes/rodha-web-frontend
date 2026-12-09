@@ -10,7 +10,15 @@ import type {
 
 export const SITE_NAME = "Rodha";
 export const SITE_TAGLINE = "Expert Mentorship. Proven Strategies. Real Results.";
-export const SITE_URL = "https://www.rodha.co.in";
+/**
+ * Canonical public origin for SEO (canonical / OG / sitemap / JSON-LD).
+ * Prefer apex `https://rodha.co.in`; point `www` and legacy hosts here with 301s.
+ * Overridable via `NEXT_PUBLIC_BASE_URL` at build time.
+ */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_BASE_URL?.trim().replace(/\/$/, "") ||
+  "https://rodha.co.in"
+);
 
 export const EXTERNAL_URLS = {
   graphy: "https://rodha.graphy.com",

@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-09 — Canonical site origin is https://rodha.co.in (apex)
+- **Decision:** `SITE_URL` reads `NEXT_PUBLIC_BASE_URL` and defaults to `https://rodha.co.in` (no `www`). Production env and SEO (canonical, OG, sitemap, robots, JSON-LD) use that apex host.
+- **Rationale:** The new website will live on the main brand domain; one canonical host avoids duplicate `www` / apex indexing. Apex matches the stated production domain and existing `.env.production`.
+- **Alternatives considered:** Keep hard-coded `https://www.rodha.co.in` (would fight apex env and require every link/canonical to www).
+- **Consequences:** Infra must 301 `https://www.rodha.co.in/*` → `https://rodha.co.in/*`. Legacy `cat.rodha.co.in` becomes the old-site host after the swap; map old main-domain URLs with 301s where content still exists on the new site.
+
 ### 2026-12-08 — Public exam switcher is path-only; account keeps preference cookie
 - **Decision:** Website `ExamSwitcher` / mobile exam list highlight from `/category/:slug` only and never call `writePreferredWebsiteCategoryIdClient`. Account header keeps `useSelectedWebsiteCategory` with MBA (`1`) cookie default for student APIs / Graphy.
 - **Rationale:** Home is live again; public browsing should not overwrite the account vertical. Account still needs a stable default exam.
