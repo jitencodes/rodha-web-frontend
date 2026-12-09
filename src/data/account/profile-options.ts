@@ -91,10 +91,18 @@ export function profileYearOptions(
   return years;
 }
 
-/** Target year: current year to current year + 3 */
-export function profileTargetYearOptions(now = new Date()): ProfileOption[] {
+/**
+ * Exam / target year dropdown for leads and registration:
+ * current year through current year + 3 (no past years). Oldest first.
+ */
+export function examYearSelectOptions(now = new Date()): ProfileOption[] {
   const y = now.getFullYear();
   return profileYearOptions(y, y + 3).reverse();
+}
+
+/** Target year: current year to current year + 3 */
+export function profileTargetYearOptions(now = new Date()): ProfileOption[] {
+  return examYearSelectOptions(now);
 }
 
 export function profilePassingYearOptions(now = new Date()): ProfileOption[] {

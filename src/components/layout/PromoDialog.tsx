@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
 import type { PromotionalBannerViewModel } from "@/lib/api/modules/promotional-banner/types";
+import { examYearSelectOptions } from "@/data/account/profile-options";
 import {
   isBlockedPhoneKey,
   NAME_MAX_LENGTH,
@@ -16,6 +17,7 @@ import {
   sanitizePhoneInput,
   validateEmail,
   validateExam,
+  validateExamYear,
   validateName,
   validatePhone,
 } from "@/lib/form-validation";
@@ -23,8 +25,6 @@ import { PROMO_SHOWN_KEY, rememberNow, wasStoredWithinDay } from "@/lib/site-pro
 import { submitLead } from "@/lib/submit-lead";
 import { cn } from "@/lib/utils";
 
-const EXAM_YEAR_START = 2007;
-const EXAM_YEAR_END = 2026;
 const VIDEO_AUTOPLAY_DELAY_MS = 1500;
 
 interface PromoDialogProps {
@@ -190,14 +190,7 @@ function PromoLeadForm({
   categories: WebsiteCategoryViewModel[];
   onSuccess: () => void;
 }) {
-  const yearOptions = useMemo(
-    () =>
-      Array.from({ length: EXAM_YEAR_END - EXAM_YEAR_START + 1 }, (_, index) => {
-        const year = String(EXAM_YEAR_END - index);
-        return { value: year, label: year };
-      }),
-    []
-  );
+  const yearOptions = useMemo(() => examYearSelectOptions(), []);
   const examOptions = categories.map((category) => ({
     value: category.id,
     label: category.menuLabel || category.name,
@@ -214,9 +207,10 @@ function PromoLeadForm({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const yearError =
-      !examYear || Number(examYear) < EXAM_YEAR_START || Number(examYear) > EXAM_YEAR_END
-        ? "Please select an exam year."
-        : undefined;
+      validateExamYear(examYear, true) ||
+      (yearOptions.some((option) => option.value === examYear)
+        ? undefined
+        : "Please select an exam year.");
     const nextErrors = {
       exam: validateExam(exam),
       name: validateName(name),
