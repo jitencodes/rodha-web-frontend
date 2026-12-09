@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-09 (canonical SITE_URL → rodha.co.in)
+**Last updated:** 2026-12-09 (reset-password email lock + checkout addon copy)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Reset password email lock + checkout addon dependency copy (2026-12-09):** `/reset-password` keeps the query `email` read-only/disabled. Checkout sidebar add-on cards no longer show the `A = B` dependency formula on selected/unlocked rows — friendly “can only be purchased with …” copy stays on locked cards only.
 - **Canonical SEO origin apex `https://rodha.co.in` (2026-12-09):** `SITE_URL` follows `NEXT_PUBLIC_BASE_URL` (default apex). Aligns canonical/OG/sitemap with production env; `www` should 301 to apex at the edge.
 - **Home results infinite forward loop + CTA (2026-12-08):** Results carousel clones edge slides so autoplay/arrows keep moving forward (no rewind). Banner / impact / nav “View results” links go to `/results?category={slug}` instead of removed category `#results` anchors.
 - **Public vs account exam switcher + home polish (2026-12-08):** Website header/mobile category dropdown is path-only (“Select category” on home, slug selected on `/category/:slug`) and does not write the preference cookie; account `ExamSwitcher` still persists MBA-default preference. Home category cards link to category pages (no counselling modal), center when they fit, and results banners autoplay every 3s with loop + pointer arrows.
