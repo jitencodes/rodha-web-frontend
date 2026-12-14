@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-14 (public header + courses listing UX)
+**Last updated:** 2026-12-15 (courses default category SSR, no redirect)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Courses default vertical SSR + card meta swap (2026-12-15):** `/courses` resolves MBA (or first package category if MBA is off) before fetching packages — no redirect flash. Course cards show language left / course count right (count still hidden when 0).
 - **Public header + courses listing UX (2026-12-14):** Website `ExamSwitcher` no longer closes on trigger click (outside click / mouse leave / selection only); hover gap bridged with padding. Mobile header shows AccountHeader-style profile menu (Login / Dashboard); `MobileNav` scrolls so Rodha Buddy stays reachable. `/courses` always scopes to one vertical (MBA default, no All Categories) — category tabs + category2 dropdown (swapped); MBA page-1 listing prepends static GDPI Plus / Pro cards with local thumbs under `public/assets/images/courses/gdpi/`.
 - **Canonical SEO origin apex `https://rodha.co.in` (2026-12-09):** `SITE_URL` follows `NEXT_PUBLIC_BASE_URL` (default apex). Aligns canonical/OG/sitemap with production env; `www` should 301 to apex at the edge.
 - **Home results infinite forward loop + CTA (2026-12-08):** Results carousel clones edge slides so autoplay/arrows keep moving forward (no rewind). Banner / impact / nav “View results” links go to `/results?category={slug}` instead of removed category `#results` anchors.
