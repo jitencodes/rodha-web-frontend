@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 
 import { CatalogToolbar } from "@/app/(website)/courses/CatalogToolbar";
 import { CourseCardV2 } from "@/components/cards/CourseCardV2";
@@ -12,6 +11,7 @@ import { SuccessStoriesSection } from "@/components/sections/SuccessStoriesSecti
 import { Pagination } from "@/components/ui/Pagination";
 import { RevealGroup } from "@/components/ui/RevealGroup";
 import { getCategoryDropdown } from "@/lib/api/modules/categories/service";
+import type { CategoryDropdownOption } from "@/lib/api/modules/categories/types";
 import { getFacultyPage } from "@/lib/api/modules/faculty/service";
 import { packageCardToCourse } from "@/lib/api/modules/packages/mapper";
 import {
@@ -40,6 +40,22 @@ import { cn } from "@/lib/utils";
 
 const DEFAULT_COURSES_CATEGORY_ID = String(DEFAULT_WEBSITE_CATEGORY_ID);
 
+/** MBA when available; otherwise first active package category (no “all” fetch). */
+function resolveCoursesCategoryId(
+  raw: string | undefined,
+  options: CategoryDropdownOption[]
+): string {
+  if (raw && raw !== "all") {
+    if (options.length === 0 || options.some((opt) => opt.value === raw)) {
+      return raw;
+    }
+  }
+  const mba = options.find((opt) => opt.value === DEFAULT_COURSES_CATEGORY_ID);
+  if (mba) return mba.value;
+  if (options[0]?.value) return options[0].value;
+  return DEFAULT_COURSES_CATEGORY_ID;
+}
+
 export const metadata: Metadata = buildPageMetadata({
   title: "Courses — Rodha",
   description:
@@ -65,31 +81,6 @@ interface CoursesPageProps {
 
 export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   const params = await searchParams;
-  const rawCategoryId = params.categoryId?.trim();
-  // Always scope the listing to one vertical — default MBA (no combined "all").
-  if (!rawCategoryId || rawCategoryId === "all") {
-    const next = new URLSearchParams();
-    next.set("categoryId", DEFAULT_COURSES_CATEGORY_ID);
-    if (params.q?.trim()) next.set("q", params.q.trim());
-    if (params.type?.trim() && params.type !== "all") {
-      next.set("type", params.type.trim());
-    }
-    if (params.subCategory1?.trim() && params.subCategory1 !== "all") {
-      next.set("subCategory1", params.subCategory1.trim());
-    }
-    if (params.facultyId?.trim() && params.facultyId !== "all") {
-      next.set("facultyId", params.facultyId.trim());
-    }
-    if (params.subjectId?.trim() && params.subjectId !== "all") {
-      next.set("subjectId", params.subjectId.trim());
-    }
-    if (params.sort?.trim()) next.set("sort", params.sort.trim());
-    if (params.page?.trim()) next.set("page", params.page.trim());
-    redirect(`/courses?${next.toString()}`);
-  }
-
-  const categoryId = rawCategoryId;
-  const isMbaCategory = categoryId === DEFAULT_COURSES_CATEGORY_ID;
   const graphyCategory =
     params.type?.trim() && params.type !== "all"
       ? params.type.trim()
@@ -111,8 +102,15 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   const page = Math.max(1, Number.parseInt(params.page || "1", 10) || 1);
 
   const accessToken = await getAccessToken();
+  // Resolve vertical first so the initial SSR fetch is never unscoped “all”.
+  const categoryOptions = await getCategoryDropdown({ limit: 50 });
+  const categoryId = resolveCoursesCategoryId(
+    params.categoryId?.trim(),
+    categoryOptions
+  );
+  const isMbaCategory = categoryId === DEFAULT_COURSES_CATEGORY_ID;
+
   const [
-    categoryOptions,
     typeOptions,
     subCategoryOptions,
     facultyPage,
@@ -120,7 +118,6 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     packagesResult,
     catalog,
   ] = await Promise.all([
-    getCategoryDropdown({ limit: 50 }),
     getPackageCategories({
       categoryId,
       limit: 50,
@@ -201,7 +198,8 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     queryForPagination.sort = sortPreset.value;
   }
 
-  const clearFiltersHref = `/courses?categoryId=${DEFAULT_COURSES_CATEGORY_ID}`;
+  const defaultCategoryId = resolveCoursesCategoryId(undefined, categoryOptions);
+  const clearFiltersHref = `/courses?categoryId=${defaultCategoryId}`;
   const hasListItems = items.length > 0 || showStaticGdpi;
 
   return (
