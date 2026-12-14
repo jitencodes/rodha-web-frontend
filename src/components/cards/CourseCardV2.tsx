@@ -133,12 +133,10 @@ export function CourseCardV2({
             </p>
           )}
           <div className="mt-2 text-caption leading-relaxed text-neutral-500 flex items-center gap-1 justify-between capitalize">
+            {course.language ? <span>{course.language}</span> : <span />}
             {course.caourseCount != null && course.caourseCount > 0 ? (
               <span>{course.caourseCount} Courses</span>
-            ) : (
-              <span />
-            )}
-            {course.language ? <span>{course.language}</span> : null}
+            ) : null}
           </div>
           <div className="mt-auto flex items-end justify-between gap-3 pt-5">
             <div className="min-w-0">
