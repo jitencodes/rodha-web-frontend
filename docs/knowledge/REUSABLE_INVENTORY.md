@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-11-20 (Manage Packages / package upgrade)
+**Last updated:** 2026-12-14 (static GDPI course cards + header profile menu)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -47,8 +47,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Footer | `Footer.tsx` (no Success Stories; Free Resources → `/resources`) |
 | CounsellingModalProvider | `CounsellingModalProvider.tsx` |
 | FloatingCounsellingCta | `FloatingCounsellingCta.tsx` |
-| Header | `Header.tsx` (no login control; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
-| MobileNav | `MobileNav.tsx` (mirrors header destinations; no Login / Sign Up) |
+| Header | `Header.tsx` (click profile menu Login/Dashboard on desktop + mobile; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
+| ExamSwitcher | `ExamSwitcher.tsx` (`variant?: "website" \| "account"`; website: hover/open-on-click, close outside; account: cookie + jotai + toggle) |
+| MobileNav | `MobileNav.tsx` (scrollable full-height drawer; Rodha Buddy CTA; mirrors header destinations) |
 | PromotionalBanner | `PromotionalBanner.tsx` (API announcements; 3D flip; countdown when `endAt`) |
 | PromoDialog | `PromoDialog.tsx` (once per 24h; `promotional-banner` API; IMAGE→link; VIDEO thumbnail→autoplay 1.5s; lead form when logged out) |
 | PurchaseToast | `PurchaseToast.tsx` (bottom-left recent purchases shown one at a time, loops; auto-close + gap from env; 24h after manual close) |
@@ -330,6 +331,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | category-landing-defaults | `category-landing-defaults.ts` (`buildCategoryLandingFallback`, `withCategoryLandingDefaults` — name-based chrome for CMS categories without JSON) |
 | course-details | `course-details.ts` (course detail resolver: slug lookup, defaults, faculty, related, FAQs) |
 | courses | `courses.ts` (homepage / legacy) |
+| static-gdpi-courses | `static-gdpi-courses.ts` (MBA listing GDPI Plus/Pro cards + enrol URLs) |
 | faculty | `faculty.ts` (real profiles only; `selectFacultyReviews`, `getCoursesForFaculty`, `withFacultyDetailDefaults`) |
 | faq | `faq.ts` |
 | legal | `legal.ts` |
@@ -358,6 +360,7 @@ rodha-logo.webp (official brand), rodha-logo.svg, rodha-logo-white.svg, rodha-lo
 **Faculty detail:** `images/faculty/detail/results-podium.png` (results banner); achievements reuse `images/icons/rank.png`; hero decoration reuses listing `hero-faulty.png`  
 **Courses / faculty / results / blog:** JPG assets under `images/courses`, `images/faculty`, `images/results`, `images/blog` (legacy)  
 **Catalog listing hero:** `images/courses/courses-hero.png` (courses listing). Test series listing still uses `images/courses/banner/banner.png`. Blog listing hero: `images/blog/Blogs.png`.  
+**Static GDPI cards:** `images/courses/gdpi/gdpi-plus-program.jpg`, `gdpi-pro-program.jpg` (MBA `/courses` listing)  
 **Auth banner:** `auth/login-banner.png` (login/signup left panel)  
 **CAT 2025 students:** 46 optimized WebP portraits under `images/category/cat/students/`, named by student slug and shared by result/testimonial records  
 **IPMAT 2026 students:** 16 optimized WebP portraits under `images/category/ipmat/students/`, used on the IPMAT landing and homepage IPMAT results carousel  

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { CatalogToolbar } from "@/app/(website)/courses/CatalogToolbar";
 import { CourseCardV2 } from "@/components/cards/CourseCardV2";
@@ -19,6 +20,7 @@ import {
   getPackageSubcategories,
 } from "@/lib/api/modules/packages/service";
 import { getActiveSubjects } from "@/lib/api/modules/subjects/service";
+import { DEFAULT_WEBSITE_CATEGORY_ID } from "@/lib/api/website-category";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { getCatalogListings } from "@/lib/catalog";
 import { EXTERNAL_URLS } from "@/lib/constants";
@@ -26,6 +28,7 @@ import {
   DEFAULT_COURSE_SORT,
   resolveCourseSort,
 } from "@/lib/course-sort";
+import { MBA_STATIC_GDPI_COURSES } from "@/data/static-gdpi-courses";
 import {
   packageBuyNowHref,
   packageDetailHref,
@@ -34,6 +37,8 @@ import {
 import { buildPageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/structured-data";
 import { cn } from "@/lib/utils";
+
+const DEFAULT_COURSES_CATEGORY_ID = String(DEFAULT_WEBSITE_CATEGORY_ID);
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Courses — Rodha",
@@ -60,10 +65,31 @@ interface CoursesPageProps {
 
 export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   const params = await searchParams;
-  const categoryId =
-    params.categoryId?.trim() && params.categoryId !== "all"
-      ? params.categoryId.trim()
-      : undefined;
+  const rawCategoryId = params.categoryId?.trim();
+  // Always scope the listing to one vertical — default MBA (no combined "all").
+  if (!rawCategoryId || rawCategoryId === "all") {
+    const next = new URLSearchParams();
+    next.set("categoryId", DEFAULT_COURSES_CATEGORY_ID);
+    if (params.q?.trim()) next.set("q", params.q.trim());
+    if (params.type?.trim() && params.type !== "all") {
+      next.set("type", params.type.trim());
+    }
+    if (params.subCategory1?.trim() && params.subCategory1 !== "all") {
+      next.set("subCategory1", params.subCategory1.trim());
+    }
+    if (params.facultyId?.trim() && params.facultyId !== "all") {
+      next.set("facultyId", params.facultyId.trim());
+    }
+    if (params.subjectId?.trim() && params.subjectId !== "all") {
+      next.set("subjectId", params.subjectId.trim());
+    }
+    if (params.sort?.trim()) next.set("sort", params.sort.trim());
+    if (params.page?.trim()) next.set("page", params.page.trim());
+    redirect(`/courses?${next.toString()}`);
+  }
+
+  const categoryId = rawCategoryId;
+  const isMbaCategory = categoryId === DEFAULT_COURSES_CATEGORY_ID;
   const graphyCategory =
     params.type?.trim() && params.type !== "all"
       ? params.type.trim()
@@ -145,9 +171,17 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     }));
 
   const items = packagesResult.items;
+  const showStaticGdpi =
+    isMbaCategory &&
+    page === 1 &&
+    !query &&
+    !graphyCategory &&
+    !subCategory1 &&
+    !facultyId &&
+    !subjectId;
 
   const isDefaultView =
-    !categoryId &&
+    isMbaCategory &&
     !graphyCategory &&
     !subCategory1 &&
     !facultyId &&
@@ -155,8 +189,9 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     !query &&
     sortPreset.value === DEFAULT_COURSE_SORT;
 
-  const queryForPagination: Record<string, string> = {};
-  if (categoryId) queryForPagination.categoryId = categoryId;
+  const queryForPagination: Record<string, string> = {
+    categoryId,
+  };
   if (query) queryForPagination.q = query;
   if (graphyCategory) queryForPagination.type = graphyCategory;
   if (subCategory1) queryForPagination.subCategory1 = subCategory1;
@@ -165,6 +200,9 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   if (sortPreset.value !== DEFAULT_COURSE_SORT) {
     queryForPagination.sort = sortPreset.value;
   }
+
+  const clearFiltersHref = `/courses?categoryId=${DEFAULT_COURSES_CATEGORY_ID}`;
+  const hasListItems = items.length > 0 || showStaticGdpi;
 
   return (
     <>
@@ -188,10 +226,18 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
               description:
                 "Browse Rodha courses across CAT, IPMAT, CLAT, SSC, and Skill House.",
               url: "/courses",
-              items: items.map((item) => ({
-                name: item.title,
-                url: item.href || `/courses/${item.slug}`,
-              })),
+              items: [
+                ...(showStaticGdpi
+                  ? MBA_STATIC_GDPI_COURSES.map((card) => ({
+                      name: card.course.title,
+                      url: card.href,
+                    }))
+                  : []),
+                ...items.map((item) => ({
+                  name: item.title,
+                  url: item.href || `/courses/${item.slug}`,
+                })),
+              ],
             })
           ),
         }}
@@ -216,7 +262,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
           <CatalogToolbar
             variant="packages"
             basePath="/courses"
-            activeCategoryId={categoryId || "all"}
+            activeCategoryId={categoryId}
             categoryOptions={categoryOptions}
             initialQuery={query || ""}
             activeType={graphyCategory || "all"}
@@ -230,7 +276,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
             activeSort={sortPreset.value}
             searchPlaceholder="Search courses..."
             searchAriaLabel="Search courses"
-            tabsAriaLabel="Course subcategories"
+            tabsAriaLabel="Exam categories"
           />
         </Container>
       </section>
@@ -245,13 +291,19 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
           <div className="flex items-center justify-between mb-6">
             <div className="text-h3 font-semibold text-neutral-900">
               {isDefaultView
-                ? "All Courses"
-                : `${packagesResult.total} Result${packagesResult.total === 1 ? "" : "s"}`}
+                ? "MBA Courses"
+                : `${packagesResult.total + (showStaticGdpi ? MBA_STATIC_GDPI_COURSES.length : 0)} Result${
+                    packagesResult.total +
+                      (showStaticGdpi ? MBA_STATIC_GDPI_COURSES.length : 0) ===
+                    1
+                      ? ""
+                      : "s"
+                  }`}
             </div>
 
             {!isDefaultView && (
               <Link
-                href="/courses"
+                href={clearFiltersHref}
                 className="text-body-sm font-medium text-orange-500 hover:text-orange-600 transition-colors"
               >
                 Clear filters
@@ -259,8 +311,19 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
             )}
           </div>
 
-          {items.length > 0 ? (
+          {hasListItems ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {showStaticGdpi
+                ? MBA_STATIC_GDPI_COURSES.map((card) => (
+                    <CourseCardV2
+                      key={card.course.id}
+                      course={card.course}
+                      className="h-full bg-white"
+                      ctaHref={card.ctaHref}
+                      ctaLabel={card.ctaLabel}
+                    />
+                  ))
+                : null}
               {items.map((pkg) => {
                 const course = packageCardToCourse(pkg);
                 const detailHref = packageDetailHref(pkg.slug);
@@ -296,7 +359,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
                   : "There are no courses matching these filters at the moment. Please try another category or type."}
               </p>
               <Link
-                href="/courses"
+                href={clearFiltersHref}
                 className="inline-block mt-5 text-body-sm font-medium text-orange-500 hover:text-orange-600 transition-colors"
               >
                 Clear filters
@@ -332,7 +395,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
           decorativeImage="/assets/images/about us/award-to-girl.png"
           primaryAction={{
             label: "Browse Courses",
-            href: "/courses",
+            href: clearFiltersHref,
           }}
           secondaryAction={{
             label: "Ask Rodha Buddy",
