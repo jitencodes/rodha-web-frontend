@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-09 (lead exam years = current + 3)
+**Last updated:** 2026-12-14 (public header + courses listing UX)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Public header + courses listing UX (2026-12-14):** Website `ExamSwitcher` no longer closes on trigger click (outside click / mouse leave / selection only); hover gap bridged with padding. Mobile header shows AccountHeader-style profile menu (Login / Dashboard); `MobileNav` scrolls so Rodha Buddy stays reachable. `/courses` always scopes to one vertical (MBA default, no All Categories) — category tabs + category2 dropdown (swapped); MBA page-1 listing prepends static GDPI Plus / Pro cards with local thumbs under `public/assets/images/courses/gdpi/`.
 - **Lead exam year dropdowns (2026-12-09):** Enquiry, counselling (`LeadCaptureForm`), and promotional (`PromoDialog`) exam year selects use `examYearSelectOptions()` — current calendar year through current + 3 only (no past years). Shared with registration target year.
 - **Reset password email lock + checkout addon dependency copy (2026-12-09):** `/reset-password` keeps the query `email` read-only/disabled. Checkout sidebar add-on cards no longer show the `A = B` dependency formula on selected/unlocked rows — friendly “can only be purchased with …” copy stays on locked cards only.
 - **Canonical SEO origin apex `https://rodha.co.in` (2026-12-09):** `SITE_URL` follows `NEXT_PUBLIC_BASE_URL` (default apex). Aligns canonical/OG/sitemap with production env; `www` should 301 to apex at the edge.
