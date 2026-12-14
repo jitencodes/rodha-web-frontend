@@ -133,7 +133,7 @@ export function CourseCardV2({
             </p>
           )}
           <div className="mt-2 text-caption leading-relaxed text-neutral-500 flex items-center gap-1 justify-between capitalize">
-            {course.caourseCount != null ? (
+            {course.caourseCount != null && course.caourseCount > 0 ? (
               <span>{course.caourseCount} Courses</span>
             ) : (
               <span />

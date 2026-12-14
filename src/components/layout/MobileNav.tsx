@@ -81,11 +81,11 @@ export function MobileNav({
 
       <div
         className={cn(
-          "fixed inset-0 z-10 bg-balck-500",
+          "fixed inset-0 z-10 bg-black/80",
           isOpen ? "block" : "hidden"
         )}
       >
-        <nav className="flex flex-col p-6 space-y-1 bg-black">
+        <nav className="flex h-full max-h-[100dvh] flex-col space-y-1 overflow-y-auto overscroll-contain bg-black p-6 pb-10">
           {onSearch ? (
             <button
               type="button"
