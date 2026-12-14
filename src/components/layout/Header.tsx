@@ -5,10 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn, isExternalHref } from "@/lib/utils";
-import {
-  EXTERNAL_URLS,
-  HEADER_NAV,
-} from "@/lib/constants";
+import { HEADER_NAV } from "@/lib/constants";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
 import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
 import { MobileNav } from "./MobileNav";
@@ -63,6 +60,103 @@ function HeaderNavLink({
     <Link href={href} className={className}>
       {children}
     </Link>
+  );
+}
+
+/** Click-to-open Login / Dashboard menu (AccountHeader-style), for desktop + mobile. */
+function WebsiteProfileMenu({
+  isLoggedIn,
+  className,
+}: {
+  isLoggedIn: boolean;
+  className?: string;
+}) {
+  const profileRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(e: MouseEvent) {
+      if (
+        profileRef.current &&
+        !profileRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, [open]);
+
+  return (
+    <div ref={profileRef} className={cn("relative shrink-0", className)}>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 transition-colors hover:border-orange-400/50 hover:bg-orange-500/10 sm:px-2.5"
+        aria-label="Account"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-orange-500/15">
+          <User className="size-4 text-orange-300" strokeWidth={1.75} />
+        </span>
+        <svg
+          className={cn(
+            "hidden size-3.5 text-white/70 transition-transform sm:block",
+            open && "rotate-180"
+          )}
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 011.08 1.04l-4.25 4.51a.75.75 0 01-1.08 0l-4.25-4.51a.75.75 0 01.02-1.06z"
+            clipRule="evenodd"
+          />
+        </svg>
+      </button>
+
+      {open ? (
+        <div
+          role="menu"
+          className="absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden rounded-xl border border-white/10 bg-[#121212]/95 p-2 shadow-2xl backdrop-blur-xl"
+        >
+          {isLoggedIn ? (
+            <Link
+              href="/account/dashboard"
+              role="menuitem"
+              className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-orange-500/10"
+              onClick={() => setOpen(false)}
+            >
+              <LayoutDashboard className="mt-0.5 h-5 w-5 shrink-0 text-orange-400" />
+              <div>
+                <div className="font-medium text-white">Go to Dashboard</div>
+                <div className="mt-0.5 text-caption text-white/60">
+                  Continue learning in your account
+                </div>
+              </div>
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              role="menuitem"
+              className="flex items-start gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-orange-500/10"
+              onClick={() => setOpen(false)}
+            >
+              <User className="mt-0.5 h-5 w-5 shrink-0 text-orange-400" />
+              <div>
+                <div className="font-medium text-white">Login</div>
+                <div className="mt-0.5 text-caption text-white/60">
+                  Access existing account or create new
+                </div>
+              </div>
+            </Link>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -273,134 +367,18 @@ export function Header({
                 hover:bg-orange-500/10"          >
             Rodha Buddy
           </a>
-          <div className="relative group shrink-0">
-            <button
-              type="button"
-              className="
-                flex items-center gap-2
-                h-9
-                px-3
-                rounded-lg
-                border border-white/15
-                bg-white/5
-                backdrop-blur-sm
-                transition-all duration-200
-                hover:border-orange-400/50
-                hover:bg-orange-500/10
-                group-hover:border-orange-400/50
-                group-hover:bg-orange-500/10
-              "
-              aria-label="Account"
-              aria-haspopup="menu"
-            >
-              <User className="h-5 w-5 text-white group-hover:text-orange-300 transition-colors" />
-
-              <svg
-                className="h-3.5 w-3.5 text-white transition-transform duration-300 group-hover:rotate-180"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                aria-hidden
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 011.08 1.04l-4.25 4.51a.75.75 0 01-1.08 0l-4.25-4.51a.75.75 0 01.02-1.06z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </button>
-
-            {/* pt-2 bridges the gap so hover isn't lost between trigger and menu */}
-            <div
-              className="
-                pointer-events-none
-                invisible
-                absolute
-                right-0
-                top-full
-                z-50
-                w-72
-                pt-2
-                opacity-0
-                transition-all
-                duration-200
-                group-hover:pointer-events-auto
-                group-hover:visible
-                group-hover:opacity-100
-                group-focus-within:pointer-events-auto
-                group-focus-within:visible
-                group-focus-within:opacity-100
-              "
-            >
-              <div
-                role="menu"
-                className="
-                  rounded-xl
-                  border
-                  border-white/10
-                  bg-[#121212]/95
-                  p-2
-                  shadow-2xl
-                  backdrop-blur-xl
-                "
-              >
-                {isLoggedIn ? (
-                  <Link
-                    href="/account/dashboard"
-                    role="menuitem"
-                    className="
-                      flex items-start gap-3
-                      rounded-lg
-                      px-3
-                      py-2.5
-                      transition-colors
-                      hover:bg-orange-500/10
-                    "
-                  >
-                    <LayoutDashboard className="mt-0.5 h-5 w-5 text-orange-400 shrink-0" />
-                    <div>
-                      <div className="font-medium text-white">
-                        Go to Dashboard
-                      </div>
-                      <div className="text-caption text-white/60 mt-0.5">
-                        Continue learning in your account
-                      </div>
-                    </div>
-                  </Link>
-                ) : (
-                  <Link
-                    href="/login"
-                    role="menuitem"
-                    className="
-                      flex items-start gap-3
-                      rounded-lg
-                      px-3
-                      py-2.5
-                      transition-colors
-                      hover:bg-orange-500/10
-                    "
-                  >
-                    <User className="mt-0.5 h-5 w-5 text-orange-400 shrink-0" />
-                    <div>
-                      <div className="font-medium text-white">Login</div>
-                      <div className="text-caption text-white/60 mt-0.5">
-                        Access existing account or create new
-                      </div>
-                    </div>
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
+          <WebsiteProfileMenu isLoggedIn={isLoggedIn} />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex size-10 items-center justify-center text-text-secondary lg:hidden"
+            className="inline-flex size-10 items-center justify-center text-text-secondary"
             aria-label="Search"
           >
             <Search className="size-5" strokeWidth={1.75} />
           </button>
+          <WebsiteProfileMenu isLoggedIn={isLoggedIn} />
           <MobileNav
             activeCategorySlug={activeSlug}
             categories={categories}

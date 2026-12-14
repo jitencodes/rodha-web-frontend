@@ -91,6 +91,16 @@ export function ExamSwitcher({
     router.refresh();
   }
 
+  function handleTriggerClick() {
+    // Website: click opens (or stays open); never toggles closed — close via
+    // outside click, mouse leave, or selecting an option. Account keeps toggle.
+    if (isAccount) {
+      setOpen((v) => !v);
+      return;
+    }
+    setOpen(true);
+  }
+
   return (
     <div
       ref={rootRef}
@@ -107,7 +117,7 @@ export function ExamSwitcher({
         onMouseEnter={() => {
           if (!isAccount) setOpen(true);
         }}
-        onClick={() => setOpen((v) => !v)}
+        onClick={handleTriggerClick}
         className={cn(
           "flex items-center justify-between gap-1.5 whitespace-nowrap transition-colors",
           "focus:outline-none focus-visible:ring-2",
@@ -137,14 +147,14 @@ export function ExamSwitcher({
       </button>
 
       {open ? (
-        <div role="listbox" className="absolute top-full right-0 z-50">
+        <div role="listbox" className="absolute top-full right-0 z-50 pt-2">
           <div
             className={cn(
-              "mt-2 max-h-[min(70vh,22rem)] w-72 overflow-y-auto overflow-x-hidden",
+              "max-h-[min(70vh,22rem)] w-72 overflow-y-auto overflow-x-hidden",
               isAccount
                 ? "rounded-[var(--account-radius)] border border-[var(--account-border)] bg-[var(--account-surface)] shadow-[var(--account-shadow)]"
                 : cn(
-                    "mt-3 overflow-hidden rounded-xl border border-orange-500/20",
+                    "overflow-hidden rounded-xl border border-orange-500/20",
                     "bg-[#121212]/95 backdrop-blur-sm",
                     "animate-[dropdown-in_180ms_var(--ease-premium)]"
                   )

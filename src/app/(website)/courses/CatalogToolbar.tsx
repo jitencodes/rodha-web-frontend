@@ -145,7 +145,7 @@ function PackagesCatalogToolbar({
       ro.disconnect();
       window.removeEventListener("resize", measureOverflow);
     };
-  }, [measureOverflow, subCategoryOptions.length]);
+  }, [measureOverflow, categoryOptions.length]);
 
   function hrefFor(
     next: {
@@ -167,7 +167,8 @@ function PackagesCatalogToolbar({
     const subjectId = next.subjectId ?? activeSubjectId;
     const sort = next.sort ?? activeSort;
 
-    if (categoryId && categoryId !== "all") {
+    // Vertical is always required (no "All Categories").
+    if (categoryId) {
       params.set("categoryId", categoryId);
     }
     const trimmedSearch = search.trim();
@@ -209,8 +210,8 @@ function PackagesCatalogToolbar({
 
   function clearDropdownFilters() {
     navigate({
-      categoryId: "all",
       type: "all",
+      subCategory1: "all",
       facultyId: "all",
       subjectId: "all",
       sort: DEFAULT_COURSE_SORT,
@@ -243,14 +244,10 @@ function PackagesCatalogToolbar({
     el?.releasePointerCapture(e.pointerId);
   }
 
-  const tabOptions = [
-    { value: "all", label: "All" },
-    ...subCategoryOptions,
-  ];
-  const showTabs = subCategoryOptions.length > 0;
+  const showTabs = categoryOptions.length > 0;
 
   const activeFilterCount = [
-    activeCategoryId && activeCategoryId !== "all",
+    activeSubCategory1 && activeSubCategory1 !== "all",
     // graphyCategory / Type temporarily hidden from UI — do not count
     activeFacultyId && activeFacultyId !== "all",
     activeSubjectId && activeSubjectId !== "all",
@@ -260,20 +257,13 @@ function PackagesCatalogToolbar({
   const filterDropdowns = (
     <>
       <DropdownSelect
-        value={activeCategoryId || "all"}
-        onChange={(value) =>
-          navigate({
-            categoryId: value,
-            type: "all",
-            subCategory1: "all",
-            facultyId: "all",
-          })
-        }
+        value={activeSubCategory1 || "all"}
+        onChange={(value) => navigate({ subCategory1: value })}
         options={[
-          { value: "all", label: "All Categories" },
-          ...categoryOptions,
+          { value: "all", label: "All Types" },
+          ...subCategoryOptions,
         ]}
-        aria-label="Category"
+        aria-label="Course type"
         className="w-full min-w-0 md:w-auto md:min-w-[10rem]"
         variant="light"
       />
@@ -351,12 +341,18 @@ function PackagesCatalogToolbar({
             dragRef.current.moved = false;
           }}
         >
-          {tabOptions.map((tab) => {
-            const isActive = activeSubCategory1 === tab.value;
+          {categoryOptions.map((tab) => {
+            const isActive = activeCategoryId === tab.value;
             return (
               <Link
                 key={tab.value}
-                href={hrefFor({ subCategory1: tab.value })}
+                href={hrefFor({
+                  categoryId: tab.value,
+                  type: "all",
+                  subCategory1: "all",
+                  facultyId: "all",
+                  subjectId: "all",
+                })}
                 role="tab"
                 aria-selected={isActive}
                 className={cn(
