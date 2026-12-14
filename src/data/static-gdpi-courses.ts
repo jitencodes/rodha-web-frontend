@@ -22,6 +22,7 @@ export const MBA_STATIC_GDPI_COURSES: StaticGdpiCourseCard[] = [
       title: "GDPI Plus Program",
       slug: "gdpi-plus-program",
       category: "cat",
+      language: "Hinglish",
       description:
         "10 1:1 Mock PI Slots, 10 Mock GDs, WAT/AWT, SOP & Form Filling",
       shortDescription:
@@ -48,6 +49,7 @@ export const MBA_STATIC_GDPI_COURSES: StaticGdpiCourseCard[] = [
       title: "GDPI Pro Program",
       slug: "gdpi-pro-program",
       category: "cat",
+      language: "Hinglish",
       description:
         "15 1:1 Mock PI Slots, 15 Mock GDs, WAT/AWT, SOP & Form Filling",
       shortDescription:
