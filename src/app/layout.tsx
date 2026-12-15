@@ -6,6 +6,7 @@ import { FcmProvider } from "@/components/providers/FcmProvider";
 import { RealtimeProvider } from "@/components/providers/RealtimeProvider";
 import { GoogleTagManager } from "@/components/providers/GoogleTagManager";
 import { MetaPixel } from "@/components/providers/MetaPixel";
+import { SessionExpiryWatcher } from "@/components/providers/SessionExpiryWatcher";
 import { UtmCapture } from "@/components/providers/UtmCapture";
 import { organizationJsonLd, webSiteJsonLd } from "@/lib/structured-data";
 import { SITE_URL } from "@/lib/constants";
@@ -96,6 +97,7 @@ export default function RootLayout({
 
         <GoogleTagManager />
         <UtmCapture />
+        <SessionExpiryWatcher />
         <RealtimeProvider>
           <FcmProvider>{children}</FcmProvider>
         </RealtimeProvider>

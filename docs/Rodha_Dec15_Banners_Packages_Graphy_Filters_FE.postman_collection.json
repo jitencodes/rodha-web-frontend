@@ -1,0 +1,587 @@
+{
+  "info": {
+    "name": "Rodha Dec15 Banners Packages Graphy Filters (FE)",
+    "description": "Dec 15 FE APIs:\n1) Banner telUrl / whatsappUrl / brochure PDF\n2) Similar packages/courses/cart related = same websiteCategoryId vertical\n3) Package shortDescription\n4) graphyCategories + graphySubCategory1 filters & dropdowns\n\nDocs: docs/FE_INTEGRATION_DEC15_BANNERS_PACKAGES_GRAPHY_FILTERS.md\nImport with Rodha Local. Set studentAccessToken / adminAccessToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/rodha/" },
+    { "key": "studentAccessToken", "value": "" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "websiteCategoryId", "value": "1" },
+    { "key": "bannerId", "value": "6" },
+    { "key": "packageId", "value": "130" },
+    { "key": "packageSlug", "value": "cat-comprehensive" },
+    { "key": "courseSlug", "value": "cat-qa-live" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "graphyCategories", "value": "CAT" },
+    { "key": "graphySubCategory1", "value": "QA" }
+  ],
+  "item": [
+    {
+      "name": "01 — Banners (tel / WhatsApp / brochure)",
+      "item": [
+        {
+          "name": "Admin POST create banner",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "pageKey", "value": "home", "type": "text" },
+                { "key": "title", "value": "Welcome", "type": "text" },
+                { "key": "telUrl", "value": "tel:+919876543210", "type": "text" },
+                { "key": "whatsappUrl", "value": "https://wa.me/919876543210", "type": "text" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                { "key": "media", "type": "file", "src": [], "description": "Banner image (required unless videoYoutubeLink)" },
+                { "key": "brochure", "type": "file", "src": [], "description": "Optional PDF brochure" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/banners",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "banners"]
+            },
+            "description": "Create banner with optional telUrl, whatsappUrl, brochure (PDF)."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}api/website/admin/banners"
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Banner created successfully\",\n  \"data\": {\n    \"id\": 6,\n    \"pageKey\": \"home\",\n    \"title\": \"Welcome\",\n    \"telUrl\": \"tel:+919876543210\",\n    \"whatsappUrl\": \"https://wa.me/919876543210\",\n    \"brochureUrl\": \"https://cdn.example.com/website/banners/brochures/brochure.pdf\",\n    \"isActive\": true\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Admin PUT update banner",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Welcome updated", "type": "text" },
+                { "key": "telUrl", "value": "tel:+919876543210", "type": "text" },
+                { "key": "whatsappUrl", "value": "https://wa.me/919876543210", "type": "text" },
+                { "key": "clearBrochure", "value": "false", "type": "text", "description": "Set true (and omit brochure file) to clear brochureUrl" },
+                { "key": "isActive", "value": "true", "type": "text" },
+                { "key": "brochure", "type": "file", "src": [], "description": "Optional new PDF" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/banners/{{bannerId}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "banners", "{{bannerId}}"]
+            },
+            "description": "Update banner. Omit tel/whatsapp to leave unchanged; empty string clears. clearBrochure=true clears PDF."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}api/website/admin/banners/{{bannerId}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Banner updated successfully\",\n  \"data\": {\n    \"id\": 6,\n    \"telUrl\": \"tel:+919876543210\",\n    \"whatsappUrl\": \"https://wa.me/919876543210\",\n    \"brochureUrl\": \"https://cdn.example.com/website/banners/brochures/brochure.pdf\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Admin GET banner by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/banners/{{bannerId}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "banners", "{{bannerId}}"]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/admin/banners/{{bannerId}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Banner fetched successfully\",\n  \"data\": {\n    \"id\": 6,\n    \"pageKey\": \"home\",\n    \"telUrl\": \"tel:+919876543210\",\n    \"whatsappUrl\": \"https://wa.me/919876543210\",\n    \"brochureUrl\": \"https://cdn.example.com/website/banners/brochures/brochure.pdf\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Admin GET banners list",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/banners?page=1&limit=10",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "banners"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Public GET home (banner fields)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}api/website/home",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "home"]
+            },
+            "description": "Public pages embed active banner with telUrl / whatsappUrl / brochureUrl."
+          },
+          "response": [
+            {
+              "name": "200 with banner CTAs",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/home"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"banner\": {\n      \"id\": 6,\n      \"pageKey\": \"home\",\n      \"title\": \"Welcome\",\n      \"telUrl\": \"tel:+919876543210\",\n      \"whatsappUrl\": \"https://wa.me/919876543210\",\n      \"brochureUrl\": \"https://cdn.example.com/website/banners/brochures/brochure.pdf\"\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Similar / related (same vertical)",
+      "item": [
+        {
+          "name": "Public GET package by slug (similarPackages)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}api/website/packages/{{packageSlug}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "packages", "{{packageSlug}}"]
+            },
+            "description": "data.similarPackages are same websiteCategoryId only. Also includes shortDescription."
+          },
+          "response": [
+            {
+              "name": "200 with similarPackages",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/packages/{{packageSlug}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": 130,\n    \"slug\": \"cat-comprehensive\",\n    \"shortDescription\": \"Live CAT with mocks\",\n    \"websiteCategoryId\": 1,\n    \"similarPackages\": [\n      {\n        \"id\": 129,\n        \"slug\": \"cat-qa\",\n        \"title\": \"CAT QA\",\n        \"shortDescription\": \"QA focus\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Public GET course by slug (similarCourses)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}api/website/courses/{{courseSlug}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "courses", "{{courseSlug}}"]
+            },
+            "description": "data.similarCourses are same websiteCategoryId only."
+          }
+        },
+        {
+          "name": "Student GET cart (related)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "x-website-category-id", "value": "{{websiteCategoryId}}", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/student/cart",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "student", "cart"]
+            },
+            "description": "data.related packages stay inside cart packages' vertical(s)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 — Package shortDescription",
+      "item": [
+        {
+          "name": "Admin PUT package (shortDescription)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "shortDescription", "value": "Live CAT QA with mocks and books", "type": "text" },
+                { "key": "subtitle", "value": "Batch starting soon", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/packages/{{packageId}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "packages", "{{packageId}}"]
+            },
+            "description": "Optional shortDescription (max 1000). Empty string clears to null."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "url": "{{baseUrl}}api/website/admin/packages/{{packageId}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Website package updated successfully\",\n  \"data\": {\n    \"id\": 130,\n    \"shortDescription\": \"Live CAT QA with mocks and books\",\n    \"subtitle\": \"Batch starting soon\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Admin GET package by id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/packages/{{packageId}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "packages", "{{packageId}}"]
+            }
+          }
+        },
+        {
+          "name": "Public GET packages list (shortDescription)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}api/website/packages?page=1&limit=10",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "packages"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Each item includes shortDescription."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/packages?page=1&limit=10"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": 130,\n        \"slug\": \"cat-comprehensive\",\n        \"title\": \"CAT Comprehensive\",\n        \"subtitle\": \"Batch starting soon\",\n        \"shortDescription\": \"Live CAT QA with mocks and books\",\n        \"graphyCategories\": [\"CAT\"],\n        \"graphySubCategory1\": [\"QA\"],\n        \"subCategory1\": [\"QA\"]\n      }\n    ],\n    \"pagination\": { \"page\": 1, \"limit\": 10, \"total\": 1, \"totalPages\": 1 }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 — Graphy filters & dropdowns (public)",
+      "item": [
+        {
+          "name": "GET packages (filter graphyCategories + graphySubCategory1)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}api/website/packages?graphyCategories={{graphyCategories}}&graphySubCategory1={{graphySubCategory1}}&page=1&limit=10",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "packages"],
+              "query": [
+                { "key": "graphyCategories", "value": "{{graphyCategories}}" },
+                { "key": "graphySubCategory1", "value": "{{graphySubCategory1}}" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "graphyCategory", "value": "", "disabled": true, "description": "Legacy alias for graphyCategories" },
+                { "key": "subCategory1", "value": "", "disabled": true, "description": "Legacy alias for graphySubCategory1" }
+              ]
+            },
+            "description": "Prefer graphyCategories / graphySubCategory1. Legacy graphyCategory / subCategory1 still work."
+          }
+        },
+        {
+          "name": "GET packages/graphyCategories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}api/website/packages/graphyCategories?search=&page=1&limit=50",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "packages", "graphyCategories"],
+              "query": [
+                { "key": "search", "value": "", "description": "Optional contains filter" },
+                { "key": "categoryId", "value": "{{categoryId}}", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            },
+            "description": "Dropdown of distinct graphyCategories. Alias of /packages/categories."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/packages/graphyCategories?page=1&limit=50"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Package graphy categories fetched successfully\",\n  \"data\": {\n    \"items\": [{ \"value\": \"CAT\" }, { \"value\": \"GMAT\" }],\n    \"pagination\": { \"page\": 1, \"limit\": 50, \"total\": 2, \"totalPages\": 1 }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET packages/graphySubCategory1",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "url": {
+              "raw": "{{baseUrl}}api/website/packages/graphySubCategory1?graphyCategories={{graphyCategories}}&page=1&limit=50",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "packages", "graphySubCategory1"],
+              "query": [
+                { "key": "graphyCategories", "value": "{{graphyCategories}}", "description": "Optional — narrow subcategories" },
+                { "key": "categoryId", "value": "{{categoryId}}", "disabled": true },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            },
+            "description": "Dropdown of distinct graphySubCategory1. Alias of /packages/subcategories."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/packages/graphySubCategory1?graphyCategories=CAT"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Package subcategories fetched successfully\",\n  \"data\": {\n    \"items\": [{ \"value\": \"QA\" }, { \"value\": \"LRDI\" }],\n    \"pagination\": { \"page\": 1, \"limit\": 50, \"total\": 2, \"totalPages\": 1 }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 — Student packages filters",
+      "item": [
+        {
+          "name": "GET student/packages (graphy filters)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "x-website-category-id", "value": "{{websiteCategoryId}}", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/student/packages?graphyCategories={{graphyCategories}}&graphySubCategory1={{graphySubCategory1}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "student", "packages"],
+              "query": [
+                { "key": "graphyCategories", "value": "{{graphyCategories}}" },
+                { "key": "graphySubCategory1", "value": "{{graphySubCategory1}}" },
+                { "key": "search", "value": "", "disabled": true }
+              ]
+            },
+            "description": "Enrolled packages list. Optional graphyCategories, graphySubCategory1, search. Includes shortDescription."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/student/packages?graphyCategories=CAT"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Enrolled packages fetched successfully\",\n  \"data\": {\n    \"items\": [\n      {\n        \"enrollmentId\": 46596,\n        \"id\": 130,\n        \"title\": \"CAT Comprehensive\",\n        \"shortDescription\": \"Live CAT QA with mocks and books\",\n        \"graphyCategories\": [\"CAT\"],\n        \"graphySubCategory1\": [\"QA\"]\n      }\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 — Admin packages filters & dropdowns",
+      "item": [
+        {
+          "name": "GET admin/packages (filters)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/packages?page=1&limit=10&isActive=true&graphyCategories={{graphyCategories}}&graphySubCategory1={{graphySubCategory1}}",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "packages"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "isActive", "value": "true" },
+                { "key": "graphyCategories", "value": "{{graphyCategories}}" },
+                { "key": "graphySubCategory1", "value": "{{graphySubCategory1}}" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "categoryId", "value": "{{categoryId}}", "disabled": true }
+              ]
+            },
+            "description": "Manage packages list. Same graphy filters + existing isActive/search/categoryId."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/admin/packages?page=1&limit=10&isActive=true&graphyCategories=CAT"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Website packages fetched successfully\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": 130,\n        \"packageTitle\": \"CAT Comprehensive\",\n        \"shortDescription\": \"Live CAT QA with mocks and books\",\n        \"isActive\": true\n      }\n    ],\n    \"pagination\": { \"page\": 1, \"limit\": 10, \"total\": 1, \"totalPages\": 1 }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET admin/packages/graphyCategories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/packages/graphyCategories?isActive=true&page=1&limit=50",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "packages", "graphyCategories"],
+              "query": [
+                { "key": "isActive", "value": "true", "description": "Optional — omit for all packages" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "categoryId", "value": "{{categoryId}}", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/admin/packages/graphyCategories?isActive=true"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Package graphy categories fetched successfully\",\n  \"data\": {\n    \"items\": [{ \"value\": \"CAT\" }, { \"value\": \"GMAT\" }],\n    \"pagination\": { \"page\": 1, \"limit\": 50, \"total\": 2, \"totalPages\": 1 }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET admin/packages/graphySubCategory1",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": {
+              "raw": "{{baseUrl}}api/website/admin/packages/graphySubCategory1?graphyCategories={{graphyCategories}}&isActive=true&page=1&limit=50",
+              "host": ["{{baseUrl}}api"],
+              "path": ["website", "admin", "packages", "graphySubCategory1"],
+              "query": [
+                { "key": "graphyCategories", "value": "{{graphyCategories}}" },
+                { "key": "isActive", "value": "true" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

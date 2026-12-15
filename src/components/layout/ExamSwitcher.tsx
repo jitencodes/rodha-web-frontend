@@ -42,23 +42,33 @@ export function ExamSwitcher({
   const router = useRouter();
   const isAccount = variant === "account";
   const websiteCategories = useAtomValue(categoriesAtom);
-  // Always call the hook (Rules of Hooks); public UI ignores its selection/cookie.
-  const accountSelection = useSelectedWebsiteCategory({
-    pathnameSlug: isAccount ? pathnameSlug : null,
+  // Shared preference cookie + jotai so public picks sync to account pages.
+  const categorySelection = useSelectedWebsiteCategory({
+    pathnameSlug,
   });
 
   const categories = isAccount
-    ? accountSelection.categories
+    ? categorySelection.categories
     : websiteCategories;
 
-  /** Public header: path-only highlight — never the preference cookie. */
-  const websiteSelected = useMemo(() => {
+  /** Path match when on `/category/:slug`. */
+  const pathSelected = useMemo(() => {
     if (!pathnameSlug) return null;
     return categories.find((cat) => cat.slug === pathnameSlug) ?? null;
   }, [categories, pathnameSlug]);
 
+  /**
+   * Public header: prefer path, else cookie preference (all pages).
+   * Placeholder until the visitor has selected a vertical.
+   */
+  const websiteSelected =
+    pathSelected ??
+    (categorySelection.hasPreference
+      ? categorySelection.selectedCategory
+      : null);
+
   const selectedCategory = isAccount
-    ? accountSelection.selectedCategory
+    ? categorySelection.selectedCategory
     : websiteSelected;
 
   const [open, setOpen] = useState(false);
@@ -82,13 +92,18 @@ export function ExamSwitcher({
     : selectedCategory?.name ?? WEBSITE_PLACEHOLDER;
 
   function handleAccountSelect(cat: WebsiteCategoryViewModel) {
-    accountSelection.selectCategory(cat);
+    categorySelection.selectCategory(cat);
     setOpen(false);
     if (refreshRedirectTo?.startsWith("/")) {
       router.push(refreshRedirectTo);
       return;
     }
     router.refresh();
+  }
+
+  function handleWebsiteSelect(cat: WebsiteCategoryViewModel) {
+    categorySelection.selectCategory(cat);
+    setOpen(false);
   }
 
   function handleTriggerClick() {
@@ -186,7 +201,7 @@ export function ExamSwitcher({
                     role="option"
                     aria-selected={isActive}
                     className={itemClass}
-                    onClick={() => setOpen(false)}
+                    onClick={() => handleWebsiteSelect(cat)}
                   >
                     <ExamOptionBody cat={cat} isAccount={isAccount} />
                   </Link>

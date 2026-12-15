@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
 import { FacultyIcon } from "@/lib/faculty-icons";
-import { htmlToPlainText } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import type { Course, Faculty } from "@/lib/types";
 
@@ -25,7 +24,7 @@ export function CourseHeroSection({
   className,
 }: CourseHeroSectionProps) {
   const highlights = course.highlights ?? [];
-  const plainDescription = htmlToPlainText(course.description);
+  const shortDescription = course.shortDescription?.trim();
 
   return (
     <div className={cn("relative", className)}>
@@ -49,17 +48,9 @@ export function CourseHeroSection({
         {course.title}
       </h1>
 
-      {course.shortDescription && (
-        <p className="mt-3 text-body-lg font-medium text-orange-400">
-          {course.shortDescription.length > 120
-            ? `${course.shortDescription.slice(0, 117).trimEnd()}…`
-            : course.shortDescription}
-        </p>
-      )}
-
-      {plainDescription ? (
-        <p className="mt-3 max-w-2xl text-body leading-relaxed text-text-muted line-clamp-2">
-          {plainDescription}
+      {shortDescription ? (
+        <p className="mt-3 max-w-2xl text-body leading-relaxed text-text-muted">
+          {shortDescription}
         </p>
       ) : null}
 

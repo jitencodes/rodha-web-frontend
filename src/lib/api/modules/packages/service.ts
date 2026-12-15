@@ -17,8 +17,10 @@ import type {
 } from "@/lib/api/modules/packages/types";
 
 const PACKAGES_PATH = "api/website/packages";
-const CATEGORIES_PATH = "api/website/packages/categories";
-const SUBCATEGORIES_PATH = "api/website/packages/subcategories";
+/** Preferred Dec-15 path; `/categories` remains a legacy alias. */
+const GRAPHY_CATEGORIES_PATH = "api/website/packages/graphyCategories";
+/** Preferred Dec-15 path; `/subcategories` remains a legacy alias. */
+const GRAPHY_SUBCATEGORY1_PATH = "api/website/packages/graphySubCategory1";
 
 export interface PackageListResult {
   items: PackageCardViewModel[];
@@ -29,13 +31,15 @@ export interface PackageListResult {
 }
 
 function packagesQueryString(query: PackageListQuery): string {
+  const graphyCategories = query.graphyCategories || query.graphyCategory;
+  const graphySubCategory1 = query.graphySubCategory1 || query.subCategory1;
   return buildApiQuery({
     page: query.page ?? 1,
     limit: query.limit ?? 12,
     search: query.search,
     categoryId: query.categoryId,
-    graphyCategory: query.graphyCategory,
-    subCategory1: query.subCategory1,
+    graphyCategories,
+    graphySubCategory1,
     facultyId: query.facultyId,
     subjectId: query.subjectId,
     sortBy: query.sortBy,
@@ -88,7 +92,7 @@ export async function getPackageBySlug(
   return mapPackageDetail(data);
 }
 
-/** Graphy Type masters (UI label: Type). Scoped by categoryId when provided. */
+/** Graphy category masters (`graphyCategories`). Scoped by categoryId when provided. */
 export async function getPackageCategories(
   query: PackageMasterQuery | string = {}
 ): Promise<PackageFilterOption[]> {
@@ -101,27 +105,28 @@ export async function getPackageCategories(
     limit: opts.limit ?? 50,
   });
   const data = await apiGetOrNull<PackageMastersDataApi>(
-    `${CATEGORIES_PATH}${qs}`,
+    `${GRAPHY_CATEGORIES_PATH}${qs}`,
     { revalidate: 300 }
   );
   return mapPackageMasterOptions(data?.items);
 }
 
-/** subCategory1 masters for course tabs. Scoped by categoryId / graphyCategory. */
+/** Graphy subcategory masters (`graphySubCategory1`). Scoped by categoryId / graphyCategories. */
 export async function getPackageSubcategories(
   query: PackageMasterQuery | string = {}
 ): Promise<PackageFilterOption[]> {
   const opts: PackageMasterQuery =
     typeof query === "string" ? { search: query } : query;
+  const graphyCategories = opts.graphyCategories || opts.graphyCategory;
   const qs = buildApiQuery({
     search: opts.search?.trim() || undefined,
     categoryId: opts.categoryId,
-    graphyCategory: opts.graphyCategory,
+    graphyCategories,
     page: opts.page ?? 1,
     limit: opts.limit ?? 50,
   });
   const data = await apiGetOrNull<PackageMastersDataApi>(
-    `${SUBCATEGORIES_PATH}${qs}`,
+    `${GRAPHY_SUBCATEGORY1_PATH}${qs}`,
     { revalidate: 300 }
   );
   return mapPackageMasterOptions(data?.items);

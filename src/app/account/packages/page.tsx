@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AccountManagePackagesToolbar } from "@/components/account/AccountManagePackagesToolbar";
 import { PendingUpgradeButton } from "@/components/account/PendingUpgradeButton";
 import { CourseCardV2 } from "@/components/cards/CourseCardV2";
 import { PackageAddonsButton } from "@/components/checkout/PackageAddonsButton";
+import {
+  getPackageCategories,
+  getPackageSubcategories,
+} from "@/lib/api/modules/packages/service";
 import { enrolledPackageToCourse } from "@/lib/api/modules/student/package-upgrades/mapper";
 import { getStudentEnrolledPackages } from "@/lib/api/modules/student/package-upgrades/service";
 import {
@@ -19,17 +24,68 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/account/packages",
 });
 
-export default async function AccountPackagesPage() {
-  const packages = await withStudentAuth(async (accessToken) => {
-    try {
-      return await getStudentEnrolledPackages(accessToken);
-    } catch (error) {
-      if (isUnauthorizedError(error)) {
-        redirectSessionExpired("/account/packages");
+interface AccountPackagesPageProps {
+  searchParams: Promise<{
+    q?: string;
+    search?: string;
+    graphyCategories?: string;
+    type?: string;
+    graphySubCategory1?: string;
+    subCategory1?: string;
+  }>;
+}
+
+export default async function AccountPackagesPage({
+  searchParams,
+}: AccountPackagesPageProps) {
+  const params = await searchParams;
+  const query = (params.q ?? params.search)?.trim() || undefined;
+  const graphyCategoriesRaw =
+    params.graphyCategories?.trim() || params.type?.trim();
+  const graphyCategories =
+    graphyCategoriesRaw && graphyCategoriesRaw !== "all"
+      ? graphyCategoriesRaw
+      : undefined;
+  const graphySubCategory1Raw =
+    params.graphySubCategory1?.trim() || params.subCategory1?.trim();
+  const graphySubCategory1 =
+    graphySubCategory1Raw && graphySubCategory1Raw !== "all"
+      ? graphySubCategory1Raw
+      : undefined;
+
+  const { packages, graphyCategoryOptions, graphySubCategoryOptions } =
+    await withStudentAuth(async (accessToken) => {
+      try {
+        const [items, categoryOptions, subCategoryOptions] = await Promise.all([
+          getStudentEnrolledPackages(accessToken, undefined, {
+            search: query,
+            graphyCategories,
+            graphySubCategory1,
+          }),
+          getPackageCategories({ limit: 50 }),
+          getPackageSubcategories({
+            graphyCategories,
+            limit: 50,
+          }),
+        ]);
+        return {
+          packages: items,
+          graphyCategoryOptions: categoryOptions,
+          graphySubCategoryOptions: subCategoryOptions,
+        };
+      } catch (error) {
+        if (isUnauthorizedError(error)) {
+          redirectSessionExpired("/account/packages");
+        }
+        return {
+          packages: [],
+          graphyCategoryOptions: [],
+          graphySubCategoryOptions: [],
+        };
       }
-      return [];
-    }
-  }, "/account/packages");
+    }, "/account/packages");
+
+  const isFiltered = Boolean(query || graphyCategories || graphySubCategory1);
 
   return (
     <div className="mx-auto w-full max-w-7xl">
@@ -42,20 +98,34 @@ export default async function AccountPackagesPage() {
         </p>
       </header>
 
+      <AccountManagePackagesToolbar
+        initialSearch={query || ""}
+        activeGraphyCategories={graphyCategories || "all"}
+        graphyCategoryOptions={graphyCategoryOptions}
+        activeGraphySubCategory1={graphySubCategory1 || "all"}
+        graphySubCategoryOptions={graphySubCategoryOptions}
+      />
+
       {packages.length === 0 ? (
         <div className="rounded-[var(--account-radius)] border border-dashed border-[var(--account-border-strong)] bg-[var(--account-surface)] px-6 py-12 text-center">
           <p className="text-[15px] font-semibold text-[var(--account-text)]">
-            No enrolled packages yet
+            {isFiltered
+              ? "No packages match these filters."
+              : "No enrolled packages yet"}
           </p>
           <p className="mt-1 text-body-sm text-[var(--account-text-muted)]">
-            Browse courses to enrol, then manage upgrades here.
+            {isFiltered
+              ? "Try another sub category or clear filters."
+              : "Browse courses to enrol, then manage upgrades here."}
           </p>
-          <Link
-            href="/account/courses?tab=buy"
-            className="mt-5 inline-flex h-10 items-center justify-center rounded-[var(--account-radius)] bg-[var(--account-accent)] px-4 text-[13px] font-semibold text-white"
-          >
-            Buy Courses
-          </Link>
+          {!isFiltered ? (
+            <Link
+              href="/account/courses?tab=buy"
+              className="mt-5 inline-flex h-10 items-center justify-center rounded-[var(--account-radius)] bg-[var(--account-accent)] px-4 text-[13px] font-semibold text-white"
+            >
+              Buy Courses
+            </Link>
+          ) : null}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

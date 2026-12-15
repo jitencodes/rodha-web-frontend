@@ -139,7 +139,7 @@ export function CourseCardV2({
             ) : null}
           </div>
           <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <span className={cn("block font-bold text-neutral-900", pricing.price, "leading-none")}>
                 {course.price === 0 ? "FREE" : formatPrice(course.price)}
               </span>
@@ -155,7 +155,7 @@ export function CourseCardV2({
               ) : null}
             </div>
 
-            <div className="flex flex-col items-end gap-2">
+            <div className="flex shrink-0 flex-col items-end gap-2">
               {course.appliedCouponCode?.trim() ? (
                 <div className="flex flex-col items-end gap-1">
                   <span className={cn("font-bold text-orange-500", pricing.couponLabel)}>
@@ -175,11 +175,11 @@ export function CourseCardV2({
                   data-carousel-ignore
                   onPointerDown={stopCarouselDrag}
                   onClick={stopCarouselDrag}
-                  className={cn("pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1.5 font-semibold text-orange-500 transition-all duration-300 hover:gap-2.5 hover:text-orange-500/80", pricing.cta)}
+                  className={cn("pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-orange-500 transition-all duration-300 hover:gap-2.5 hover:text-orange-500/80", pricing.cta)}
                 >
                   {label}
                   <svg
-                    className="h-3.5 w-3.5"
+                    className="h-3.5 w-3.5 shrink-0"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                     aria-hidden
@@ -199,11 +199,11 @@ export function CourseCardV2({
                   data-carousel-ignore
                   onPointerDown={stopCarouselDrag}
                   onClick={stopCarouselDrag}
-                  className={cn("pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1.5 font-semibold text-orange-500 transition-all duration-300 hover:gap-2.5 hover:text-orange-500/80", pricing.cta)}
+                  className={cn("pointer-events-auto relative z-10 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-orange-500 transition-all duration-300 hover:gap-2.5 hover:text-orange-500/80", pricing.cta)}
                 >
                   {label}
                   <svg
-                    className="h-3.5 w-3.5"
+                    className="h-3.5 w-3.5 shrink-0"
                     viewBox="0 0 20 20"
                     fill="currentColor"
                     aria-hidden
@@ -217,7 +217,7 @@ export function CourseCardV2({
                 </Link>
               )
             ) : (
-              <span className={cn("inline-flex shrink-0 items-center gap-1.5 font-semibold text-orange-500 transition-all duration-300 group-hover:gap-2.5 group-hover:text-orange-500/80", pricing.cta)}>
+              <span className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-orange-500 transition-all duration-300 group-hover:gap-2.5 group-hover:text-orange-500/80", pricing.cta)}>
                 {label}
                 <svg
                   className="h-3.5 w-3.5"

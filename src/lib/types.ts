@@ -402,6 +402,12 @@ export interface CategoryLandingHero {
   imageUrl?: string;
   /** Click-through target for the banner image */
   redirectUrl?: string;
+  /** Optional WhatsApp community URL from CMS banner */
+  whatsappUrl?: string;
+  /** Optional brochure PDF URL from CMS banner (opened via Google PDF viewer) */
+  brochureUrl?: string;
+  /** Optional Telegram group/channel URL from CMS banner `telUrl` */
+  telUrl?: string;
 }
 
 export interface CategoryLandingSectionCopy {

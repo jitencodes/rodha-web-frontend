@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-12-14 (static GDPI course cards + header profile menu)
+**Last updated:** 2026-12-15 (HoverTooltip + category hero Telegram/brochure CTAs)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -21,6 +21,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Button | `Button.tsx` |
 | Carousel | `Carousel.tsx` (arrow controls, responsive item sizing support, mouse drag, and native touch swipe) |
 | ClampTooltip | `ClampTooltip.tsx` (line-clamp or single-line `truncate`; flips above/below on viewport space; portal tip) |
+| HoverTooltip | `HoverTooltip.tsx` (custom hover/focus tooltip for controls; portaled; replaces native `title`) |
 | CountdownTimer | `CountdownTimer.tsx` |
 | Divider | `Divider.tsx` |
 | DropdownSelect | `DropdownSelect.tsx` (optional `variant?: "dark" \| "light" \| "account"`, `prefixIcon`, `error`; `searchable` adds a filter input (prefix matches first, ↑/↓/Enter); menu portaled) |
@@ -50,6 +51,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Header | `Header.tsx` (click profile menu Login/Dashboard on desktop + mobile; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
 | ExamSwitcher | `ExamSwitcher.tsx` (`variant?: "website" \| "account"`; website: hover/open-on-click, close outside; account: cookie + jotai + toggle) |
 | MobileNav | `MobileNav.tsx` (scrollable full-height drawer; Rodha Buddy CTA; mirrors header destinations) |
+| SessionExpiryWatcher | `../providers/SessionExpiryWatcher.tsx` (client timer from `rodha_session_exp` JWT exp cookie → session-expired logout) |
+| AccountManagePackagesToolbar | `../account/AccountManagePackagesToolbar.tsx` (search + graphyCategories / graphySubCategory1 filters for `/account/packages`) |
 | PromotionalBanner | `PromotionalBanner.tsx` (API announcements; 3D flip; countdown when `endAt`) |
 | PromoDialog | `PromoDialog.tsx` (once per 24h; `promotional-banner` API; IMAGE→link; VIDEO thumbnail→autoplay 1.5s; lead form when logged out) |
 | PurchaseToast | `PurchaseToast.tsx` (bottom-left recent purchases shown one at a time, loops; auto-close + gap from env; 24h after manual close) |
@@ -63,6 +66,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 |-----------|------|
 | CategoryHeroSection | `CategoryHeroSection.tsx` |
 | CategoryLandingPage | `CategoryLandingPage.tsx` (CMS category page + JSON copy/themes; faculty from same payload as testimonials/FAQs; stories via `SuccessStoriesSection`) |
+| CategoryIncludedSection | `category/CategoryIncludedSection.tsx` (What’s Included grid; IPMAT landing; copy from `data/category-included.ts`) |
 | SuccessStoriesSection | `SuccessStoriesSection.tsx` (“Watch how they Did it.” marquee + `YoutubeStoryCard`; optional `viewAllHref`; hide when empty) |
 | HtmlSitemapPage | `HtmlSitemapPage.tsx` (section-wise public sitemap links) |
 | ListingHeroSection | `listing/ListingHeroSection.tsx` (dark listing hero: breadcrumb, eyebrow, title/accent, subtitle, right-side art) |
@@ -298,7 +302,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Hook | File |
 |------|------|
 | useCountdown | `useCountdown.ts` |
-| useSelectedWebsiteCategory | `useSelectedWebsiteCategory.ts` (cookie + jotai selected exam vertical for headers / APIs) |
+| useSelectedWebsiteCategory | `useSelectedWebsiteCategory.ts` (cookie + jotai selected exam vertical for public + account headers / APIs / courses default) |
 | FCM helpers | `src/lib/firebase/config.ts`, `messaging.ts` — web push token + SW registration |
 | FcmProvider | `providers/FcmProvider.tsx` (logged-in FCM register via `/api/account/fcm-token`; foreground → `rodha:fcm-message`; no-op without Firebase env) |
 | useForumAttachments | `useForumAttachments.ts` (validated picked files + preview URLs for forum composers) |
@@ -313,6 +317,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Module | File | Role |
 |--------|------|------|
 | constants | `constants.ts` | Site config, categories, trust metrics, value props |
+| app-store-links | `app-store-links.ts` | Buddy (shared) + Rodha app (per vertical) Play/App Store URLs from env |
+| packages/buy-now | `packages/buy-now.ts` | Package detail/buy/view hrefs + `packagePurchaseCtaLabel` (Buy Now / Enroll free / View Course) |
 | graphy accounts | `graphy/accounts.ts` | Multi-account Graphy origins, dashboard URL, takeUrl host rewrite, SSO open helpers |
 | forum reactions | `hooks/useForumReactions.ts`, `sections/discussion-forum/ForumMessageReactions.tsx` | Master-driven reaction picker + chips for chat/topic |
 | rich-text | `rich-text.ts` | `toSafeRichHtml` (strips scripts / handlers / inline styles; external links open in a new tab), `htmlToPlainText` (cards, hero, SEO) |

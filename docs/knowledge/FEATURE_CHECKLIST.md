@@ -95,7 +95,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Header chrome | Complete | Mobile search overlay, Ctrl+K, theme, live notifications dropdown (`student/list` + FCM hint), Forum link, Live Classroom (category Graphy origin), Buddy, profile/Logout |
 | Settings stub | Complete | `/account/settings` placeholder card |
 | Courses tabs | Complete | `/account/courses?tab=continue\|archived\|buy` (+ aliases); Continue/Buy search + Postman filters + mobile bottom sheet; Continue cards + Buy `CourseCardV2`; theme-aware pagination |
-| Manage Packages | Complete | `/account/packages` enrolled list (`CourseCardV2` + Available upgrades); `/account/packages/upgrade` targets + quote summary; free/Razorpay via upgrade checkout BFF; `pendingUpgrade` (Razorpay closed unpaid) → Complete payment (resume) / Cancel upgrade on the card and upgrade page |
+| Manage Packages | Complete | `/account/packages` enrolled list + search / `graphyCategories` / `graphySubCategory1` filters; upgrade quote + checkout BFF; `pendingUpgrade` Complete payment / Cancel on card + upgrade page |
 | Archive courses | Complete | Archived tab + Archive / Restore (Undo) on cards and course detail |
 | Email / mobile verification | Complete | OTP dialog; reminder before the deadline, blocking after it; profile badges; mobile is set by OTP only |
 | Package add-ons | Complete | Types: course, Buddy, book, website package. Detail page: count CTA → `#package-addons` + Requires formula; checkout / cart / upgrade gate checkboxes via `dependencyGroups`; buy later on owned packages; upgrade respects `selected` then deps; My Orders + Retry delivery |
@@ -120,7 +120,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 |---------|--------|-------|
 | Canonical listing route | Complete | `/courses` beside existing `/courses/[slug]` detail |
 | Dark hero | Complete | `ListingHeroSection` + `/assets/images/courses/courses-hero.png` |
-| URL filters | Complete | Vertical tabs (`categoryId`, MBA default, no All); category2 (`subCategory1`) dropdown; faculty, subject, sort, search `q`; Type UI temporarily hidden; mobile Filter bottom sheet |
+| URL filters | Complete | Vertical tabs (`categoryId`, MBA default, no All); Sub category (`graphyCategories` / URL `type`); course type (`subCategory1`); faculty, subject, sort, search `q`; mobile Filter bottom sheet |
 | Cards + pagination | Complete | `CourseCardV2`; 12 per page; MBA page 1 prepends static GDPI Plus/Pro; URL `Pagination` light |
 | Stories + CTA | Complete | Merged category stories (hidden if empty) then `CTABandV2Decorative` |
 

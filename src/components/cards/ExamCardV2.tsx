@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { ClampTooltip } from "@/components/ui/ClampTooltip";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
 
 interface ExamCardV2Props {
@@ -17,6 +18,7 @@ export function ExamCardV2({
   className,
   onCounsellingSelect,
 }: ExamCardV2Props) {
+  const { selectCategory } = useSelectedWebsiteCategory();
   const cardStyle = {
     background: `
       linear-gradient(#0E0500, #0E0500) padding-box,
@@ -95,6 +97,7 @@ export function ExamCardV2({
       href={`/category/${category.slug}`}
       className={cardClassName}
       style={cardStyle}
+      onClick={() => selectCategory(category)}
     >
       {content}
     </Link>
