@@ -158,11 +158,11 @@ export function AccountBuyCoursesToolbar({
             navigate({ type: value, subCategory1: "all" })
           }
           options={[
-            { value: "all", label: "All Types" },
+            { value: "all", label: "All Sub categories" },
             ...typeOptions,
           ]}
-          aria-label="Type"
-          className="w-full min-w-0 md:w-auto md:min-w-[10rem]"
+          aria-label="Sub category"
+          className="w-full min-w-0 md:w-auto md:min-w-[11rem]"
           variant="account"
         />
       ) : null}
@@ -171,10 +171,10 @@ export function AccountBuyCoursesToolbar({
           value={activeSubCategory1 || "all"}
           onChange={(value) => navigate({ subCategory1: value })}
           options={[
-            { value: "all", label: "All Sub-categories" },
+            { value: "all", label: "All Types" },
             ...subCategoryOptions,
           ]}
-          aria-label="Sub-category"
+          aria-label="Course type"
           className="w-full min-w-0 md:w-auto md:min-w-[11rem]"
           variant="account"
         />

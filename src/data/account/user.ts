@@ -33,6 +33,11 @@ export const ACCOUNT_NAV_ITEMS: AccountNavItem[] = [
     href: "/account/dashboard",
   },
   {
+    id: "discussion-forum",
+    label: "Discussion Forum",
+    href: "/discussion-forum",
+  },
+  {
     id: "my-products",
     label: "My Products",
     children: [

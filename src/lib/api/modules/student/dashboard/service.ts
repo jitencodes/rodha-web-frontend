@@ -16,6 +16,7 @@ import type {
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
 import {
   packageBuyNowHref,
+  packagePurchaseCtaLabel,
   packageViewCourseHref,
 } from "@/lib/packages/buy-now";
 
@@ -112,7 +113,7 @@ function mapDashboardPayload(data: DashboardApi): StudentDashboardViewModel {
       ctaHref: isSelfEnrolled
         ? packageViewCourseHref(id)
         : packageBuyNowHref(id, slug || undefined),
-      ctaLabel: isSelfEnrolled ? "View Course" : "Buy Now",
+      ctaLabel: packagePurchaseCtaLabel({ isSelfEnrolled, price }),
       isSelfEnrolled,
       productType: "course",
     });

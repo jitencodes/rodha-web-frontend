@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAtom, useAtomValue } from "jotai";
 
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
 import {
+  hasPreferredWebsiteCategoryCookieClient,
   readPreferredWebsiteCategoryIdClient,
   writePreferredWebsiteCategoryIdClient,
 } from "@/lib/api/website-category-preference";
@@ -29,19 +30,24 @@ function categoryBySlug(
 }
 
 /**
- * Account / student selected exam vertical.
- * Persists to cookie so SSR student APIs and Graphy SSO see the same id (MBA = 1 default).
- * Public website header must not use this for display — path-only via ExamSwitcher.
+ * Selected exam vertical (cookie + jotai).
+ * Persists so SSR student APIs, Graphy SSO, and `/courses` default listing share the id
+ * (MBA = 1 when unset). Public header shows the name once a preference cookie exists
+ * (or on `/category/:slug`); writing the preference updates account pages too.
  */
 export function useSelectedWebsiteCategory(options?: {
-  /** When on `/category/:slug`, sync selection to that vertical (account only). */
+  /** When on `/category/:slug`, sync selection to that vertical. */
   pathnameSlug?: string | null;
 }) {
   const categories = useAtomValue(categoriesAtom);
   const [selectedId, setSelectedId] = useAtom(selectedWebsiteCategoryIdAtom);
+  const [hasPreference, setHasPreference] = useState(() =>
+    hasPreferredWebsiteCategoryCookieClient()
+  );
 
   useEffect(() => {
     const fromCookie = readPreferredWebsiteCategoryIdClient();
+    setHasPreference(hasPreferredWebsiteCategoryCookieClient());
     setSelectedId((prev) => (prev === fromCookie ? prev : fromCookie));
   }, [setSelectedId]);
 
@@ -51,6 +57,7 @@ export function useSelectedWebsiteCategory(options?: {
     const id = Number(fromPath.id);
     if (!Number.isFinite(id) || id <= 0 || id === selectedId) return;
     writePreferredWebsiteCategoryIdClient(id);
+    setHasPreference(true);
     setSelectedId(id);
   }, [categories, options?.pathnameSlug, selectedId, setSelectedId]);
 
@@ -64,6 +71,7 @@ export function useSelectedWebsiteCategory(options?: {
       const id = Number(category.id);
       if (!Number.isFinite(id) || id <= 0) return;
       writePreferredWebsiteCategoryIdClient(id);
+      setHasPreference(true);
       setSelectedId(id);
     },
     [setSelectedId]
@@ -73,6 +81,8 @@ export function useSelectedWebsiteCategory(options?: {
     categories,
     selectedId,
     selectedCategory,
+    /** True when `rodha_website_category_id` cookie is set (or just written). */
+    hasPreference,
     selectCategory,
   };
 }

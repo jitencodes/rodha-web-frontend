@@ -24,11 +24,23 @@ const UPGRADES_PATH = `${PACKAGES_PATH}/upgrades`;
 
 type CategoryId = number | string | null | undefined;
 
+export type StudentEnrolledPackagesQuery = {
+  search?: string;
+  graphyCategories?: string;
+  graphySubCategory1?: string;
+};
+
 export async function getStudentEnrolledPackages(
   accessToken: string,
-  websiteCategoryId?: CategoryId
+  websiteCategoryId?: CategoryId,
+  query: StudentEnrolledPackagesQuery = {}
 ): Promise<EnrolledPackageViewModel[]> {
-  const data = await apiGet<EnrolledPackagesListApi>(PACKAGES_PATH, {
+  const qs = buildApiQuery({
+    search: query.search?.trim() || undefined,
+    graphyCategories: query.graphyCategories?.trim() || undefined,
+    graphySubCategory1: query.graphySubCategory1?.trim() || undefined,
+  });
+  const data = await apiGet<EnrolledPackagesListApi>(`${PACKAGES_PATH}${qs}`, {
     accessToken,
     cache: "no-store",
     headers: await preferredWebsiteCategoryHeaders(websiteCategoryId),

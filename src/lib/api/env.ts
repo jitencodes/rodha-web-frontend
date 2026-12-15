@@ -15,6 +15,114 @@ export function getApiBaseUrl(): string | null {
   return raw.endsWith("/") ? raw : `${raw}/`;
 }
 
+/** Direct Socket.IO host from env (may be plain HTTP). */
+export function getSocketProxyTarget(): string | null {
+  const override =
+    process.env.NEXT_PUBLIC_SOCKET_BASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_REALTIME_URL?.trim();
+  if (!override) return null;
+  try {
+    return new URL(override).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Where the browser should dial Socket.IO.
+ *
+ * HTTPS pages cannot open plain `http://` socket hosts (mixed content). In that
+ * case we dial same-origin and use `/api/realtime/socket` which proxies to the
+ * Node host (Vercel rewrites to `/socket.io` are unreliable — 404/308).
+ */
+export function getRealtimeConnection(): {
+  url: string;
+  path: string;
+  sameOriginProxy: boolean;
+} | null {
+  const target = getSocketProxyTarget();
+  const configuredPath = getConfiguredRealtimePath();
+
+  if (typeof window !== "undefined") {
+    if (target) {
+      try {
+        const parsed = new URL(target);
+        if (
+          window.location.protocol === "https:" &&
+          parsed.protocol === "http:"
+        ) {
+          return {
+            url: window.location.origin,
+            path: "/api/realtime/socket",
+            sameOriginProxy: true,
+          };
+        }
+        return {
+          url: parsed.origin,
+          path: configuredPath,
+          sameOriginProxy: false,
+        };
+      } catch {
+        return null;
+      }
+    }
+    const base = getApiBaseUrl();
+    if (!base) return null;
+    try {
+      return {
+        url: new URL(base).origin,
+        path: configuredPath,
+        sameOriginProxy: false,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // SSR helpers (rewrites / diagnostics).
+  if (target) {
+    return { url: target, path: configuredPath, sameOriginProxy: false };
+  }
+  const base = getApiBaseUrl();
+  if (!base) return null;
+  try {
+    return {
+      url: new URL(base).origin,
+      path: configuredPath,
+      sameOriginProxy: false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** @deprecated Prefer `getRealtimeConnection().url`. */
+export function getRealtimeServerUrl(): string | null {
+  return getRealtimeConnection()?.url ?? null;
+}
+
+/** True when the browser must use the same-origin API proxy (HTTPS → HTTP). */
+export function usesSameOriginSocketProxy(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(getRealtimeConnection()?.sameOriginProxy);
+}
+
+function getConfiguredRealtimePath(): string {
+  const raw = process.env.NEXT_PUBLIC_REALTIME_PATH?.trim();
+  if (!raw) return "/socket.io";
+  return raw.startsWith("/") ? raw : `/${raw}`;
+}
+
+/**
+ * Socket.IO path the client should use (may be the API proxy path on HTTPS).
+ */
+export function getRealtimePath(): string {
+  if (typeof window !== "undefined") {
+    return getRealtimeConnection()?.path ?? getConfiguredRealtimePath();
+  }
+  return getConfiguredRealtimePath();
+}
+
 export function getApiSource(): string {
   return process.env.NEXT_PUBLIC_API_SOURCE?.trim() || "website";
 }
@@ -46,7 +154,6 @@ export function getPurchaseToastMs(): number {
   );
 }
 
-/** Pause between one recent-purchase toast closing and the next one opening. */
 export function getPurchaseToastGapMs(): number {
   return readPositiveInt(
     process.env.NEXT_PUBLIC_PURCHASE_TOAST_GAP_MS,
@@ -54,18 +161,14 @@ export function getPurchaseToastGapMs(): number {
   );
 }
 
-function readPositiveInt(raw: string | undefined, fallback: number): number {
-  const trimmed = raw?.trim();
-  if (!trimmed) return fallback;
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+export function getApiRevalidateSeconds(): number {
+  return readPositiveInt(
+    process.env.API_REVALIDATE_SECONDS,
+    DEFAULT_REVALIDATE_SECONDS
+  );
 }
 
-export function getApiRevalidateSeconds(): number {
-  const raw = process.env.API_REVALIDATE_SECONDS?.trim();
-  if (!raw) return DEFAULT_REVALIDATE_SECONDS;
-  const parsed = Number.parseInt(raw, 10);
-  return Number.isFinite(parsed) && parsed >= 0
-    ? parsed
-    : DEFAULT_REVALIDATE_SECONDS;
+function readPositiveInt(raw: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(String(raw ?? ""), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
 }

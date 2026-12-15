@@ -10,10 +10,13 @@ export const AUTH_USER_COOKIE_NAME = "rodha_user";
 export const AUTH_GRAPHY_COOKIE_NAME = "rodha_graphy";
 /** Non-httpOnly flag so client Header can swap Login ↔ Dashboard. */
 export const AUTH_LOGGED_IN_COOKIE_NAME = "rodha_logged_in";
+/**
+ * Non-httpOnly JWT `exp` (unix seconds). Client auto-logout uses this so the
+ * backend token lifetime is the source of truth — no hardcoded FE session TTL.
+ */
+export const AUTH_SESSION_EXP_COOKIE_NAME = "rodha_session_exp";
 
-const DEFAULT_MAX_AGE = 60 * 60 * 24;
-
-function decodeJwtPayload(accessToken: string): { exp?: unknown } | null {
+export function decodeJwtPayload(accessToken: string): { exp?: unknown } | null {
   try {
     const payloadPart = accessToken.split(".")[1];
     if (!payloadPart) return null;
@@ -25,11 +28,22 @@ function decodeJwtPayload(accessToken: string): { exp?: unknown } | null {
   }
 }
 
-function tokenMaxAgeSeconds(accessToken: string): number {
+/** Remaining lifetime from JWT `exp`. `0` when missing/expired — never invent a TTL. */
+export function tokenMaxAgeSeconds(accessToken: string): number {
   const payload = decodeJwtPayload(accessToken);
-  if (typeof payload?.exp !== "number") return DEFAULT_MAX_AGE;
-  const seconds = payload.exp - Math.floor(Date.now() / 1000);
-  return seconds > 60 ? seconds : DEFAULT_MAX_AGE;
+  if (typeof payload?.exp !== "number" || !Number.isFinite(payload.exp)) {
+    return 0;
+  }
+  return Math.max(0, Math.floor(payload.exp) - Math.floor(Date.now() / 1000));
+}
+
+/** Absolute JWT expiry (unix seconds), or null when the token has no usable `exp`. */
+export function tokenExpiresAtUnix(accessToken: string): number | null {
+  const payload = decodeJwtPayload(accessToken);
+  if (typeof payload?.exp !== "number" || !Number.isFinite(payload.exp)) {
+    return null;
+  }
+  return Math.floor(payload.exp);
 }
 
 function cookieBase(maxAge: number, httpOnly: boolean, secure: boolean) {
@@ -65,6 +79,7 @@ export function applySessionCookies(
 ): void {
   const maxAge = tokenMaxAgeSeconds(input.accessToken);
   const secure = requestIsSecure(request);
+  const expiresAt = tokenExpiresAtUnix(input.accessToken);
   applyAuthCookie(response, input.accessToken, request);
 
   response.cookies.set(
@@ -88,6 +103,21 @@ export function applySessionCookies(
     "1",
     cookieBase(maxAge, false, secure)
   );
+
+  // Readable by the client SessionExpiryWatcher (httpOnly token cannot be read).
+  if (expiresAt != null && maxAge > 0) {
+    response.cookies.set(
+      AUTH_SESSION_EXP_COOKIE_NAME,
+      String(expiresAt),
+      cookieBase(maxAge, false, secure)
+    );
+  } else {
+    response.cookies.set(
+      AUTH_SESSION_EXP_COOKIE_NAME,
+      "",
+      cookieBase(0, false, secure)
+    );
+  }
 }
 
 export function clearAuthCookie(
@@ -101,6 +131,11 @@ export function clearAuthCookie(
   response.cookies.set(AUTH_GRAPHY_COOKIE_NAME, "", cleared);
   response.cookies.set(
     AUTH_LOGGED_IN_COOKIE_NAME,
+    "",
+    cookieBase(0, false, secure)
+  );
+  response.cookies.set(
+    AUTH_SESSION_EXP_COOKIE_NAME,
     "",
     cookieBase(0, false, secure)
   );

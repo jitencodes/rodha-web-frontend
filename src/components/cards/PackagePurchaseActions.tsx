@@ -4,12 +4,18 @@ import Link from "next/link";
 import { useState } from "react";
 import { usePackageCheckout } from "@/components/checkout/PackageCheckoutProvider";
 import { cn } from "@/lib/utils";
-import { packageBuyNowHref, packageViewCourseHref } from "@/lib/packages/buy-now";
+import {
+  packageBuyNowHref,
+  packagePurchaseCtaLabel,
+  packageViewCourseHref,
+} from "@/lib/packages/buy-now";
 
 type PackagePurchaseActionsProps = {
   packageId: number | null;
   slug: string;
   isSelfEnrolled: boolean;
+  /** Used to show “Enroll free” for zero-priced packages. */
+  price?: number | null;
   /** Enrolled student can still buy add-ons for this package. */
   hasAddons?: boolean;
   className?: string;
@@ -17,13 +23,14 @@ type PackagePurchaseActionsProps = {
 };
 
 /**
- * Buy Now / View Course CTA. Inside `PackageCheckoutProvider` Buy Now opens the
- * checkout drawer; elsewhere it goes to the package page with the drawer open.
+ * Buy Now / Enroll free / View Course CTA. Inside `PackageCheckoutProvider` Buy Now
+ * opens the checkout drawer; elsewhere it goes to the package page with the drawer open.
  */
 export function PackagePurchaseActions({
   packageId,
   slug,
   isSelfEnrolled,
+  price,
   hasAddons = false,
   className,
   fullWidth = true,
@@ -99,7 +106,9 @@ export function PackagePurchaseActions({
         className
       )}
     >
-      {pending ? "Starting checkout…" : "Buy Now"}
+      {pending
+        ? "Starting checkout…"
+        : packagePurchaseCtaLabel({ price })}
     </button>
   );
 }

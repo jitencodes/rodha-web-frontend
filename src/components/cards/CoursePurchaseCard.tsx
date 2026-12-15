@@ -172,6 +172,7 @@ export function CoursePurchaseCard({
               packageId={packageId}
               slug={course.slug}
               isSelfEnrolled={isSelfEnrolled}
+              price={course.price}
               hasAddons={availableAddonCount > 0}
               className="btn-primary-premium premium-border-glow glow-accent-orange h-11 rounded-md bg-orange-500 px-6 text-body font-semibold text-white hover:bg-orange-600"
             />
@@ -200,7 +201,7 @@ export function CoursePurchaseCard({
             rel="noopener noreferrer"
             className="btn-primary-premium premium-border-glow glow-accent-orange mt-4 inline-flex h-11 w-full shrink-0 items-center justify-center rounded-md bg-orange-500 px-6 text-body font-semibold text-white hover:bg-orange-600"
           >
-            {course.price === 0 ? "Start Free" : "Buy Now"}
+            {course.price === 0 ? "Enroll free" : "Buy Now"}
           </a>
         )}
       </div>

@@ -20,6 +20,8 @@ export interface PackageListItemApi extends AddonCarrierApi {
   courseCount?: number | null;
   isSelfEnrolled?: boolean | null;
   graphyCategories?: string[] | null;
+  /** Optional listing/detail blurb (max 1000); separate from subtitle / description. */
+  shortDescription?: string | null;
   /** Live list/detail field from packages + category embedded packages */
   subCategory1?: string[] | string | null;
   /** Legacy alias kept for older payloads */
@@ -155,9 +157,19 @@ export interface PackageListQuery {
   search?: string;
   /** CMS website category id */
   categoryId?: number | string;
-  /** Maps to API `graphyCategory` (UI: Type) */
+  /**
+   * Preferred Graphy category filter (`graphyCategories`).
+   * Legacy alias `graphyCategory` still accepted by the API.
+   */
+  graphyCategories?: string;
+  /** @deprecated Prefer `graphyCategories` */
   graphyCategory?: string;
-  /** Maps to API `subCategory1` */
+  /**
+   * Preferred Graphy subcategory filter (`graphySubCategory1`).
+   * Legacy alias `subCategory1` still accepted by the API.
+   */
+  graphySubCategory1?: string;
+  /** @deprecated Prefer `graphySubCategory1` */
   subCategory1?: string;
   facultyId?: number | string;
   subjectId?: number | string;
@@ -172,6 +184,9 @@ export interface PackageMasterQuery {
   page?: number;
   limit?: number;
   categoryId?: number | string;
+  /** Preferred; scopes subcategory masters when set. */
+  graphyCategories?: string;
+  /** @deprecated Prefer `graphyCategories` */
   graphyCategory?: string;
 }
 
@@ -182,6 +197,7 @@ export interface PackageCardViewModel {
   slug: string;
   title: string;
   subtitle: string;
+  shortDescription?: string;
   language?: string;
   price: number;
   originalPrice?: number;

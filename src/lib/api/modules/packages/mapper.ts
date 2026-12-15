@@ -13,6 +13,7 @@ import type {
 import type { FacultyApi } from "@/lib/api/modules/faculty/types";
 import { mapFacultyCards } from "@/lib/api/modules/faculty/mapper";
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
+import { packagePurchaseCtaLabel } from "@/lib/packages/buy-now";
 import { htmlToPlainText } from "@/lib/rich-text";
 import type {
   Course,
@@ -115,6 +116,7 @@ export function mapPackageListItem(
     slug,
     title,
     subtitle: asString(item.subtitle),
+    shortDescription: asString(item.shortDescription) || undefined,
     language: asString(item.language) || undefined,
     price: sale,
     originalPrice,
@@ -156,7 +158,7 @@ export function packageCardToCourse(
     language: pkg.language,
     category: categoryFallback,
     description: pkg.subtitle || pkg.title,
-    shortDescription: pkg.subtitle || pkg.title,
+    shortDescription: pkg.shortDescription || undefined,
     price: pkg.price,
     originalPrice: pkg.originalPrice,
     discountPercent: pkg.discountPercent,
@@ -168,7 +170,10 @@ export function packageCardToCourse(
     thumbnail: pkg.thumbnail,
     image: pkg.thumbnail,
     tags: pkg.tags,
-    detailsLabel: pkg.isSelfEnrolled ? "View Course" : "Buy Now",
+    detailsLabel: packagePurchaseCtaLabel({
+      isSelfEnrolled: pkg.isSelfEnrolled,
+      price: pkg.price,
+    }),
     caourseCount: pkg.courseCount,
   };
 }
@@ -359,10 +364,13 @@ export function mapPackageDetail(
   const level = asString(data.level) || undefined;
   const hasSchedule = Boolean(nextBatch || days || timing || duration || mode);
 
+  const shortDescription =
+    asString(data.shortDescription) || card.shortDescription || undefined;
+
   const course: Course = {
     ...packageCardToCourse(card),
     description,
-    shortDescription: card.subtitle || htmlToPlainText(description),
+    shortDescription,
     duration,
     mode,
     level,
@@ -382,7 +390,10 @@ export function mapPackageDetail(
           mode,
         }
       : undefined,
-    detailsLabel: card.isSelfEnrolled ? "View Course" : "Buy Now",
+    detailsLabel: packagePurchaseCtaLabel({
+      isSelfEnrolled: card.isSelfEnrolled,
+      price: card.price,
+    }),
   };
 
   const category = course.category;

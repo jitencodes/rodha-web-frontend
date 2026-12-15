@@ -73,7 +73,7 @@ Create **two scopes** (`development` and `production`) for each app key unless n
 | Variable | Notes |
 |----------|-------|
 | `NEXT_PUBLIC_DEFAULT_HOME_PATH` | e.g. `/category/cat` or `/` |
-| `NEXT_PUBLIC_GRAPHY_DASHBOARD_URL` | Live Classroom base |
+| `NEXT_PUBLIC_GRAPHY_DASHBOARD_URL` | Live Classroom path template (origin is category-aware; see `src/lib/graphy/accounts.ts`) |
 | `NEXT_PUBLIC_THINK_EXAM_URL` | Take Test URL |
 | `NEXT_PUBLIC_CAT_COMMUNITY_URL` | WhatsApp community |
 | `NEXT_PUBLIC_BROCHURE_URL` | Brochure PDF |

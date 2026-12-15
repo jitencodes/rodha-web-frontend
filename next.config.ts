@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
    * `output: "standalone"` is set (vercel/next.js#96646).
    */
   output: process.env.VERCEL ? undefined : "standalone",
+  // Socket.IO polling breaks on 308 trailing-slash redirects (seen on Vercel).
+  skipTrailingSlashRedirect: true,
   env: {
     NEXT_PUBLIC_BUILD_TIME: buildTime,
     // Force-inline at build time (Vercel/GitLab). Adding the var in the dashboard
@@ -23,6 +25,10 @@ const nextConfig: NextConfig = {
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "",
     NEXT_PUBLIC_GTM_ID: process.env.NEXT_PUBLIC_GTM_ID ?? "",
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "",
+    NEXT_PUBLIC_SOCKET_BASE_URL:
+      process.env.NEXT_PUBLIC_SOCKET_BASE_URL ?? "",
+    NEXT_PUBLIC_REALTIME_URL: process.env.NEXT_PUBLIC_REALTIME_URL ?? "",
+    NEXT_PUBLIC_REALTIME_PATH: process.env.NEXT_PUBLIC_REALTIME_PATH ?? "",
   },
 images: {
   // Keep only if your existing S3/NAT64 setup requires it.

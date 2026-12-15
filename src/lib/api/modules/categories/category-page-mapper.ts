@@ -23,6 +23,7 @@ import {
   buildCategoryLandingFallback,
   withCategoryLandingDefaults,
 } from "@/data/category-landing-defaults";
+import { packagePurchaseCtaLabel } from "@/lib/packages/buy-now";
 import type {
   CategoryId,
   CategoryLandingConfig,
@@ -55,7 +56,10 @@ function toPackageCourseCards(
     ...packageCardToCourse(pkg, categoryFallback),
     packageId: pkg.packageId,
     isSelfEnrolled: pkg.isSelfEnrolled,
-    detailsLabel: pkg.isSelfEnrolled ? "View Course" : "Buy Now",
+    detailsLabel: packagePurchaseCtaLabel({
+      isSelfEnrolled: pkg.isSelfEnrolled,
+      price: pkg.price,
+    }),
   }));
 }
 
@@ -361,6 +365,9 @@ export function mapCategoryPage(
           videoUrl: banner.videoUrl || undefined,
           imageUrl: banner.imageUrl || undefined,
           redirectUrl: banner.redirectUrl || undefined,
+          whatsappUrl: banner.whatsappUrl || undefined,
+          brochureUrl: banner.brochureUrl || undefined,
+          telUrl: banner.telUrl || undefined,
         }
       : null,
     sectionCopy: {

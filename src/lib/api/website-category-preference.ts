@@ -9,10 +9,15 @@ export const WEBSITE_CATEGORY_COOKIE = "rodha_website_category_id";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 const FALLBACK_ID = 1;
 
-function parseCategoryId(value: unknown): number {
+function parseCategoryIdOrNull(value: unknown): number | null {
+  if (value == null || String(value).trim() === "") return null;
   const parsed =
     typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : FALLBACK_ID;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+function parseCategoryId(value: unknown): number {
+  return parseCategoryIdOrNull(value) ?? FALLBACK_ID;
 }
 
 function cookieMatch(raw: string): string | undefined {
@@ -22,10 +27,21 @@ function cookieMatch(raw: string): string | undefined {
   return match?.[1] ? decodeURIComponent(match[1]) : undefined;
 }
 
-/** Client: read preferred category id from `document.cookie`. */
+/** True when the preference cookie is present (not just default MBA). */
+export function hasPreferredWebsiteCategoryCookieClient(): boolean {
+  if (typeof document === "undefined") return false;
+  return cookieMatch(document.cookie) != null;
+}
+
+/** Client: preferred id, or `null` when the cookie is unset. */
+export function readPreferredWebsiteCategoryIdClientOrNull(): number | null {
+  if (typeof document === "undefined") return null;
+  return parseCategoryIdOrNull(cookieMatch(document.cookie));
+}
+
+/** Client: read preferred category id from `document.cookie` (MBA = 1 when unset). */
 export function readPreferredWebsiteCategoryIdClient(): number {
-  if (typeof document === "undefined") return FALLBACK_ID;
-  return parseCategoryId(cookieMatch(document.cookie));
+  return readPreferredWebsiteCategoryIdClientOrNull() ?? FALLBACK_ID;
 }
 
 /** Client: persist preferred category (readable by SSR on next request). */
@@ -41,4 +57,11 @@ export function writePreferredWebsiteCategoryIdClient(categoryId: number): void 
 
 export function parsePreferredWebsiteCategoryId(value: unknown): number {
   return parseCategoryId(value);
+}
+
+/** Parse cookie value without MBA fallback — `null` when unset/invalid. */
+export function parsePreferredWebsiteCategoryIdOrNull(
+  value: unknown
+): number | null {
+  return parseCategoryIdOrNull(value);
 }

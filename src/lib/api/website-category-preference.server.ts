@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 
 import {
   parsePreferredWebsiteCategoryId,
+  parsePreferredWebsiteCategoryIdOrNull,
   WEBSITE_CATEGORY_COOKIE,
 } from "@/lib/api/website-category-preference";
 
@@ -18,5 +19,20 @@ export async function getPreferredWebsiteCategoryId(): Promise<number> {
     return parsePreferredWebsiteCategoryId(jar.get(WEBSITE_CATEGORY_COOKIE)?.value);
   } catch {
     return FALLBACK_ID;
+  }
+}
+
+/**
+ * Preferred category only when the cookie is actually set.
+ * Used so `/` can serve Home until the visitor picks a vertical.
+ */
+export async function getPreferredWebsiteCategoryIdIfSet(): Promise<number | null> {
+  try {
+    const jar = await cookies();
+    return parsePreferredWebsiteCategoryIdOrNull(
+      jar.get(WEBSITE_CATEGORY_COOKIE)?.value
+    );
+  } catch {
+    return null;
   }
 }

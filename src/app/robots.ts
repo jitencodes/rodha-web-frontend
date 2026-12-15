@@ -17,6 +17,11 @@ export default function robots(): MetadataRoute.Robots {
           "/signup",
           "/forgot-password",
           "/reset-password",
+          // Private / auth-only forum surfaces (public doubt forums stay allow).
+          "/discussion-forum/study-groups",
+          "/discussion-forum/channels",
+          "/discussion-forum/ask",
+          "/discussion-forum/*/ask",
         ],
       },
     ],

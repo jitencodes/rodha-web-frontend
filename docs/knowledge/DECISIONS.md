@@ -14,6 +14,18 @@ Format:
 
 ---
 
+### 2026-12-15 — Session lifetime follows JWT `exp` only
+- **Decision:** Auth cookie `maxAge` is derived only from access-token JWT `exp`. A readable `rodha_session_exp` cookie plus `SessionExpiryWatcher` logs the user out when that instant passes. No hardcoded 24h frontend TTL.
+- **Rationale:** Backend JWT expiry is the source of truth; inventing a longer cookie life kept the UI “logged in” after the API already rejected the token.
+- **Alternatives considered:** Keep 24h fallback when `exp` missing/near; poll `/api/auth/me` only.
+- **Consequences:** Tokens without `exp` get `maxAge: 0` (cleared). Near-expiry tokens no longer get extended to 24h.
+
+### 2026-12-15 — Public exam switcher writes the shared preference cookie
+- **Decision:** Website `ExamSwitcher` / `MobileNav` category picks (and visiting `/category/:slug`) persist `rodha_website_category_id` via `useSelectedWebsiteCategory`, same as account. Public header highlight stays path-only. `/courses` SSR default uses the cookie when `categoryId` is absent, then MBA (or first active package category).
+- **Rationale:** Students expect the public vertical pick to carry into account APIs / Graphy and the courses listing without re-selecting in account chrome.
+- **Alternatives considered:** Keep path-only public switcher (2026-12-08) so browsing never overwrote account preference.
+- **Consequences:** Changing exam on marketing pages updates student-scoped SSR on the next request. URL `?categoryId=` on `/courses` still wins over the cookie.
+
 ### 2026-12-09 — Canonical site origin is https://rodha.co.in (apex)
 - **Decision:** `SITE_URL` reads `NEXT_PUBLIC_BASE_URL` and defaults to `https://rodha.co.in` (no `www`). Production env and SEO (canonical, OG, sitemap, robots, JSON-LD) use that apex host.
 - **Rationale:** The new website will live on the main brand domain; one canonical host avoids duplicate `www` / apex indexing. Apex matches the stated production domain and existing `.env.production`.

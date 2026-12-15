@@ -2,6 +2,16 @@
  * Client helpers for package Buy Now / View Course CTAs.
  */
 
+/** Listing / purchase CTA copy for a package card or detail. */
+export function packagePurchaseCtaLabel(options: {
+  isSelfEnrolled?: boolean;
+  price?: number | null;
+}): string {
+  if (options.isSelfEnrolled) return "View Course";
+  if (options.price === 0) return "Enroll free";
+  return "Buy Now";
+}
+
 export function packageDetailHref(slug: string): string {
   return `/courses/${slug}`;
 }

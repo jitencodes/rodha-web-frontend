@@ -330,7 +330,7 @@ export function PackageUpgradeCheckoutClient({
       <div className="rounded-[var(--account-radius)] border border-[var(--account-border)] bg-[var(--account-surface)] p-5 shadow-[var(--account-shadow)] sm:p-6">
         
         <div className="flex items-center gap-2 text-[13px] text-[var(--account-text-muted)]">
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative aspect-video w-24 max-w-full shrink-0 overflow-hidden rounded-[var(--account-radius)] bg-[var(--account-border)]">
               <Image
                 src={quote.sourceImageUrl}
@@ -340,12 +340,12 @@ export function PackageUpgradeCheckoutClient({
                 sizes="96px"
               />
             </div>
-            <span className="font-semibold text-[var(--account-accent)]">
+            <span className="min-w-0 font-semibold text-[var(--account-accent)]">
               {quote.sourceTitle}
             </span>
           </div>
-          <ArrowRight className="size-4 flex-shrink-0 text-[var(--account-accent)]" />
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <ArrowRight className="size-4 shrink-0 text-[var(--account-accent)]" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
             <div className="relative aspect-video w-24 max-w-full shrink-0 overflow-hidden rounded-[var(--account-radius)] bg-[var(--account-border)]">
               <Image
                 src={quote.targetImageUrl}
@@ -355,9 +355,9 @@ export function PackageUpgradeCheckoutClient({
                 sizes="96px"
               />
             </div>
-          <span className="font-semibold text-[var(--account-accent)]">
-            {quote.targetTitle}
-          </span>
+            <span className="min-w-0 font-semibold text-[var(--account-accent)]">
+              {quote.targetTitle}
+            </span>
           </div>
         </div>
 

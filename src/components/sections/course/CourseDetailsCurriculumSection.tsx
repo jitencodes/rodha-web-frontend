@@ -68,7 +68,7 @@ export function CourseDetailsCurriculumSection({
         </div>
       ) : null}
 
-      {/* Hidden entirely until the API attaches groups/channels (discussion not on production yet). */}
+      {/* Hidden entirely until the API attaches groups/channels. */}
       {groups.length > 0 || channels.length > 0 ? (
         <PackageCommunitiesSection groups={groups} channels={channels} />
       ) : null}
