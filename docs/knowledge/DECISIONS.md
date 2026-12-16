@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-16 — Soft-block HTTP 403 must not clear the session
+- **Decision:** `parseEnvelope` remaps soft-block bodies (`REGISTRATION_REQUIRED` / email / mobile verification codes) to `SOFT_BLOCK_STATUS` (423) even when the API answers HTTP 403. `isUnauthorizedError` / `fetchAuthed` also ignore those bodies so account pages open the student gate instead of “Session expired”.
+- **Rationale:** Production dashboard soft-block is documented as 403 + `errors.code`. Treating every 403 as auth expiry logged students out immediately after login when registration was overdue.
+- **Alternatives considered:** Change only dashboard catch; ask backend to switch soft-block to 201/423 only.
+- **Consequences:** Real 401/403 without soft-block codes still expire the session. Soft-blocked students stay signed in and see the gate.
+
 ### 2026-12-15 — Session lifetime follows JWT `exp` only
 - **Decision:** Auth cookie `maxAge` is derived only from access-token JWT `exp`. A readable `rodha_session_exp` cookie plus `SessionExpiryWatcher` logs the user out when that instant passes. No hardcoded 24h frontend TTL.
 - **Rationale:** Backend JWT expiry is the source of truth; inventing a longer cookie life kept the UI “logged in” after the API already rejected the token.
