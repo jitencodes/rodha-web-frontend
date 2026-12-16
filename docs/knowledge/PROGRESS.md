@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-16 (realtime WS unauthorized ≠ session expired)
+**Last updated:** 2026-12-16 (prod socket URL → api.rodha.co.in)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Prod Socket.IO host → `https://api.rodha.co.in` (2026-12-16):** `.env.production` `NEXT_PUBLIC_SOCKET_BASE_URL` no longer uses the Node IP; matches API domain without `/rodha/`. Dev `.env` keeps the IP. Complements the WS-unauthorized ≠ logout fix.
 - **Prod login “session expired” after dashboard load (2026-12-16):** Root cause was Socket.IO `connect_error` `unauthorized` calling `expireSessionClient` even though REST login/me/dashboard/gate-status all returned 200. FE now drops realtime only (and skips reconnect for the rejected JWT). Soft-block 403 remap from earlier the same day remains. Backend still should accept the website JWT on the socket host.
 - **Prod login “session expired” soft-block fix (2026-12-16):** API soft-block (registration/verification overdue) can return HTTP 403 with `errors.code`. FE was treating that as auth expiry and clearing the session right after login. Remap soft-block bodies to 423 / student gate; `SessionExpiryWatcher` no longer logs out when `rodha_session_exp` is missing.
 - **Home→category without flash (2026-12-16):** Preference also stores `rodha_website_category_slug`. Middleware redirects `/` → `/category/:slug` before render; header/footer logo links go straight to the selected category. Removes the black home shell flash.
@@ -399,7 +400,7 @@ Update this file after every meaningful implementation task.
 
 | Item | Owner | Impact |
 |------|-------|--------|
-| Public API hosts do not proxy `/socket.io` | Backend / infra | Mitigated on the website: HTTPS pages use same-origin `/socket.io` rewritten to `NEXT_PUBLIC_SOCKET_BASE_URL` (plain HTTP Node host). Prefer a proper TLS/proxy later. |
+| Dev socket uses Node IP; prod uses `https://api.rodha.co.in` | Done (2026-12-16) | Prod `.env.production` dials API host `/socket.io`. Confirm GitLab CI vars match if they override env files. |
 | Admin / mentor notification lists | Product | Student list + FCM register/unregister wired; admin/mentor list endpoints exist but are unused on the student account UI |
 | Transparent faculty / student PNGs | Client | Course/Faculty/Results cutout look |
 | Graphy / ThinkExam / Buddy URLs | Client | CTA targets |
