@@ -2,7 +2,6 @@ import { io, type Socket } from "socket.io-client";
 
 import { getRealtimeConnection } from "@/lib/api/env";
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
-import { expireSessionClient } from "@/lib/auth/session-expired";
 
 import type {
   GroupRoomHandlers,
@@ -14,7 +13,8 @@ import type {
 let socket: Socket | null = null;
 let currentToken: string | null = null;
 let connectPromise: Promise<void> | null = null;
-let unauthorizedHandled = false;
+/** Last JWT the socket host rejected — skip reconnect spam for the same token. */
+let rejectedToken: string | null = null;
 let openChat: OpenGroupChat | null = null;
 let roomHandlers: GroupRoomHandlers | null = null;
 let personalHandlers: PersonalRealtimeHandlers | null = null;
@@ -54,7 +54,7 @@ function attachRoom(target: Socket, handlers: GroupRoomHandlers) {
 
 function bindLifecycle(target: Socket) {
   target.on("connect", () => {
-    unauthorizedHandled = false;
+    rejectedToken = null;
     if (!openChat) return;
     emitJoin(openChat.groupId);
     openChat.refetch();
@@ -64,11 +64,12 @@ function bindLifecycle(target: Socket) {
     if (process.env.NODE_ENV === "development") {
       console.warn("[realtime] connect_error", err.message);
     }
-    if (err.message !== "unauthorized" || unauthorizedHandled) return;
-    unauthorizedHandled = true;
+    if (err.message !== "unauthorized") return;
+    // Drop realtime only. Socket handshake auth can fail while REST cookies
+    // are still valid (host/JWT mismatch, Node rejecting the same token that
+    // HTTP APIs accept). Never clear the website session from WS alone.
+    rejectedToken = currentToken;
     disconnectRealtime();
-    const path = `${window.location.pathname}${window.location.search}`;
-    void expireSessionClient(path);
   });
 
   target.on("group:user_added", () => {
@@ -159,6 +160,8 @@ export async function connectRealtime(): Promise<void> {
       disconnectRealtime();
       return;
     }
+    // Same JWT already refused by the socket host — stay on REST only.
+    if (token === rejectedToken) return;
 
     const client = ensureSocket(token);
     if (!client) return;

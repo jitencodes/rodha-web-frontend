@@ -81,7 +81,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Forgot password | Complete | `/forgot-password` → `/api/auth/forgot-password` → `api/auth/user/forgot-password` |
 | Reset password | Complete | `/reset-password` → `/api/auth/reset-password` → `api/auth/user/reset-password` (`email`/`token` query prefill) |
 | Google | Complete (client) | GIS ID token → `/api/auth/google` → `api/auth/user/google` (not in Postman) |
-| Session | Complete | httpOnly `rodha_access_token`; redirect `/account/dashboard` |
+| Session | Complete | httpOnly `rodha_access_token`; redirect `/account/dashboard`. Socket.IO handshake failure does not clear cookies (REST remains source of truth). |
 | Account static data | Complete | `src/lib/account/types.ts` + `src/data/account/*` |
 | Logout | Complete | `POST /api/auth/logout` clears cookie; header profile menu |
 
