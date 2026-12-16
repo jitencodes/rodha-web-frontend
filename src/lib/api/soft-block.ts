@@ -1,8 +1,8 @@
 /**
- * Student soft-block: the API answers 201 + `success: false` with one of these
- * codes. `apiGet` & co. raise it as an `ApiError` with `SOFT_BLOCK_STATUS`, so
- * BFF routes pass it on and `fetchAuthed` opens the matching gate.
- * Never 401/403: those end the session.
+ * Student soft-block: the API may answer HTTP 403 (or 201 + `success: false`)
+ * with one of these `errors.code` values. `apiGet` & co. remap that body to
+ * `ApiError` with `SOFT_BLOCK_STATUS` so account pages open the gate instead of
+ * treating it as session expiry. True auth failures stay 401/403 without these codes.
  */
 export const SOFT_BLOCK_STATUS = 423;
 
