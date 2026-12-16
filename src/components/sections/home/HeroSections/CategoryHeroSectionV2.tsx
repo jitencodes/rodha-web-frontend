@@ -2,18 +2,21 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FileText } from "lucide-react";
+import { FaTelegram } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import type { CategoryQuickStat } from "@/lib/types";
-import {
-  getBrochureUrl,
-  getCatCommunityUrl,
-} from "@/lib/constants";
 import { CounsellingCtaAction } from "../../CounsellingCtaAction";
 import { HeroVideoEmbed } from "../HeroVideoEmbed";
 import { HomeHeroShell } from "../HomeHeroShell";
 import { Container } from "@/components/layout/Container";
 import { BannerImageLink } from "@/components/ui/BannerImageLink";
-import { IoLogoWhatsapp } from "react-icons/io";
+import { AppImage } from "@/components/ui/AppImage";
+import { HoverTooltip } from "@/components/ui/HoverTooltip";
+
+/** Open a PDF URL in Google Docs Viewer so the browser previews instead of downloading. */
+function toGooglePdfViewerUrl(pdfUrl: string): string {
+  return `https://docs.google.com/viewer?url=${encodeURIComponent(pdfUrl)}&embedded=true`;
+}
 
 interface CategoryHeroCta {
   label: string;
@@ -35,6 +38,15 @@ interface CategoryHeroSectionV2Props {
   imageUrl?: string;
   /** CMS banner `redirectUrl` — makes the hero image clickable. */
   imageRedirectUrl?: string;
+  /** CMS banner WhatsApp community URL — hide when empty. */
+  whatsappUrl?: string | null;
+  /** CMS banner brochure PDF URL — hide when empty. */
+  brochureUrl?: string | null;
+  /**
+   * CMS banner `telUrl` — used for Telegram group/channel community link.
+   * Hide when empty.
+   */
+  telUrl?: string | null;
   className?: string;
 }
 
@@ -104,6 +116,9 @@ export function CategoryHeroSectionV2({
   videoId,
   imageUrl,
   imageRedirectUrl,
+  whatsappUrl = null,
+  brochureUrl = null,
+  telUrl = null,
   className,
 }: CategoryHeroSectionV2Props) {
   const selectionStat = quickStats[0];
@@ -117,8 +132,12 @@ export function CategoryHeroSectionV2({
   const hasPrimaryCta = Boolean(
     primaryCta?.label?.trim() && primaryCta?.href?.trim()
   );
-  const communityUrl = getCatCommunityUrl();
-  const brochureUrl = getBrochureUrl();
+  const communityUrl = whatsappUrl?.trim() || "";
+  const brochureSource = brochureUrl?.trim() || "";
+  const brochureHref = brochureSource
+    ? toGooglePdfViewerUrl(brochureSource)
+    : "";
+  const telegramHref = telUrl?.trim() || "";
 
   return (
     <HomeHeroShell className={cn(className)}>
@@ -164,28 +183,51 @@ export function CategoryHeroSectionV2({
                   className="btn-secondary btn-outlined-premium premium-border-glow glow-accent-orange shine-sweep shine-sweep-outline text-body px-7 py-3.5"
                 />
                 {communityUrl ? (
-                  <a
-                    href={communityUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="WhatsApp community"
-                    aria-label="WhatsApp community"
-                    className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-orange-500 bg-transparent text-orange-500 transition-colors hover:bg-orange-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
-                  >
-                    <IoLogoWhatsapp className="size-5" strokeWidth={1.75} aria-hidden />
-                  </a>
+                  <HoverTooltip label="Join Community">
+                    <a
+                      href={communityUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Join Community on WhatsApp"
+                      className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border border-[#25D366]/40 bg-[#25D366] px-4 text-body-sm font-semibold text-white transition-colors hover:bg-[#1ebe57] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/50"
+                    >
+                      <AppImage
+                        src="/assets/icons/whatsapp.svg"
+                        alt=""
+                        width={18}
+                        height={18}
+                        className="size-[18px] brightness-0 invert"
+                      />
+                      Join Community
+                    </a>
+                  </HoverTooltip>
                 ) : null}
-                {brochureUrl ? (
-                  <a
-                    href={brochureUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Download brochure"
-                    aria-label="Download brochure"
-                    className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-orange-500 bg-transparent text-orange-500 transition-colors hover:bg-orange-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
-                  >
-                    <FileText className="size-5" strokeWidth={1.75} aria-hidden />
-                  </a>
+                {telegramHref ? (
+                  <HoverTooltip label="Join Telegram Community">
+                    <a
+                      href={telegramHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Join Telegram Community"
+                      className="inline-flex size-12 shrink-0 items-center justify-center rounded-xl border border-[#2AABEE]/45 bg-[#2AABEE] text-white transition-colors hover:bg-[#229ED9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2AABEE]/50"
+                    >
+                      <FaTelegram className="size-5" aria-hidden />
+                    </a>
+                  </HoverTooltip>
+                ) : null}
+                {brochureHref ? (
+                  <HoverTooltip label="Brochure">
+                    <a
+                      href={brochureHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="View brochure"
+                      className="inline-flex h-12 shrink-0 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 text-body-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    >
+                      <FileText className="size-4.5" strokeWidth={1.75} aria-hidden />
+                      Brochure
+                    </a>
+                  </HoverTooltip>
                 ) : null}
               </div>
             </div>

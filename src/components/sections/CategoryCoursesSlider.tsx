@@ -185,9 +185,8 @@ export function CategoryCoursesSlider({
                     href={detailHref}
                     ctaHref={ctaHref}
                     ctaLabel={
-                      isSelfEnrolled
-                        ? "View Course"
-                        : course.detailsLabel || "Buy Now"
+                      course.detailsLabel ||
+                      (isSelfEnrolled ? "View Course" : "Buy Now")
                     }
                   />
                 </div>

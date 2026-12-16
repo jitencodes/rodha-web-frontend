@@ -53,8 +53,8 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Pages + the Buy Now entry; skip other API routes, Next internals and files.
+    // Pages + the Buy Now entry; skip other API routes, Socket.IO, Next internals and files.
     "/api/checkout/buy",
-    "/((?!api/|_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api/|socket\\.io|_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)",
   ],
 };

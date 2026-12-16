@@ -42,6 +42,12 @@ export interface WebsiteBannerApi {
   cats?: WebsiteBannerCtaApi[] | unknown | null;
   /** Where a click on the banner image goes (internal path or absolute URL). */
   redirectUrl?: string | null;
+  /** Optional telephone / `tel:` deep-link. */
+  telUrl?: string | null;
+  /** Optional WhatsApp / `wa.me` community URL. */
+  whatsappUrl?: string | null;
+  /** Optional brochure PDF URL (read-only on public GET). */
+  brochureUrl?: string | null;
   isActive?: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -80,6 +86,9 @@ export interface WebsiteBannerViewModel {
   imageUrl: string | null;
   /** Click-through target for the banner image. Null = image is not a link. */
   redirectUrl: string | null;
+  telUrl: string | null;
+  whatsappUrl: string | null;
+  brochureUrl: string | null;
   stacks: BannerStackViewModel[];
   listItems: BannerListItemViewModel[];
   ctas: BannerCtaViewModel[];

@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Megaphone, MessagesSquare } from "lucide-react";
 import { SectionHeaderV2 } from "@/components/sections/SectionHeaderV2";
 import type { PackageCommunityRefViewModel } from "@/lib/api/modules/packages/mapper";
+import { forumSpacePath } from "@/lib/forum/paths";
 import { cn } from "@/lib/utils";
 
 type PackageCommunitiesSectionProps = {
@@ -32,11 +34,13 @@ function CommunityList({
       </p>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {items.map((item) => (
-          <li
-            key={`${kind}-${item.id}`}
-            className="flex items-center gap-3 rounded-[6px] border border-section-beige bg-white px-4 py-3 text-body font-medium text-neutral-800"
-          >
-            {item.name}
+          <li key={`${kind}-${item.id}`}>
+            <Link
+              href={forumSpacePath(kind, item.id)}
+              className="flex items-center gap-3 rounded-[6px] border border-section-beige bg-white px-4 py-3 text-body font-medium text-neutral-800 transition-colors hover:border-orange-500/40 hover:text-orange-600"
+            >
+              {item.name}
+            </Link>
           </li>
         ))}
       </ul>
@@ -44,10 +48,7 @@ function CommunityList({
   );
 }
 
-/**
- * Package detail: groups + channels (`{ id, name }`).
- * Names only on production (discussion module not shipped yet).
- */
+/** Package detail: linked discussion groups + channels (`{ id, name }`). */
 export function PackageCommunitiesSection({
   groups = [],
   channels = [],

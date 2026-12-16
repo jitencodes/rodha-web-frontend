@@ -22,6 +22,7 @@ import { StoriesModal } from "@/components/layout/VideoModal";
 import { SuccessStoriesSection } from "@/components/sections/SuccessStoriesSection";
 import { TestimonialCardV2 } from "@/components/sections/home/Testimonials/TestimonialCardV2";
 import { HomeAppPromotionSection } from "@/components/sections/home/HomeAppPromotionSection";
+import { CategoryIncludedSection } from "@/components/sections/category/CategoryIncludedSection";
 import { getCategoryHeroAccentWords } from "@/data/category-landing-defaults";
 import type { PackageFilterOption } from "@/lib/api/modules/packages/types";
 import { categoryBreadcrumbJsonLd, faqPageJsonLd } from "@/lib/structured-data";
@@ -135,6 +136,9 @@ export function CategoryLandingPage({
           videoId={category.hero.videoId}
           imageUrl={category.hero.imageUrl}
           imageRedirectUrl={category.hero.redirectUrl}
+          whatsappUrl={category.hero.whatsappUrl}
+          brochureUrl={category.hero.brochureUrl}
+          telUrl={category.hero.telUrl}
         />
       ) : null}
 
@@ -412,7 +416,11 @@ export function CategoryLandingPage({
         viewAllHref={`/success-stories?category=${category.slug}`}
       />
 
-      <HomeAppPromotionSection />
+      {category.slug === "ipmat" || category.id === "ipmat" ? (
+        <CategoryIncludedSection categoryName={category.name} />
+      ) : null}
+
+      <HomeAppPromotionSection categorySlug={category.slug} />
 
       {showFaqs && (
       <section

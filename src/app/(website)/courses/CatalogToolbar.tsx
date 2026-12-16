@@ -247,8 +247,8 @@ function PackagesCatalogToolbar({
   const showTabs = categoryOptions.length > 0;
 
   const activeFilterCount = [
+    activeType && activeType !== "all",
     activeSubCategory1 && activeSubCategory1 !== "all",
-    // graphyCategory / Type temporarily hidden from UI — do not count
     activeFacultyId && activeFacultyId !== "all",
     activeSubjectId && activeSubjectId !== "all",
     activeSort && activeSort !== DEFAULT_COURSE_SORT,
@@ -256,6 +256,19 @@ function PackagesCatalogToolbar({
 
   const filterDropdowns = (
     <>
+      <DropdownSelect
+        value={activeType || "all"}
+        onChange={(value) =>
+          navigate({ type: value, subCategory1: "all" })
+        }
+        options={[
+          { value: "all", label: "All Sub categories" },
+          ...typeOptions,
+        ]}
+        aria-label="Sub category"
+        className="w-full min-w-0 md:w-auto md:min-w-[11rem]"
+        variant="light"
+      />
       <DropdownSelect
         value={activeSubCategory1 || "all"}
         onChange={(value) => navigate({ subCategory1: value })}
@@ -267,22 +280,6 @@ function PackagesCatalogToolbar({
         className="w-full min-w-0 md:w-auto md:min-w-[10rem]"
         variant="light"
       />
-      {/* Temporarily disabled: graphyCategory (Type) filter UI — keep API/nav support */}
-      {false ? (
-        <DropdownSelect
-          value={activeType || "all"}
-          onChange={(value) =>
-            navigate({ type: value, subCategory1: "all" })
-          }
-          options={[
-            { value: "all", label: "All Types" },
-            ...typeOptions,
-          ]}
-          aria-label="Type"
-          className="w-full min-w-0 md:w-auto md:min-w-[10rem]"
-          variant="light"
-        />
-      ) : null}
       <DropdownSelect
         value={activeFacultyId || "all"}
         onChange={(value) => navigate({ facultyId: value })}

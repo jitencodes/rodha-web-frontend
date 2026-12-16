@@ -76,6 +76,10 @@ export interface CategoryPageBannerApi {
   stacks?: CategoryPageBannerStackApi[] | null;
   listItems?: unknown;
   cats?: CategoryPageBannerCtaApi[] | null;
+  redirectUrl?: string | null;
+  telUrl?: string | null;
+  whatsappUrl?: string | null;
+  brochureUrl?: string | null;
 
   isActive?: boolean;
   createdAt?: string;

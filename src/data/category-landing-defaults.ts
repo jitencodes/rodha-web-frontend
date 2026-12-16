@@ -246,8 +246,11 @@ export function withCategoryLandingDefaults(
             videoId: landing.hero?.videoId,
             videoUrl: landing.hero?.videoUrl,
             imageUrl: landing.hero?.imageUrl,
-            // CMS banner click-through; never filled from static defaults.
+            // CMS banner click-through / community CTAs; never filled from static defaults.
             redirectUrl: landing.hero?.redirectUrl?.trim() || undefined,
+            whatsappUrl: landing.hero?.whatsappUrl?.trim() || undefined,
+            brochureUrl: landing.hero?.brochureUrl?.trim() || undefined,
+            telUrl: landing.hero?.telUrl?.trim() || undefined,
           },
     sectionCopy: mergeSectionCopy(landing.sectionCopy, fallback.sectionCopy),
     cta: {

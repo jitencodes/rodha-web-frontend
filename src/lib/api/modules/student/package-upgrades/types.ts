@@ -71,6 +71,7 @@ export interface EnrolledPackageApi extends AddonCarrierApi {
   title?: string;
   bannerImageUrl?: string | null;
   subtitle?: string | null;
+  shortDescription?: string | null;
   duration?: string | null;
   mode?: string | null;
   level?: string | null;

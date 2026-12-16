@@ -2,6 +2,10 @@ import { AppImage } from "@/components/ui/AppImage";
 
 import { Container } from "@/components/layout/Container";
 import { RevealGroup } from "@/components/ui/RevealGroup";
+import {
+  getBuddyAppStoreUrls,
+  getRodhaAppStoreUrls,
+} from "@/lib/app-store-links";
 import { cn } from "@/lib/utils";
 import { SectionHeaderV2 } from "../SectionHeaderV2";
 
@@ -18,42 +22,9 @@ interface HomeAppPromotionSectionProps {
   className?: string;
   buddyMockupSrc?: string;
   mockMockupSrc?: string;
+  /** Category slug (cat/ipmat/clat/ssc) for vertical-specific Rodha app store links. */
+  categorySlug?: string | null;
 }
-
-const APP_DATA = [
-  {
-    id: "buddy",
-    name: "Rodha Buddy",
-    title: "Clear Your Doubts with Rodha Buddy",
-    description:
-      "Get instant help with your preparation through Rodha Buddy — your dedicated doubt-resolution companion whenever you need it.",
-    mockupSrc: BUDDY_APP_MOCKUP_SRC,
-    alt: "Rodha Buddy app showing doubt resolution screens",
-    features: [
-      "Resolve your doubts anytime, anywhere",
-      "Get help while you practice and learn",
-      "Stay on track with your preparation",
-    ],
-    playStoreUrl: "https://play.google.com/store/apps/details?id=com.rodha.rodhabuddy",
-    appStoreUrl: "https://apps.apple.com/in/app/rodha-buddy/id6764226160",
-  },
-  {
-    id: "app",
-    name: "RODHA APP",
-    title: "Study on the Go with the Rodha App",
-    description:
-      "Carry your whole preparation in your pocket. Watch live classes, catch up on recordings, take tests and revise — on the commute, between lectures, or whenever you find a free hour.",
-    mockupSrc: MOCK_APP_MOCKUP_SRC,
-    alt: "Rodha App showing live classes, recordings and tests on a phone",
-    features: [
-      "Join live classes and replay recordings anytime",
-      "Practice with tests and revision capsules between classes",
-      "Pick up exactly where you left off across phone and laptop",
-    ],
-    playStoreUrl: "https://play.google.com/store/apps/details?id=co.diy14.qmbbw",
-    appStoreUrl: "https://apps.apple.com/in/app/rodha-cat/id6469145034",
-  },
-];
 
 export function HomeAppPromotionSection({
   eyebrow = "Access. Learn. Succeed.",
@@ -62,20 +33,54 @@ export function HomeAppPromotionSection({
   className,
   buddyMockupSrc = BUDDY_APP_MOCKUP_SRC,
   mockMockupSrc = MOCK_APP_MOCKUP_SRC,
+  categorySlug = null,
 }: HomeAppPromotionSectionProps) {
   const heading =
     title ?? (
       <>
-        Your Preparation{" "}<br />
+        Your Preparation{" "}
+        <br />
         <span className="text-orange-500">Always Within Reach</span>
       </>
     );
 
-  const apps = APP_DATA.map((app) => ({
-    ...app,
-    mockupSrc:
-      app.id === "buddy" ? buddyMockupSrc : mockMockupSrc,
-  }));
+  const buddyUrls = getBuddyAppStoreUrls();
+  const rodhaUrls = getRodhaAppStoreUrls(categorySlug);
+
+  const apps = [
+    {
+      id: "buddy",
+      name: "Rodha Buddy",
+      title: "Clear Your Doubts with Rodha Buddy",
+      description:
+        "Get instant help with your preparation through Rodha Buddy — your dedicated doubt-resolution companion whenever you need it.",
+      mockupSrc: buddyMockupSrc,
+      alt: "Rodha Buddy app showing doubt resolution screens",
+      features: [
+        "Resolve your doubts anytime, anywhere",
+        "Get help while you practice and learn",
+        "Stay on track with your preparation",
+      ],
+      playStoreUrl: buddyUrls.playStoreUrl,
+      appStoreUrl: buddyUrls.appStoreUrl,
+    },
+    {
+      id: "app",
+      name: "RODHA APP",
+      title: "Study on the Go with the Rodha App",
+      description:
+        "Carry your whole preparation in your pocket. Watch live classes, catch up on recordings, take tests and revise — on the commute, between lectures, or whenever you find a free hour.",
+      mockupSrc: mockMockupSrc,
+      alt: "Rodha App showing live classes, recordings and tests on a phone",
+      features: [
+        "Join live classes and replay recordings anytime",
+        "Practice with tests and revision capsules between classes",
+        "Pick up exactly where you left off across phone and laptop",
+      ],
+      playStoreUrl: rodhaUrls.playStoreUrl,
+      appStoreUrl: rodhaUrls.appStoreUrl,
+    },
+  ];
 
   return (
     <section
@@ -150,10 +155,7 @@ export function HomeAppPromotionSection({
 
                     <ul className="mt-5 space-y-2.5 text-body-sm text-neutral-600">
                       {app.features.map((feature) => (
-                        <li
-                          key={feature}
-                          className="flex items-start gap-2"
-                        >
+                        <li key={feature} className="flex items-start gap-2">
                           <span
                             className="mt-1 text-orange-500"
                             aria-hidden
@@ -167,37 +169,41 @@ export function HomeAppPromotionSection({
                     </ul>
 
                     <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-                      <a
-                        href={app.playStoreUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={storeButtonClassName}
-                        aria-label={`Get ${app.name} on Google Play`}
-                      >
-                        <AppImage
-                          src="/assets/icons/playstore-svgrepo-com.svg"
-                          alt=""
-                          width={18}
-                          height={18}
-                        />
-                        Google Play
-                      </a>
+                      {app.playStoreUrl ? (
+                        <a
+                          href={app.playStoreUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={storeButtonClassName}
+                          aria-label={`Get ${app.name} on Google Play`}
+                        >
+                          <AppImage
+                            src="/assets/icons/playstore-svgrepo-com.svg"
+                            alt=""
+                            width={18}
+                            height={18}
+                          />
+                          Google Play
+                        </a>
+                      ) : null}
 
-                      <a
-                        href={app.appStoreUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={storeButtonClassName}
-                        aria-label={`Get ${app.name} on App Store`}
-                      >
-                        <AppImage
-                          src="/assets/icons/apple-logo-svgrepo-com.svg"
-                          alt=""
-                          width={25}
-                          height={25}
-                        />
-                        App Store
-                      </a>
+                      {app.appStoreUrl ? (
+                        <a
+                          href={app.appStoreUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={storeButtonClassName}
+                          aria-label={`Get ${app.name} on App Store`}
+                        >
+                          <AppImage
+                            src="/assets/icons/apple-logo-svgrepo-com.svg"
+                            alt=""
+                            width={25}
+                            height={25}
+                          />
+                          App Store
+                        </a>
+                      ) : null}
                     </div>
                   </div>
                 </div>

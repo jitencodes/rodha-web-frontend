@@ -39,6 +39,7 @@ import {
 } from "@/lib/course-sort";
 import {
   packageBuyNowHref,
+  packagePurchaseCtaLabel,
   packageViewCourseHref,
 } from "@/lib/packages/buy-now";
 import { buildPageMetadata } from "@/lib/seo";
@@ -196,8 +197,8 @@ export default async function AccountCoursesPage({
               limit: PAGE_SIZE,
               search: query,
               categoryId,
-              graphyCategory,
-              subCategory1,
+              graphyCategories: graphyCategory,
+              graphySubCategory1: subCategory1,
               sortBy: buySortPreset.sortBy,
               sortOrder: buySortPreset.sortOrder,
             },
@@ -207,7 +208,7 @@ export default async function AccountCoursesPage({
           getPackageCategories({ categoryId, limit: 50 }),
           getPackageSubcategories({
             categoryId,
-            graphyCategory,
+            graphyCategories: graphyCategory,
             limit: 50,
           }),
         ]);
@@ -220,7 +221,10 @@ export default async function AccountCoursesPage({
           const course = packageCardToCourse(pkg);
           return {
             ...course,
-            detailsLabel: pkg.isSelfEnrolled ? "View Course" : "Buy Now",
+            detailsLabel: packagePurchaseCtaLabel({
+              isSelfEnrolled: pkg.isSelfEnrolled,
+              price: pkg.price,
+            }),
             enrollmentUrl: pkg.isSelfEnrolled
               ? packageViewCourseHref(pkg.packageId)
               : pkg.packageId != null

@@ -21,6 +21,7 @@ import {
 } from "@/lib/api/modules/packages/service";
 import { getActiveSubjects } from "@/lib/api/modules/subjects/service";
 import { DEFAULT_WEBSITE_CATEGORY_ID } from "@/lib/api/website-category";
+import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { getCatalogListings } from "@/lib/catalog";
 import { EXTERNAL_URLS } from "@/lib/constants";
@@ -32,6 +33,7 @@ import { MBA_STATIC_GDPI_COURSES } from "@/data/static-gdpi-courses";
 import {
   packageBuyNowHref,
   packageDetailHref,
+  packagePurchaseCtaLabel,
   packageViewCourseHref,
 } from "@/lib/packages/buy-now";
 import { buildPageMetadata } from "@/lib/seo";
@@ -40,14 +42,26 @@ import { cn } from "@/lib/utils";
 
 const DEFAULT_COURSES_CATEGORY_ID = String(DEFAULT_WEBSITE_CATEGORY_ID);
 
-/** MBA when available; otherwise first active package category (no “all” fetch). */
+/**
+ * URL category wins; else preferred exam cookie; else MBA (or first active).
+ * Never fetches an unscoped “all” listing.
+ */
 function resolveCoursesCategoryId(
   raw: string | undefined,
-  options: CategoryDropdownOption[]
+  options: CategoryDropdownOption[],
+  preferredId?: string
 ): string {
   if (raw && raw !== "all") {
     if (options.length === 0 || options.some((opt) => opt.value === raw)) {
       return raw;
+    }
+  }
+  if (preferredId && preferredId !== "all") {
+    if (
+      options.length === 0 ||
+      options.some((opt) => opt.value === preferredId)
+    ) {
+      return preferredId;
     }
   }
   const mba = options.find((opt) => opt.value === DEFAULT_COURSES_CATEGORY_ID);
@@ -71,6 +85,7 @@ interface CoursesPageProps {
     categoryId?: string;
     q?: string;
     type?: string;
+    graphyCategories?: string;
     subCategory1?: string;
     facultyId?: string;
     subjectId?: string;
@@ -81,9 +96,11 @@ interface CoursesPageProps {
 
 export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   const params = await searchParams;
+  const graphyCategoriesRaw =
+    params.graphyCategories?.trim() || params.type?.trim();
   const graphyCategory =
-    params.type?.trim() && params.type !== "all"
-      ? params.type.trim()
+    graphyCategoriesRaw && graphyCategoriesRaw !== "all"
+      ? graphyCategoriesRaw
       : undefined;
   const subCategory1 =
     params.subCategory1?.trim() && params.subCategory1 !== "all"
@@ -104,9 +121,11 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
   const accessToken = await getAccessToken();
   // Resolve vertical first so the initial SSR fetch is never unscoped “all”.
   const categoryOptions = await getCategoryDropdown({ limit: 50 });
+  const preferredCategoryId = String(await getPreferredWebsiteCategoryId());
   const categoryId = resolveCoursesCategoryId(
     params.categoryId?.trim(),
-    categoryOptions
+    categoryOptions,
+    preferredCategoryId
   );
   const isMbaCategory = categoryId === DEFAULT_COURSES_CATEGORY_ID;
 
@@ -124,7 +143,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     }),
     getPackageSubcategories({
       categoryId,
-      graphyCategory,
+      graphyCategories: graphyCategory,
       limit: 50,
     }),
     getFacultyPage({
@@ -140,8 +159,8 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
         limit: PAGE_SIZE,
         search: query,
         categoryId,
-        graphyCategory,
-        subCategory1,
+        graphyCategories: graphyCategory,
+        graphySubCategory1: subCategory1,
         facultyId,
         subjectId,
         sortBy: sortPreset.sortBy,
@@ -178,7 +197,6 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     !subjectId;
 
   const isDefaultView =
-    isMbaCategory &&
     !graphyCategory &&
     !subCategory1 &&
     !facultyId &&
@@ -198,9 +216,15 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     queryForPagination.sort = sortPreset.value;
   }
 
-  const defaultCategoryId = resolveCoursesCategoryId(undefined, categoryOptions);
+  const defaultCategoryId = resolveCoursesCategoryId(
+    undefined,
+    categoryOptions,
+    preferredCategoryId
+  );
   const clearFiltersHref = `/courses?categoryId=${defaultCategoryId}`;
   const hasListItems = items.length > 0 || showStaticGdpi;
+  const defaultCategoryLabel =
+    categoryOptions.find((opt) => opt.value === categoryId)?.label ?? "Courses";
 
   return (
     <>
@@ -289,7 +313,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
           <div className="flex items-center justify-between mb-6">
             <div className="text-h3 font-semibold text-neutral-900">
               {isDefaultView
-                ? "MBA Courses"
+                ? `${defaultCategoryLabel} Courses`
                 : `${packagesResult.total + (showStaticGdpi ? MBA_STATIC_GDPI_COURSES.length : 0)} Result${
                     packagesResult.total +
                       (showStaticGdpi ? MBA_STATIC_GDPI_COURSES.length : 0) ===
@@ -325,9 +349,10 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
               {items.map((pkg) => {
                 const course = packageCardToCourse(pkg);
                 const detailHref = packageDetailHref(pkg.slug);
-                const ctaLabel = pkg.isSelfEnrolled
-                  ? "View Course"
-                  : "Buy Now";
+                const ctaLabel = packagePurchaseCtaLabel({
+                  isSelfEnrolled: pkg.isSelfEnrolled,
+                  price: pkg.price,
+                });
                 const ctaHref = pkg.isSelfEnrolled
                   ? packageViewCourseHref(pkg.packageId)
                   : pkg.packageId != null
