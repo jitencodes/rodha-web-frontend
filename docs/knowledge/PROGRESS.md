@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-16 (home category preference SSR + app store links)
+**Last updated:** 2026-12-16 (middleware home→category redirect, no flash)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,7 +9,8 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
-- **Home category preference + app store links (2026-12-16):** Home exam cards write `rodha_website_category_id`; public ExamSwitcher/MobileNav show the selected name on all pages once set. `/` SSR-redirects to `/category/:slug` when the cookie is present (no client delay). Manage package “Available upgrades” CTA is nowrap; upgrade summary source/target columns share equal flex width. Rodha app Play/App Store env URLs filled per vertical (CLAT App Store still empty → button hidden).
+- **Home→category without flash (2026-12-16):** Preference also stores `rodha_website_category_slug`. Middleware redirects `/` → `/category/:slug` before render; header/footer logo links go straight to the selected category. Removes the black home shell flash.
+- **Home category preference + app store links (2026-12-16):** Home exam cards write `rodha_website_category_id`; public ExamSwitcher/MobileNav show the selected name on all pages once set. Manage package “Available upgrades” CTA is nowrap; upgrade summary source/target columns share equal flex width. Rodha app Play/App Store env URLs filled per vertical (CLAT App Store still empty → button hidden).
 - **Category hero Telegram + brochure viewer (2026-12-15):** Banner `telUrl` CTA uses Telegram icon (group/channel community, not Call). Community/brochure/telegram CTAs use `HoverTooltip` instead of native `title`. Brochure opens via Google Docs PDF viewer in a new tab and stays last in the CTA row.
 - **Category hero tel + IPMAT What’s Included restore (2026-12-15):** Category banner CTAs also show `telUrl` when present. Restored Naga’s `CategoryIncludedSection` + `data/category-included.ts` on IPMAT landings only. Fixed `withCategoryLandingDefaults` dropping `whatsappUrl` / `brochureUrl` / `telUrl` when rebuilding hero.
 - **Dec 15 API wiring (2026-12-15):** `graphyCategories` Sub category filter on `/courses`, `/account/courses?tab=buy`, `/account/packages` (preferred query + `/packages/graphyCategories` / `graphySubCategory1` masters). Package hero uses API `shortDescription` (no line-clamp description). Category hero WhatsApp/brochure from banner `whatsappUrl` / `brochureUrl` (hide when empty; green Join Community + Brochure). Auth cookies + `SessionExpiryWatcher` follow JWT `exp` only (removed 24h hardcoded cookie TTL).

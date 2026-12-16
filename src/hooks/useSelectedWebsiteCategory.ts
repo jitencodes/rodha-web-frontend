@@ -55,10 +55,11 @@ export function useSelectedWebsiteCategory(options?: {
     const fromPath = categoryBySlug(categories, options?.pathnameSlug);
     if (!fromPath) return;
     const id = Number(fromPath.id);
-    if (!Number.isFinite(id) || id <= 0 || id === selectedId) return;
-    writePreferredWebsiteCategoryIdClient(id);
+    if (!Number.isFinite(id) || id <= 0) return;
+    // Always refresh slug cookie (middleware home redirect) even when id matches.
+    writePreferredWebsiteCategoryIdClient(id, fromPath.slug);
     setHasPreference(true);
-    setSelectedId(id);
+    if (id !== selectedId) setSelectedId(id);
   }, [categories, options?.pathnameSlug, selectedId, setSelectedId]);
 
   const selectedCategory =
@@ -66,11 +67,20 @@ export function useSelectedWebsiteCategory(options?: {
     categories[0] ??
     null;
 
+  // Backfill slug cookie for visitors who only have the legacy id cookie.
+  useEffect(() => {
+    if (!hasPreference || !selectedCategory?.slug) return;
+    writePreferredWebsiteCategoryIdClient(
+      Number(selectedCategory.id),
+      selectedCategory.slug
+    );
+  }, [hasPreference, selectedCategory]);
+
   const selectCategory = useCallback(
     (category: WebsiteCategoryViewModel) => {
       const id = Number(category.id);
       if (!Number.isFinite(id) || id <= 0) return;
-      writePreferredWebsiteCategoryIdClient(id);
+      writePreferredWebsiteCategoryIdClient(id, category.slug);
       setHasPreference(true);
       setSelectedId(id);
     },
