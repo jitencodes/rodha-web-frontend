@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-16 — Socket.IO unauthorized must not clear the HTTP session
+- **Decision:** On Socket.IO `connect_error` with message `unauthorized`, disconnect realtime and remember the rejected JWT so we do not reconnect-spam. Do **not** call `expireSessionClient` / clear auth cookies.
+- **Rationale:** Login + REST (dashboard, gate-status, me) succeed with the same cookie JWT while the Node socket host can still refuse the handshake. Treating WS auth failure as session expiry bounced students to “Session expired” immediately after a successful login.
+- **Alternatives considered:** Keep logging out (incorrect); require backend to accept the JWT before shipping (still need FE guard).
+- **Consequences:** Group chat live updates stay offline until the socket host accepts the token; account pages remain signed in. Backend should still align socket JWT validation with the website API.
+
 ### 2026-12-16 — Soft-block HTTP 403 must not clear the session
 - **Decision:** `parseEnvelope` remaps soft-block bodies (`REGISTRATION_REQUIRED` / email / mobile verification codes) to `SOFT_BLOCK_STATUS` (423) even when the API answers HTTP 403. `isUnauthorizedError` / `fetchAuthed` also ignore those bodies so account pages open the student gate instead of “Session expired”.
 - **Rationale:** Production dashboard soft-block is documented as 403 + `errors.code`. Treating every 403 as auth expiry logged students out immediately after login when registration was overdue.
