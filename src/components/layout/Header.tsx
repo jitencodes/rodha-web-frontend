@@ -11,6 +11,7 @@ import { ExamSwitcher } from "@/components/layout/ExamSwitcher";
 import { MobileNav } from "./MobileNav";
 import { LayoutDashboard, Search, User } from "lucide-react";
 import { GlobalSearchDialog } from "@/components/layout/GlobalSearchDialog";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { websiteQuickLinks } from "@/lib/search/quick-links";
 import { AUTH_LOGGED_IN_COOKIE_NAME } from "@/lib/auth/session-cookie";
 
@@ -232,6 +233,13 @@ export function Header({
 }: HeaderProps) {
   const pathname = usePathname();
   const activeSlug = getCategorySlugFromPathname(pathname);
+  const { hasPreference, selectedCategory } = useSelectedWebsiteCategory({
+    pathnameSlug: activeSlug,
+  });
+  const homeHref =
+    hasPreference && selectedCategory?.slug
+      ? `/category/${selectedCategory.slug}`
+      : "/";
 
   const [searchOpen, setSearchOpen] = useState(false);
   // Label of the open nav dropdown (Resources, Discussion Forum…).
@@ -276,7 +284,7 @@ export function Header({
     >
       <div className="container-rodha flex items-center justify-between h-14 md:h-16 gap-3 xl:gap-4">
         <div className="flex items-center gap-2.5 shrink-0">
-          <Link href="/" className="shrink-0 flex items-center">
+          <Link href={homeHref} className="shrink-0 flex items-center">
             <Image
               src="/assets/images/rodha-logo.webp"
               alt="Rodha"

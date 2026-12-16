@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import {
+  parsePreferredWebsiteCategorySlug,
+  WEBSITE_CATEGORY_SLUG_COOKIE,
+} from "@/lib/api/website-category-preference";
 import { AUTH_COOKIE_NAME } from "@/lib/auth/session-cookie";
 import { publicUrl, requestIsSecure } from "@/lib/http/public-origin";
 import {
@@ -38,6 +42,19 @@ function withUtmCookie(
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Preferred exam vertical: skip rendering `/` so Home never flashes before category.
+  if (pathname === "/") {
+    const slug = parsePreferredWebsiteCategorySlug(
+      request.cookies.get(WEBSITE_CATEGORY_SLUG_COOKIE)?.value
+    );
+    if (slug) {
+      return withUtmCookie(
+        request,
+        NextResponse.redirect(publicUrl(request, `/category/${slug}`))
+      );
+    }
+  }
 
   if (pathname === "/account" || pathname.startsWith("/account/")) {
     const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
