@@ -158,7 +158,7 @@ export function packageCardToCourse(
     language: pkg.language,
     category: categoryFallback,
     description: pkg.subtitle || pkg.title,
-    shortDescription: pkg.shortDescription || undefined,
+    shortDescription: pkg.shortDescription || pkg.subtitle || pkg.title,
     price: pkg.price,
     originalPrice: pkg.originalPrice,
     discountPercent: pkg.discountPercent,
@@ -365,7 +365,10 @@ export function mapPackageDetail(
   const hasSchedule = Boolean(nextBatch || days || timing || duration || mode);
 
   const shortDescription =
-    asString(data.shortDescription) || card.shortDescription || undefined;
+    asString(data.shortDescription) ||
+    card.shortDescription ||
+    card.subtitle ||
+    card.title;
 
   const course: Course = {
     ...packageCardToCourse(card),
