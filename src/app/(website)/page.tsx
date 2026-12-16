@@ -1,11 +1,7 @@
-import { redirect } from "next/navigation";
-
 import { HomePage } from "@/components/pages/HomePage";
 import { faqPageJsonLd } from "@/lib/structured-data";
 import { buildPageMetadata } from "@/lib/seo";
-import { getActiveCategories } from "@/lib/api/modules/categories/service";
 import { getHome } from "@/lib/api/modules/home/service";
-import { getPreferredWebsiteCategoryIdIfSet } from "@/lib/api/website-category-preference.server";
 
 export const metadata = buildPageMetadata({
   title: "Rodha — Expert Mentorship. Proven Strategies. Real Results.",
@@ -14,18 +10,12 @@ export const metadata = buildPageMetadata({
   path: "/",
 });
 
+/**
+ * Home stays for first-time visitors (no preference cookie).
+ * When a category is selected, middleware redirects `/` → `/category/:slug`
+ * before this page renders — avoids header/footer flash on Home.
+ */
 export default async function Page() {
-  const preferredCategoryId = await getPreferredWebsiteCategoryIdIfSet();
-  if (preferredCategoryId != null) {
-    const categories = await getActiveCategories();
-    const match = categories.find(
-      (cat) => Number(cat.id) === preferredCategoryId
-    );
-    if (match?.slug) {
-      redirect(`/category/${match.slug}`);
-    }
-  }
-
   const home = await getHome();
   const faqs = home?.faqs ?? [];
 

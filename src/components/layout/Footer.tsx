@@ -13,6 +13,7 @@ import {
   getSupportEmail,
 } from "@/lib/constants";
 import { categoriesAtom } from "@/lib/store/categories";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import { Icon } from "@/components/ui/Icon";
 import { cn, isExternalHref } from "@/lib/utils";
 
@@ -192,6 +193,16 @@ function FooterColumn({
 export function Footer() {
   const pathname = usePathname();
   const categories = useAtomValue(categoriesAtom);
+  const activeSlug = pathname.startsWith("/category/")
+    ? pathname.split("/")[2] ?? null
+    : null;
+  const { hasPreference, selectedCategory } = useSelectedWebsiteCategory({
+    pathnameSlug: activeSlug,
+  });
+  const homeHref =
+    hasPreference && selectedCategory?.slug
+      ? `/category/${selectedCategory.slug}`
+      : "/";
   const [hash, setHash] = useState("");
   const currentYear = new Date().getFullYear();
 
@@ -223,7 +234,7 @@ export function Footer() {
       <div className="container-rodha relative py-10 md:py-12">
         <div className="flex justify-between flex-col md:flex-row gap-8 lg:gap-6">
           <div className="text-left">
-            <Link href="/" className="inline-block">
+            <Link href={homeHref} className="inline-block">
               <Image
                 src="/assets/images/rodha-logo.webp"
                 alt={SITE_NAME}
