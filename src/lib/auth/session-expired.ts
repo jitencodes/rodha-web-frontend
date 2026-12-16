@@ -1,4 +1,4 @@
-import { SOFT_BLOCK_STATUS } from "@/lib/api/soft-block";
+import { isSoftBlockBody, SOFT_BLOCK_STATUS } from "@/lib/api/soft-block";
 import { ApiError } from "@/lib/api/types";
 import { requestStudentGateCheck } from "@/lib/student-gate";
 
@@ -9,7 +9,13 @@ export function isUnauthorizedStatus(status: number): boolean {
 }
 
 export function isUnauthorizedError(error: unknown): boolean {
-  return error instanceof ApiError && isUnauthorizedStatus(error.status);
+  if (!(error instanceof ApiError) || !isUnauthorizedStatus(error.status)) {
+    return false;
+  }
+  // Soft-block bodies can still arrive as HTTP 403 from older BFFs — never
+  // clear the session for registration / verification gates.
+  if (isSoftBlockBody(error.body)) return false;
+  return true;
 }
 
 /** Client-side: clear cookies then send user to login with toast reason. */
@@ -31,10 +37,24 @@ export async function fetchAuthed(
   init?: RequestInit
 ): Promise<Response> {
   const res = await fetch(input, init);
-  if (isUnauthorizedStatus(res.status)) {
-    await expireSessionClient();
-  } else if (res.status === SOFT_BLOCK_STATUS) {
+  if (res.status === SOFT_BLOCK_STATUS) {
     requestStudentGateCheck(true);
+    return res;
+  }
+  if (isUnauthorizedStatus(res.status)) {
+    // Clone before reading — callers may still consume the body.
+    let softBlocked = false;
+    try {
+      const body = await res.clone().json();
+      softBlocked = isSoftBlockBody(body);
+    } catch {
+      softBlocked = false;
+    }
+    if (softBlocked) {
+      requestStudentGateCheck(true);
+      return res;
+    }
+    await expireSessionClient();
   }
   return res;
 }

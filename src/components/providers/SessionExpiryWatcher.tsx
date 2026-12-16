@@ -61,8 +61,8 @@ export function SessionExpiryWatcher() {
 
       const exp = readSessionExpUnix();
       if (exp == null) {
-        // Logged-in flag without a JWT exp → treat as expired (no invented TTL).
-        void logoutNow();
+        // No readable exp cookie (legacy session / partial Set-Cookie). Keep the
+        // session; API 401/403 still clears it via require-student / fetchAuthed.
         return;
       }
 
