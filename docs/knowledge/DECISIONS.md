@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-16 — Production Socket.IO origin is `https://api.rodha.co.in`
+- **Decision:** `.env.production` sets `NEXT_PUBLIC_SOCKET_BASE_URL=https://api.rodha.co.in` (API host origin, no `/rodha/` suffix). Dev keeps the Node IP. Socket path remains `/socket.io`.
+- **Rationale:** Prod should dial the public API domain the same way REST uses that host (minus the `/rodha/` app prefix). HTTPS→HTTPS avoids the mixed-content same-origin polling proxy.
+- **Alternatives considered:** Keep the bare IP in production (breaks TLS / cookies / CORS expectations on the live site).
+- **Consequences:** Reverse proxy on `api.rodha.co.in` must forward `/socket.io` with WebSocket upgrade. GitLab/Vercel env must match `.env.production` on deploy.
+
 ### 2026-12-16 — Socket.IO unauthorized must not clear the HTTP session
 - **Decision:** On Socket.IO `connect_error` with message `unauthorized`, disconnect realtime and remember the rejected JWT so we do not reconnect-spam. Do **not** call `expireSessionClient` / clear auth cookies.
 - **Rationale:** Login + REST (dashboard, gate-status, me) succeed with the same cookie JWT while the Node socket host can still refuse the handshake. Treating WS auth failure as session expiry bounced students to “Session expired” immediately after a successful login.
