@@ -6,6 +6,7 @@ import type {
   DiscountExamScoreType,
   DiscountRequestApi,
   DiscountRequestCurrentApi,
+  DiscountRequestPromocodeApi,
   DiscountRequestStatus,
 } from "./types";
 
@@ -132,16 +133,41 @@ export const DISCOUNT_ISSUER_LABEL: Record<DiscountCertificateIssuer, string> = 
   OTHER: "Other",
 };
 
-/** `promocode.label` ("10%" / "₹500"), else built from type + value. */
-export function discountPromocodeLabel(request: DiscountRequestApi): string {
-  const promo = request.promocode;
-  if (!promo) return "";
+/** Prefer `promocodes[]`; fall back to legacy single `promocode`. */
+export function discountRequestPromocodes(
+  request: DiscountRequestApi
+): DiscountRequestPromocodeApi[] {
+  if (Array.isArray(request.promocodes) && request.promocodes.length > 0) {
+    return request.promocodes.filter((promo) => promo != null);
+  }
+  return request.promocode ? [request.promocode] : [];
+}
+
+function promocodeDisplayLabel(promo: DiscountRequestPromocodeApi): string {
   if (promo.label?.trim()) return promo.label.trim();
   const value = promo.discountValue ?? 0;
   if (promo.discountType === "FLAT") {
     return `₹${value.toLocaleString("en-IN")}`;
   }
   return `${value}%`;
+}
+
+/**
+ * Compact discount label for CTAs / status lines.
+ * One code → its label; several → empty (copy talks about offers instead).
+ */
+export function discountPromocodeLabel(request: DiscountRequestApi): string {
+  const promos = discountRequestPromocodes(request);
+  if (promos.length === 1) return promocodeDisplayLabel(promos[0]);
+  return "";
+}
+
+/** Codes joined for detail rows (`MBA-COLLEGE; DR7KX2`). */
+export function discountPromocodeCodes(request: DiscountRequestApi): string {
+  return discountRequestPromocodes(request)
+    .map((promo) => promo.code?.trim())
+    .filter((code): code is string => Boolean(code))
+    .join("; ");
 }
 
 /** `validTill` is an inclusive IST date — the code works until end of that day. */
@@ -170,11 +196,16 @@ export function discountStatusMessage(
 ): string {
   switch (request.status) {
     case "PENDING":
-      return `Under review — ${reviewSlaText || DEFAULT_REVIEW_SLA}`;
+      return `Under review. ${reviewSlaText || DEFAULT_REVIEW_SLA}`;
     case "APPROVED": {
+      const promos = discountRequestPromocodes(request);
       const label = discountPromocodeLabel(request);
       const till = formatDiscountDate(request.validTill);
-      return `Approved${label ? `: ${label} off` : ""}${till ? ` — valid till ${till}` : ""}`;
+      const tillPart = till ? ` Valid till ${till}.` : "";
+      if (promos.length > 1) {
+        return `Approved. Choose one coupon from available offers.${tillPart}`;
+      }
+      return `Approved${label ? `: ${label} off` : ""}.${tillPart}`;
     }
     case "REJECTED":
       return request.rejectReason

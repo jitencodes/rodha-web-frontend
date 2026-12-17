@@ -5,7 +5,7 @@ import {
 } from "@/lib/api/modules/student/registration/service";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { ApiError } from "@/lib/api/types";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
+import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { bffErrorResponse, bffUnauthorized } from "@/lib/http/bff-response";
 
 export const runtime = "nodejs";
@@ -24,7 +24,7 @@ export async function GET() {
     }
     return NextResponse.json({ ok: true, data });
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
+    if (isUnauthorizedError(error)) {
       return bffUnauthorized();
     }
     return bffErrorResponse(error, "Unable to load registration form.");
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     const data = await submitStudentRegistration(accessToken, formData);
     return NextResponse.json({ ok: true, data }, { status: 201 });
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
+    if (isUnauthorizedError(error)) {
       return bffUnauthorized();
     }
     return bffErrorResponse(error, "Unable to submit registration.");

@@ -11,6 +11,7 @@ import { DiscountValidityCountdown } from "@/components/account/discount-request
 import {
   DISCOUNT_STATUS_LABEL,
   discountPromocodeLabel,
+  discountRequestPromocodes,
   discountStatusMessage,
   formatDiscountDate,
 } from "@/lib/api/modules/student/discount-requests/mapper";
@@ -158,6 +159,8 @@ export function DiscountRequestCta({
   } else if (request?.status === "APPROVED") {
     const label = discountPromocodeLabel(request);
     const till = formatDiscountDate(request.validTill);
+    const multi = discountRequestPromocodes(request).length > 1;
+    const tillPart = till ? ` Valid till ${till}.` : "";
     body = (
       <div
         className={cn(
@@ -168,8 +171,9 @@ export function DiscountRequestCta({
         )}
       >
         <p className="font-semibold">
-          Your discount{label ? ` ${label}` : ""} is applied at checkout
-          {till ? ` — valid till ${till}` : ""}
+          {multi
+            ? `Your discount is approved. Choose one coupon from available offers.${tillPart}`
+            : `Your${label ? ` ${label}` : ""} discount is ready. Apply it from available offers.${tillPart}`}
         </p>
         {request.validTill ? (
           <DiscountValidityCountdown

@@ -2,6 +2,7 @@ import { apiGet } from "@/lib/api/client";
 import { SOFT_BLOCK_STATUS } from "@/lib/api/soft-block";
 import { preferredWebsiteCategoryHeaders } from "@/lib/api/website-category.server";
 import { ApiError } from "@/lib/api/types";
+import { isPermissionDeniedBody } from "@/lib/auth/session-expired";
 import {
   mapContinueWatchingItems,
   mapLiveContentItems,
@@ -147,6 +148,14 @@ export async function getStudentDashboard(
   } catch (error) {
     // Soft-blocked: the student gate covers the page until it is resolved.
     if (error instanceof ApiError && error.status === SOFT_BLOCK_STATUS) {
+      return emptyDashboard();
+    }
+    // Dual-role RBAC deny (JWT valid, student routes not yet open) — keep shell.
+    if (
+      error instanceof ApiError &&
+      (error.status === 401 || error.status === 403) &&
+      isPermissionDeniedBody(error.body)
+    ) {
       return emptyDashboard();
     }
     throw error;

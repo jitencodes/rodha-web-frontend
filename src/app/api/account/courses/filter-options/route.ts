@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getStudentCourseFilterOptions } from "@/lib/api/modules/student/courses/service";
 import { ApiError } from "@/lib/api/types";
 import { getAccessToken } from "@/lib/auth/server-session";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
+import { isUnauthorizedError } from "@/lib/auth/session-expired";
 
 export const runtime = "nodejs";
 
@@ -19,7 +19,7 @@ export async function GET() {
     const options = await getStudentCourseFilterOptions(accessToken);
     return NextResponse.json({ ok: true, ...options });
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
+    if (isUnauthorizedError(error)) {
       return NextResponse.json(
         { ok: false, error: "Unauthorized" },
         { status: 401 }

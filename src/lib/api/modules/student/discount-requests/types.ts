@@ -90,6 +90,8 @@ export interface DiscountRequestPromocodeApi {
   maxDiscountValue?: number | null;
   label?: string | null;
   finalPercent?: number | null;
+  validTill?: string | null;
+  isActive?: boolean | null;
 }
 
 export interface DiscountRequestSchoolApi {
@@ -134,6 +136,9 @@ export interface DiscountRequestApi {
     score?: number | null;
     stage?: DiscountNamedRefApi | null;
   } | null;
+  /** Assigned codes after approve (Dec 17+). Prefer this over `promocode`. */
+  promocodes?: DiscountRequestPromocodeApi[] | null;
+  /** First assigned code — kept for older API payloads / single-code UI. */
   promocode?: DiscountRequestPromocodeApi | null;
   validTill?: string | null;
   usedOrderId?: number | null;

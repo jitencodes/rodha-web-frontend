@@ -14,6 +14,24 @@ Format:
 
 ---
 
+### 2026-12-17 — Merge approved discount promocodes into Available offers
+- **Decision:** When building checkout/course coupon offers, merge `GET …/discount-requests/current` `promocodes[]` into the list from `GET …/packages/:id/promocodes` (dedupe by id/code). CTA copy points students to Available offers instead of “N codes (use any one)”.
+- **Rationale:** Assigned discount codes often do not appear in the package promocodes list yet, so the approved banner showed with no selectable coupons.
+- **Alternatives considered:** Wait for BE only; show a separate discount-code picker (duplicates existing Available offers UI).
+- **Consequences:** Offers from the discount request lack `estimatedDiscount` until BE includes them in the package promocodes payload. Apply still uses existing `promocodeId` / code cart APIs.
+
+### 2026-12-17 — Permission-denied 403 must not clear website session
+- **Decision:** Treat API/BFF bodies with message `You do not have access to this resource` as RBAC/permission failures, not session expiry. `isUnauthorizedError` / `fetchAuthed` skip logout; account BFFs only remap true auth failures to 401.
+- **Rationale:** Dual-role staff (`userType: SUBADMIN` + role `student`) can login (`is_web`) and call `auth/me`, but student website routes still return 403. Clearing cookies made a valid JWT look like “Session expired”.
+- **Alternatives considered:** Wait for BE only; map all 403→stay logged in (too broad — real auth 403s exist).
+- **Consequences:** Dual-role users may see an empty dashboard until BE opens student routes for the student role. Real 401 / non-permission 403 still expire the session.
+
+### 2026-12-17 — Dec 17 multi-promo / dual-role: website scope
+- **Decision:** Student website keeps existing login/checkout flows unchanged for dual-role users. Discount status UI maps `promocodes[]` with fallback to `promocode`; checkout still consumes eligible listed promocodes as before. Approve multi-select and student/staff `roleIds` CRUD stay in the admin panel.
+- **Rationale:** Backend still returns `promocode` (first code) and allows website login when `userType=STUDENT` or role `student` is present; FE had no `userType === STUDENT` hard block. Showing all assigned codes is the only student-facing gap from the FE checklist.
+- **Alternatives considered:** Leave single-code UI only (works via backward-compat field); add website role picker (not required — portal role picker is admin-side).
+- **Consequences:** Staff with `student` role can use `/login` once BE is deployed; students with multiple assigned codes see “use any one” copy and a joined code list in the detail drawer.
+
 ### 2026-12-16 — Production Socket.IO origin is `https://api.rodha.co.in`
 - **Decision:** `.env.production` sets `NEXT_PUBLIC_SOCKET_BASE_URL=https://api.rodha.co.in` (API host origin, no `/rodha/` suffix). Dev keeps the Node IP. Socket path remains `/socket.io`.
 - **Rationale:** Prod should dial the public API domain the same way REST uses that host (minus the `/rodha/` app prefix). HTTPS→HTTPS avoids the mixed-content same-origin polling proxy.

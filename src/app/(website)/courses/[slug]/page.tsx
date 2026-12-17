@@ -9,7 +9,11 @@ import {
 import type { CoursePurchaseDiscountProps } from "@/components/cards/CoursePurchaseCard";
 import type { PackageDetailViewModel } from "@/lib/api/modules/packages/mapper";
 import { getPackageBySlug } from "@/lib/api/modules/packages/service";
-import { mapCheckoutPromocodeOptions } from "@/lib/api/modules/student/cart/mapper";
+import {
+  mapCheckoutPromocodeOptions,
+  mapDiscountRequestCheckoutOffers,
+  mergeCheckoutPromocodeOptions,
+} from "@/lib/api/modules/student/cart/mapper";
 import { getPackagePromocodes } from "@/lib/api/modules/student/cart/service";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
 import { getCurrentDiscountRequestOrNull } from "@/lib/api/modules/student/discount-requests/service";
@@ -137,10 +141,14 @@ export default async function CourseDetailPage({
     const categoryLabel =
       pkg.graphyCategories[0] || pkg.course.exam || "Courses";
     const landing = fallbackLanding(categoryLabel);
-    const [discount, promocodeOffers] = await Promise.all([
+    const [discount, listedOffers] = await Promise.all([
       loadDiscountCta(pkg, slug, accessToken),
       loadPromocodeOffers(pkg, accessToken),
     ]);
+    const promocodeOffers = mergeCheckoutPromocodeOptions(
+      listedOffers,
+      mapDiscountRequestCheckoutOffers(discount?.current?.request)
+    );
     return (
       <CourseDetailPageView
         course={pkg.course}

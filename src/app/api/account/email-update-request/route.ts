@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requestEmailUpdate } from "@/lib/api/modules/auth/service";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { ApiError } from "@/lib/api/types";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
+import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { validateEmail } from "@/lib/form-validation";
 
 export const runtime = "nodejs";
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
       "Email update request submitted.";
     return NextResponse.json({ ok: true, message });
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
+    if (isUnauthorizedError(error)) {
       return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
     const message =

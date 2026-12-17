@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAccessToken } from "@/lib/auth/server-session";
 import { updateProfilePicture } from "@/lib/api/modules/student/profile/service";
 import { ApiError } from "@/lib/api/types";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
+import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import { clearAuthCookie } from "@/lib/auth/session-cookie";
 
 export const runtime = "nodejs";
@@ -33,10 +33,10 @@ export async function PATCH(request: Request) {
     );
     return NextResponse.json({ ok: true, data });
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
+    if (isUnauthorizedError(error)) {
       const res = NextResponse.json(
         { ok: false, error: "Session expired" },
-        { status: error.status }
+        { status: error instanceof ApiError ? error.status : 401 }
       );
       clearAuthCookie(res, request);
       return res;
