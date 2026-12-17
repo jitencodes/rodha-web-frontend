@@ -9,6 +9,8 @@ import { DiscountValidityCountdown } from "@/components/account/discount-request
 import {
   DISCOUNT_ISSUER_LABEL,
   DISCOUNT_SCORE_TYPE_LABEL,
+  discountPromocodeCodes,
+  discountRequestPromocodes,
   discountStatusMessage,
   formatDiscountDate,
 } from "@/lib/api/modules/student/discount-requests/mapper";
@@ -159,6 +161,7 @@ export function DiscountRequestDetailDrawer({
   }
 
   const packageHref = request?.item?.slug ? `/courses/${request.item.slug}` : null;
+  const assignedPromos = request ? discountRequestPromocodes(request) : [];
 
   return (
     <AccountThemedPortal>
@@ -236,8 +239,15 @@ export function DiscountRequestDetailDrawer({
                   {request.status === "PENDING" && (request.suggestedPercent ?? 0) > 0 ? (
                     <Row label="Suggested discount" value={`${request.suggestedPercent}%`} />
                   ) : null}
-                  {request.promocode ? (
-                    <Row label="Discount code" value={request.promocode.code} />
+                  {assignedPromos.length > 0 ? (
+                    <Row
+                        label={
+                          assignedPromos.length > 1
+                            ? "Discount codes"
+                            : "Discount code"
+                        }
+                      value={discountPromocodeCodes(request)}
+                    />
                   ) : null}
                   <Row label="Valid till" value={formatDiscountDate(request.validTill)} />
                   {request.usedOrderId ? (

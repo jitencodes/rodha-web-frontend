@@ -8,6 +8,23 @@ export function isUnauthorizedStatus(status: number): boolean {
   return status === 401 || status === 403;
 }
 
+/**
+ * Dual-role / RBAC deny while the JWT is still valid (login + `auth/me` work).
+ * Must not clear the session — that is a permission gap, not an expired login.
+ */
+export function isPermissionDeniedBody(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  if (isSoftBlockBody(body)) return false;
+  const message = (body as { message?: unknown; error?: unknown }).message;
+  const error =
+    typeof message === "string" && message.trim()
+      ? message
+      : typeof (body as { error?: unknown }).error === "string"
+        ? (body as { error: string }).error
+        : "";
+  return /do not have access to this resource/i.test(error);
+}
+
 export function isUnauthorizedError(error: unknown): boolean {
   if (!(error instanceof ApiError) || !isUnauthorizedStatus(error.status)) {
     return false;
@@ -15,6 +32,9 @@ export function isUnauthorizedError(error: unknown): boolean {
   // Soft-block bodies can still arrive as HTTP 403 from older BFFs — never
   // clear the session for registration / verification gates.
   if (isSoftBlockBody(error.body)) return false;
+  // Staff+student dual-role users may get RBAC 403 on student routes while
+  // the website JWT remains valid — do not treat that as session expiry.
+  if (isPermissionDeniedBody(error.body)) return false;
   return true;
 }
 
@@ -43,15 +63,18 @@ export async function fetchAuthed(
   }
   if (isUnauthorizedStatus(res.status)) {
     // Clone before reading — callers may still consume the body.
-    let softBlocked = false;
+    let body: unknown = null;
     try {
-      const body = await res.clone().json();
-      softBlocked = isSoftBlockBody(body);
+      body = await res.clone().json();
     } catch {
-      softBlocked = false;
+      body = null;
     }
-    if (softBlocked) {
+    if (isSoftBlockBody(body)) {
       requestStudentGateCheck(true);
+      return res;
+    }
+    // Valid session, missing student-route permission (dual-role gap).
+    if (isPermissionDeniedBody(body)) {
       return res;
     }
     await expireSessionClient();

@@ -10,7 +10,7 @@ import {
 } from "@/lib/auth/session-cookie";
 import type { AuthGraphyViewModel } from "@/lib/api/modules/auth/types";
 import { ApiError } from "@/lib/api/types";
-import { isUnauthorizedStatus } from "@/lib/auth/session-expired";
+import { isUnauthorizedError } from "@/lib/auth/session-expired";
 
 export const runtime = "nodejs";
 
@@ -60,7 +60,7 @@ export async function PATCH(request: Request) {
     );
     return response;
   } catch (error) {
-    if (error instanceof ApiError && isUnauthorizedStatus(error.status)) {
+    if (isUnauthorizedError(error)) {
       return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
     const message =

@@ -1,6 +1,11 @@
-import { mapCheckoutPromocodeOptions } from "@/lib/api/modules/student/cart/mapper";
+import {
+  mapCheckoutPromocodeOptions,
+  mapDiscountRequestCheckoutOffers,
+  mergeCheckoutPromocodeOptions,
+} from "@/lib/api/modules/student/cart/mapper";
 import { getPackagePromocodes } from "@/lib/api/modules/student/cart/service";
 import type { CheckoutPromocodeOption } from "@/lib/api/modules/student/cart/types";
+import { getCurrentDiscountRequestOrNull } from "@/lib/api/modules/student/discount-requests/service";
 import { isUnauthorizedError } from "@/lib/auth/session-expired";
 import type { CheckoutCart } from "@/lib/checkout/types";
 
@@ -20,7 +25,8 @@ export function cartSellsPackage(
 }
 
 /**
- * Fresh listed offers for the checkout package.
+ * Fresh listed offers for the checkout package, plus approved discount-request
+ * codes when the package promocodes list does not already include them.
  * Soft-fails to `[]` (except expired session) so cart mutations still succeed.
  */
 export async function loadCheckoutPromocodeOptions(
@@ -32,12 +38,18 @@ export async function loadCheckoutPromocodeOptions(
   if (!cartSellsPackage(cart, packageOwned)) return [];
   const packageId = cart.product!.packageId!;
   try {
-    const promos = await getPackagePromocodes(
-      accessToken,
-      packageId,
-      websiteCategoryId
+    const [promos, discount] = await Promise.all([
+      getPackagePromocodes(accessToken, packageId, websiteCategoryId),
+      getCurrentDiscountRequestOrNull(
+        accessToken,
+        packageId,
+        websiteCategoryId
+      ),
+    ]);
+    return mergeCheckoutPromocodeOptions(
+      mapCheckoutPromocodeOptions(promos),
+      mapDiscountRequestCheckoutOffers(discount?.request)
     );
-    return mapCheckoutPromocodeOptions(promos);
   } catch (error) {
     if (isUnauthorizedError(error)) throw error;
     return [];

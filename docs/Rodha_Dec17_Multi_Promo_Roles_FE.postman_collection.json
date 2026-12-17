@@ -1,0 +1,372 @@
+{
+  "info": {
+    "name": "Rodha Dec17 Multi Promo + Roles (FE)",
+    "description": "Dec 17 FE APIs:\n1) Discount approve — multiple promocodes (promocodeIds / createPromocodes; response promocodes[])\n2) Student + staff multi-role (roleIds on students; student role on subadmins; dual login)\n3) Graphy create learner sendEmail=false (backend only — no request here)\n\nDocs: docs/FE_INTEGRATION_DEC17_MULTI_PROMO_ROLES.md\nImport with Rodha Local. Set adminAccessToken / studentAccessToken.\nMigration: 20261217120000_discount_request_multiple_promocodes",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/rodha/" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "studentAccessToken", "value": "" },
+    { "key": "websiteCategoryId", "value": "1" },
+    { "key": "discountRequestId", "value": "1" },
+    { "key": "promocodeId", "value": "1" },
+    { "key": "promocodeId2", "value": "2" },
+    { "key": "studentId", "value": "" },
+    { "key": "subadminId", "value": "" },
+    { "key": "creatorRoleId", "value": "5" },
+    { "key": "facultyRoleId", "value": "8" },
+    { "key": "studentRoleId", "value": "4" },
+    { "key": "subadminRoleId", "value": "2" }
+  ],
+  "item": [
+    {
+      "name": "01 — Discount approve (multi promocode)",
+      "item": [
+        {
+          "name": "Approve — attach multiple existing codes",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"promocodeIds\": [{{promocodeId}}, {{promocodeId2}}]\n}"
+            },
+            "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}/approve",
+            "description": "Assign several existing promocodes. Student may use any one.\n\n| Field | Type | Notes |\n|---|---|---|\n| `promocodeIds` | number[] | Same website category as the package. |"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"promocodeIds\": [1, 2]\n}"
+                },
+                "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}/approve"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Discount request approved\",\n  \"data\": {\n    \"id\": 1,\n    \"status\": \"APPROVED\",\n    \"promocodes\": [\n      {\n        \"id\": 1,\n        \"code\": \"MBA-COLLEGE\",\n        \"discountType\": \"PERCENT\",\n        \"discountValue\": 15,\n        \"maxDiscountValue\": 0,\n        \"label\": \"15%\",\n        \"finalPercent\": 15,\n        \"validTill\": \"2026-12-31\",\n        \"isActive\": true\n      },\n      {\n        \"id\": 2,\n        \"code\": \"FLAT-2K\",\n        \"discountType\": \"FLAT\",\n        \"discountValue\": 2000,\n        \"maxDiscountValue\": 0,\n        \"label\": \"₹2,000\",\n        \"finalPercent\": null,\n        \"validTill\": \"2026-12-24\",\n        \"isActive\": true\n      }\n    ],\n    \"promocode\": {\n      \"id\": 1,\n      \"code\": \"MBA-COLLEGE\",\n      \"discountType\": \"PERCENT\",\n      \"discountValue\": 15,\n      \"maxDiscountValue\": 0,\n      \"label\": \"15%\",\n      \"finalPercent\": 15\n    },\n    \"validTill\": \"2026-12-31\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Approve — create multiple new codes",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"createPromocodes\": [\n    {\n      \"discountType\": \"PERCENT\",\n      \"discountValue\": 15,\n      \"maxDiscountValue\": 0,\n      \"note\": \"College slab\"\n    },\n    {\n      \"discountType\": \"FLAT\",\n      \"discountValue\": 2000,\n      \"note\": \"Flat backup\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}/approve",
+            "description": "Creates one Rodha `DR…` code per entry (maxUseCount=1, user+package scoped).\n\n| Field | Type | Notes |\n|---|---|---|\n| `createPromocodes[].discountType` | PERCENT \\| FLAT | |\n| `createPromocodes[].discountValue` | number | PERCENT ≤ 100 |\n| `createPromocodes[].maxDiscountValue` | number | optional |\n| `createPromocodes[].note` | string | optional |"
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}/approve"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Discount request approved\",\n  \"data\": {\n    \"id\": 1,\n    \"status\": \"APPROVED\",\n    \"promocodes\": [\n      {\n        \"id\": 101,\n        \"code\": \"DR7KX2\",\n        \"discountType\": \"PERCENT\",\n        \"discountValue\": 15,\n        \"label\": \"15%\",\n        \"finalPercent\": 15,\n        \"validTill\": \"2026-12-24\",\n        \"isActive\": true\n      },\n      {\n        \"id\": 102,\n        \"code\": \"DR9PL1\",\n        \"discountType\": \"FLAT\",\n        \"discountValue\": 2000,\n        \"label\": \"₹2,000\",\n        \"finalPercent\": null,\n        \"validTill\": \"2026-12-24\",\n        \"isActive\": true\n      }\n    ],\n    \"promocode\": {\n      \"id\": 101,\n      \"code\": \"DR7KX2\",\n      \"discountType\": \"PERCENT\",\n      \"discountValue\": 15,\n      \"label\": \"15%\",\n      \"finalPercent\": 15\n    },\n    \"validTill\": \"2026-12-24\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Approve — mix existing + create",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"promocodeIds\": [{{promocodeId}}],\n  \"createPromocodes\": [\n    {\n      \"discountType\": \"PERCENT\",\n      \"discountValue\": 10\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}/approve",
+            "description": "Attach existing codes and create new ones in one approve."
+          },
+          "response": []
+        },
+        {
+          "name": "Approve — legacy single promocodeId",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"promocodeId\": {{promocodeId}}\n}"
+            },
+            "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}/approve",
+            "description": "Backward compatible. Still returns `promocodes[]` (length 1) plus `promocode`."
+          },
+          "response": []
+        },
+        {
+          "name": "Approve — legacy create single code",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"discountType\": \"PERCENT\",\n  \"discountValue\": 15,\n  \"maxDiscountValue\": 0,\n  \"note\": \"Suggested slab\"\n}"
+            },
+            "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}/approve",
+            "description": "Legacy single-create body. Prefill `discountValue` from `suggestedPercent`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get request (see promocodes[])",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}",
+            "description": "Detail / list serialization now includes `promocodes[]`. `promocode` remains the first code for older FE."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{baseUrl}}api/website/admin/discount-requests/{{discountRequestId}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Discount request fetched\",\n  \"data\": {\n    \"id\": 1,\n    \"status\": \"APPROVED\",\n    \"promocodes\": [\n      {\n        \"id\": 1,\n        \"code\": \"MBA-COLLEGE\",\n        \"label\": \"15%\",\n        \"finalPercent\": 15,\n        \"validTill\": \"2026-12-31\",\n        \"isActive\": true\n      }\n    ],\n    \"promocode\": {\n      \"id\": 1,\n      \"code\": \"MBA-COLLEGE\",\n      \"label\": \"15%\",\n      \"finalPercent\": 15\n    },\n    \"validTill\": \"2026-12-31\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Student — current status (promocodes)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "x-website-category-id", "value": "{{websiteCategoryId}}", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{studentAccessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}api/website/student/discount-requests/current?packageId=1",
+            "description": "Same serialize shape: prefer `request.promocodes[]` when showing approved discount."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 — Multi-role (student + staff)",
+      "item": [
+        {
+          "name": "Create student with extra staff roles",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Riya Dual Role\",\n  \"email\": \"riya.dual@example.com\",\n  \"phoneNumber\": \"9876543210\",\n  \"isActive\": true,\n  \"roleIds\": [{{creatorRoleId}}, {{facultyRoleId}}]\n}"
+            },
+            "url": "{{baseUrl}}api/students",
+            "description": "Optional `roleIds`. Student role is always added. `admin` role is rejected (403).\n\nResponse includes `roles: [{ id, name, label, description }]`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}api/students"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Student created successfully\",\n  \"data\": {\n    \"id\": \"uuid\",\n    \"fullName\": \"Riya Dual Role\",\n    \"email\": \"riya.dual@example.com\",\n    \"userType\": \"STUDENT\",\n    \"roles\": [\n      { \"id\": 4, \"name\": \"student\", \"label\": \"Student\", \"description\": null },\n      { \"id\": 5, \"name\": \"creator\", \"label\": \"Creator\", \"description\": null },\n      { \"id\": 8, \"name\": \"faculty\", \"label\": \"Faculty\", \"description\": null }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update student roles",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleIds\": [{{creatorRoleId}}, {{subadminRoleId}}]\n}"
+            },
+            "url": "{{baseUrl}}api/students/{{studentId}}",
+            "description": "When `roleIds` is sent it replaces roles (student always kept). Omit `roleIds` to leave roles unchanged."
+          },
+          "response": []
+        },
+        {
+          "name": "Get student (roles[])",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "url": "{{baseUrl}}api/students/{{studentId}}",
+            "description": "List + detail now expose `roles[]` (not nested `userRoles`)."
+          },
+          "response": []
+        },
+        {
+          "name": "Create subadmin including student role",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Asha Staff Student\",\n  \"email\": \"asha.staff@example.com\",\n  \"phoneNumber\": \"9876543211\",\n  \"isActive\": true,\n  \"roleIds\": [{{subadminRoleId}}, {{studentRoleId}}]\n}"
+            },
+            "url": "{{baseUrl}}api/subadmins",
+            "description": "`roleIds` may include `student` so the same user can log into the website."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "url": "{{baseUrl}}api/subadmins"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Subadmin created successfully\",\n  \"data\": {\n    \"id\": \"uuid\",\n    \"fullName\": \"Asha Staff Student\",\n    \"email\": \"asha.staff@example.com\",\n    \"userType\": \"SUBADMIN\",\n    \"roles\": [\n      { \"id\": 2, \"name\": \"subadmin\", \"label\": \"Sub Admin\" },\n      { \"id\": 4, \"name\": \"student\", \"label\": \"Student\" }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update subadmin — add student role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roleIds\": [{{creatorRoleId}}, {{facultyRoleId}}, {{studentRoleId}}]\n}"
+            },
+            "url": "{{baseUrl}}api/subadmins/{{subadminId}}",
+            "description": "Include `studentRoleId` with other staff roles. Do not assign `admin`."
+          },
+          "response": []
+        },
+        {
+          "name": "Admin login (dual-role student with portal roles)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"riya.dual@example.com\",\n  \"password\": \"YourPassword1!\"\n}"
+            },
+            "url": "{{baseUrl}}api/auth/admin/login",
+            "description": "STUDENT userType with portal roles (creator/faculty/…) can use admin login. Role picker excludes student/mentor."
+          },
+          "response": []
+        },
+        {
+          "name": "Website user login (staff with student role)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "x-source", "value": "Postman", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"asha.staff@example.com\",\n  \"password\": \"YourPassword1!\",\n  \"is_web\": true\n}"
+            },
+            "url": "{{baseUrl}}api/auth/user/login",
+            "description": "Website login allowed when userType is STUDENT **or** the user has the `student` role. Body flag: `is_web: true` (same as existing website login)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

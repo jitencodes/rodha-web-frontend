@@ -77,7 +77,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 |---------|--------|-------|
 | Split-panel screen | Complete | Full-bleed left slides + `rodha-logo.webp`; desktop viewport lock, form-only scroll |
 | Password signup | Complete | `POST api/auth/user/signup` via `/api/auth/signup`; +91 mobile field; 10 digits starting 6–9 |
-| Password login | Complete | `POST api/auth/user/login` with `is_web: true` via `/api/auth/login`. Session cookies are `Secure` only on HTTPS so plain-HTTP production hosts keep the session. |
+| Password login | Complete | `POST api/auth/user/login` with `is_web: true` via `/api/auth/login`. Dual-role staff+student allowed by BE (no FE change). Session cookies are `Secure` only on HTTPS so plain-HTTP production hosts keep the session. |
 | Forgot password | Complete | `/forgot-password` → `/api/auth/forgot-password` → `api/auth/user/forgot-password` |
 | Reset password | Complete | `/reset-password` → `/api/auth/reset-password` → `api/auth/user/reset-password` (`email`/`token` query prefill) |
 | Google | Complete (client) | GIS ID token → `/api/auth/google` → `api/auth/user/google` (not in Postman) |
@@ -110,8 +110,8 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Cart content | Complete | `/account/cart` computed summary, coupon, Continue to Pay UI, You May Also Like |
 | Checkout | Complete | Coupon confetti on an applied code; `utm_*` cookie (server + client capture, replace-only, single source at pay) and checkout-only `stateName` (GPS or states dropdown, not the profile) forwarded on pay; GTM container when `NEXT_PUBLIC_GTM_ID` is set; `dataLayer` `purchase` ecommerce after verified payment (`transaction_id`, `value`, `INR`); post-Razorpay verify shows API fulfill errors (Graphy) + support hint instead of generic “could not confirm” |
 | Checkout coupons (Promocodes) | Complete | Typed code `{ code }` (any code incl. bulk); dynamic heading when applied; Available offers via dialog CTA with Apply; 400/409 under input; 409 at pay → message + cart refresh |
-| Request Discount (checkout) | Complete | `DiscountRequestCta` in checkout aside; approved discount shown with validity countdown |
-| Dashboard — My Discount Requests | Complete | Cards + detail drawer (proofs via 5-min signed link), Resubmit dialog, `?discountRequestId=` deep link; hidden when empty |
+| Request Discount (checkout) | Complete | `DiscountRequestCta` in checkout aside; approved discount copy points to Available offers; multi-promo codes merged into coupon list |
+| Dashboard — My Discount Requests | Complete | Cards + detail drawer (proofs via 5-min signed link; `promocodes[]` listed), Resubmit dialog, `?discountRequestId=` deep link; hidden when empty |
 | Responsive polish | Complete | Drawer, stacked grids, orders overflow-x inside table, mobile search |
 
 ## Course Listing `/courses`
@@ -153,7 +153,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | FAQ | Complete (package FAQs; hidden when empty) |
 | Floating enquiry | Complete (`LeadCaptureForm` light Enquire Now + mobile sticky; active categories only) |
 | Course card discount % | Complete (derived from `price` / `discountedPrice` on `CourseCard` / `CourseCardV2`) |
-| Request Discount | Complete (`DiscountRequestCta` under Buy Now — request / resubmit / `Under review — {SLA}` / approved; 4-type form dialog; hidden for logged-out visitors) |
+| Request Discount | Complete (`DiscountRequestCta` under Buy Now — request / resubmit / `Under review — {SLA}` / approved incl. multi-promo copy; 4-type form dialog; hidden for logged-out visitors) |
 | Package promocode list | Complete (CTA opens dialog with Best offer / saving / valid till; single applied chip on card; apply on checkout) |
 
 ---

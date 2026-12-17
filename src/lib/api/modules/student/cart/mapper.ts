@@ -2,6 +2,8 @@ import type {
   CheckoutPromocodeOption,
   PackagePromocodesDataApi,
 } from "@/lib/api/modules/student/cart/types";
+import { discountRequestPromocodes } from "@/lib/api/modules/student/discount-requests/mapper";
+import type { DiscountRequestApi } from "@/lib/api/modules/student/discount-requests/types";
 
 function rupees(value: number): string {
   return `₹${value.toLocaleString("en-IN")}`;
@@ -51,4 +53,59 @@ export function mapCheckoutPromocodeOptions(
         Number(b.isBest) - Number(a.isBest) ||
         b.estimatedDiscount - a.estimatedDiscount
     );
+}
+
+/**
+ * Approved discount-request codes as checkout offers when the package
+ * promocodes list does not already include them.
+ */
+export function mapDiscountRequestCheckoutOffers(
+  request: DiscountRequestApi | null | undefined
+): CheckoutPromocodeOption[] {
+  if (!request || request.status !== "APPROVED") return [];
+  return discountRequestPromocodes(request)
+    .filter((promo) => promo.isActive !== false && Boolean(promo.code || promo.id))
+    .map((promo) => {
+      const id = String(promo.id);
+      const label =
+        promocodeOfferLabel(promo) ||
+        (promo.label?.trim() ? `${promo.label.trim()} off` : "");
+      return {
+        id,
+        code: promo.code?.trim() || id,
+        offerLabel: label,
+        description: "Your approved discount",
+        estimatedDiscount: 0,
+        validTill: promo.validTill ?? request.validTill ?? null,
+        autoApply: true,
+        isBest: false,
+      };
+    });
+}
+
+/** Merge listed package offers with approved discount codes (dedupe by id/code). */
+export function mergeCheckoutPromocodeOptions(
+  listed: CheckoutPromocodeOption[],
+  extras: CheckoutPromocodeOption[]
+): CheckoutPromocodeOption[] {
+  if (extras.length === 0) return listed;
+  if (listed.length === 0) return extras;
+
+  const seenIds = new Set(listed.map((offer) => offer.id));
+  const seenCodes = new Set(
+    listed.map((offer) => offer.code.trim().toUpperCase()).filter(Boolean)
+  );
+  const merged = [...listed];
+  for (const offer of extras) {
+    const codeKey = offer.code.trim().toUpperCase();
+    if (seenIds.has(offer.id) || (codeKey && seenCodes.has(codeKey))) continue;
+    seenIds.add(offer.id);
+    if (codeKey) seenCodes.add(codeKey);
+    merged.push(offer);
+  }
+  return merged.sort(
+    (a, b) =>
+      Number(b.isBest) - Number(a.isBest) ||
+      b.estimatedDiscount - a.estimatedDiscount
+  );
 }

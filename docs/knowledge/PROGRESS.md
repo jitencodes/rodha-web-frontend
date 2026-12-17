@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-16 (prod socket URL → api.rodha.co.in)
+**Last updated:** 2026-12-17 (multi-promo checkout offers + copy)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,9 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Multi-promo checkout UX (2026-12-17):** Approved discount CTA copy no longer uses em dashes / “2 codes (use any one)”. Checkout + course purchase merge `discount-requests/current` `promocodes[]` into Available offers when `GET …/packages/:id/promocodes` omits them (same Apply UI). Prefer BE including assigned discount codes in the package promocodes list with `estimatedDiscount` / `suggestedPromocodeId`.
+- **Dual-role login “session expired” (2026-12-17):** Root cause is **backend** — website login succeeds for staff+student (`userType: SUBADMIN`, roles include `student`) but every `api/website/student/*` call returns **403** `{ message: "You do not have access to this resource" }` (login JWT still valid; `api/auth/me` is 200). FE was treating that 403 as session expiry via dashboard `withStudentAuth` / `fetchAuthed`. FE now ignores this permission-denied body for logout (same pattern as soft-block); dashboard soft-fails empty. **BE still must** authorize student routes by student **role**, not only `userType === STUDENT`.
+- **Dec 17 multi-promo + dual-role website handling (2026-12-17):** Backend: discount approve can assign many promocodes; staff/student dual-role website login. Student site: login / Google / checkout need **no** FE gate changes (`is_web` + student-capable rule is BE). Discount UI now prefers `promocodes[]` (CTA “N codes — use any one”, detail drawer lists codes); still falls back to legacy `promocode`. Admin approve multi-select + student/staff `roleIds` CRUD live in the admin app, not this repo. Docs: `docs/FE_INTEGRATION_DEC17_MULTI_PROMO_ROLES.md`.
 - **Prod Socket.IO host → `https://api.rodha.co.in` (2026-12-16):** `.env.production` `NEXT_PUBLIC_SOCKET_BASE_URL` no longer uses the Node IP; matches API domain without `/rodha/`. Dev `.env` keeps the IP. Complements the WS-unauthorized ≠ logout fix.
 - **Prod login “session expired” after dashboard load (2026-12-16):** Root cause was Socket.IO `connect_error` `unauthorized` calling `expireSessionClient` even though REST login/me/dashboard/gate-status all returned 200. FE now drops realtime only (and skips reconnect for the rejected JWT). Soft-block 403 remap from earlier the same day remains. Backend still should accept the website JWT on the socket host.
 - **Prod login “session expired” soft-block fix (2026-12-16):** API soft-block (registration/verification overdue) can return HTTP 403 with `errors.code`. FE was treating that as auth expiry and clearing the session right after login. Remap soft-block bodies to 423 / student gate; `SessionExpiryWatcher` no longer logs out when `rodha_session_exp` is missing.
