@@ -240,7 +240,7 @@ function GlobalSearchDialogBody({
         </div>
 
         <div
-          className="flex gap-2 overflow-x-auto px-4 py-3 scrollbar-hide"
+          className="flex items-center gap-2 overflow-x-auto px-4 py-3 scrollbar-hide"
           role="tablist"
           aria-label="Filter search results"
         >
@@ -254,7 +254,9 @@ function GlobalSearchDialogBody({
                 aria-selected={active}
                 onClick={() => setEntityType(filter.value)}
                 className={cn(
-                  "shrink-0 cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60",
+                  // Fixed height + flex center: iOS was shrinking the pill so
+                  // label text spilled vertically outside the tab border.
+                  "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-medium leading-none whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60",
                   active ? "border-orange-500 bg-orange-500 text-white" : filterIdle
                 )}
               >
