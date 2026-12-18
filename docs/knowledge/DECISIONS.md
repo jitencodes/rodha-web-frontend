@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-18 — Portal public mobile nav out of sticky header
+- **Decision:** Render the public hamburger menu panel with `createPortal(..., document.body)` at a high z-index; do not nest `position:fixed` under `.site-header` (`sticky` + `backdrop-filter`). Account shell keeps `overflow:hidden` only on the content column so the fixed account sidebar is not clipped on iOS.
+- **Rationale:** iOS Safari treats `backdrop-filter` / sticky ancestors as containing blocks for fixed descendants, so the drawer only covered the header strip while Android still looked fine.
+- **Alternatives considered:** Drop header `backdrop-filter` on mobile; raise in-header z-index only (still clipped to header box).
+- **Consequences:** Menu close lives in the portaled panel (header toggle is covered while open). Account sidebar gains an explicit mobile close control.
+
 ### 2026-12-17 — Merge approved discount promocodes into Available offers
 - **Decision:** When building checkout/course coupon offers, merge `GET …/discount-requests/current` `promocodes[]` into the list from `GET …/packages/:id/promocodes` (dedupe by id/code). CTA copy points students to Available offers instead of “N codes (use any one)”.
 - **Rationale:** Assigned discount codes often do not appear in the package promocodes list yet, so the approved banner showed with no selectable coupons.

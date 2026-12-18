@@ -55,7 +55,7 @@ function AccountShellFrame({
 
   return (
     <div
-      className="account-shell flex h-dvh overflow-hidden"
+      className="account-shell flex h-[100dvh] min-h-0"
       data-account-theme={theme}
     >
       <AccountSidebar
@@ -67,12 +67,17 @@ function AccountShellFrame({
         <button
           type="button"
           aria-label="Close navigation"
-          className="fixed inset-0 z-30 bg-[var(--account-overlay)] lg:hidden"
+          className="fixed inset-0 z-40 bg-[var(--account-overlay)] lg:hidden"
           onClick={() => setMobileNavOpen(false)}
         />
       ) : null}
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:pl-[var(--account-sidebar-width)]">
+      {/*
+        Keep overflow clipping on the content column only. An outer
+        overflow:hidden made iOS treat the fixed sidebar as clipped /
+        non-viewport, so the drawer looked empty behind the page.
+      */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:pl-[var(--account-sidebar-width)]">
         <AccountHeader
           onMenuClick={() => setMobileNavOpen(true)}
           user={user}
