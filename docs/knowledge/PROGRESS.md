@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-18 (iOS mobile nav / account sidebar)
+**Last updated:** 2026-12-22 (forum topic tags + pin, dashboard Get Help)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -9,6 +9,7 @@ Update this file after every meaningful implementation task.
 
 ## Completed
 
+- **Forum topic tags + pinned topics, dashboard Get Help (2026-12-22):** Doubt-forum topics map `tags: [{ id, name }]` and `isPinned` (`docs/FE_INTEGRATION_GROUP_TAGS.md`, `docs/FE_INTEGRATION_FORUM_TOPIC_PIN.md`). New `ForumTopicBadges` shows a Pinned pill + `#tag` chips in the topic table (pinned row gets pin icon + `forum-row--pinned` tint; API already returns it first on page 1), Latest/Best Posts rail (badge only, API order kept) and topic detail header. Create Topic loads the picked forum's active tags via `GET /api/discussion-forum/groups/:id/tags` → `api/app/groups/:ref/tags` and sends optional `tags: number[]`; picker hidden when the forum has no tags. Tags/pin are topic-only; study groups and channels are untouched. Dashboard Quick Links "Get Help" now opens `/contact` instead of `mailto:`.
 - **iOS mobile nav + search tab chips (2026-12-18):** Public `MobileNav` was `position:fixed` inside sticky `.site-header` with `backdrop-filter`, so iOS Safari trapped the drawer to the header strip (only search/close visible; page stayed fully visible). Menu now portals to `document.body` at `z-[200]` with in-panel close + body scroll lock. Account shell no longer uses outer `overflow:hidden` (clip moved to content column); sidebar `z-50`, `100dvh`, safe-area, mobile close control. Search dialog filter tabs use fixed `h-8` + flex center so labels no longer spill outside the pill on iOS.
 - **Multi-promo checkout UX (2026-12-17):** Approved discount CTA copy no longer uses em dashes / “2 codes (use any one)”. Checkout + course purchase merge `discount-requests/current` `promocodes[]` into Available offers when `GET …/packages/:id/promocodes` omits them (same Apply UI). Prefer BE including assigned discount codes in the package promocodes list with `estimatedDiscount` / `suggestedPromocodeId`.
 - **Dual-role login “session expired” (2026-12-17):** Root cause is **backend** — website login succeeds for staff+student (`userType: SUBADMIN`, roles include `student`) but every `api/website/student/*` call returns **403** `{ message: "You do not have access to this resource" }` (login JWT still valid; `api/auth/me` is 200). FE was treating that 403 as session expiry via dashboard `withStudentAuth` / `fetchAuthed`. FE now ignores this permission-denied body for logout (same pattern as soft-block); dashboard soft-fails empty. **BE still must** authorize student routes by student **role**, not only `userType === STUDENT`.

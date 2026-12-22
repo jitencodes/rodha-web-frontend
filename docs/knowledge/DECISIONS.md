@@ -832,3 +832,9 @@ Format:
 - **Decision:** Account and website shells use the single `WebsiteStoreProvider` store. Nested providers (e.g. `AccountUserProvider`) hydrate atoms into it and never mount their own `<Provider>`.
 - **Rationale:** A nested store hid the account ExamSwitcher and pinned the selected category to the default.
 - **Consequences:** Client callers without a known package vertical send no category header, so BFFs read the selected-exam cookie.
+
+### 2026-12-22 — Forum tags load on the client for Create Topic
+- **Decision:** The Create Topic form fetches the selected forum's tags through `GET /api/discussion-forum/groups/:id/tags` whenever the forum changes. Topic tags and `isPinned` are mapped on `ForumTopicViewModel` only (never on study groups / channels). The pinned topic keeps the API's position (first on page 1); Latest / Best Posts keep their own order and only show the Pinned badge.
+- **Rationale:** `/discussion-forum/ask` lets the user switch forums, and tags are per forum; preloading tags for every forum on SSR would cost one call per forum.
+- **Alternatives considered:** SSR-fetching tags for all forums on the ask page; client-side re-sorting to float pinned topics.
+- **Consequences:** One small request per forum switch. The tag picker is hidden when a forum has no active tags.

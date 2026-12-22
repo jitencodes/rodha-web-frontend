@@ -1705,6 +1705,11 @@ background-size: cover;
   background-color: var(--section-cream);
 }
 
+.forum-row.forum-row--pinned {
+  background-color: #fff7ed;
+  box-shadow: inset 3px 0 0 #fdba74;
+}
+
 .forum-row:hover,
 .forum-row:focus-within {
   background-color: #ffedd5;

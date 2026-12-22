@@ -28,6 +28,8 @@ import type {
   ForumTopicLastPostViewModel,
   ForumTopicListApi,
   ForumTopicListViewModel,
+  ForumTopicTagApi,
+  ForumTopicTagViewModel,
   ForumTopicViewModel,
   GroupDetailViewModel,
   GroupMediaPermissions,
@@ -243,7 +245,27 @@ export function mapForumTopic(
     lastPost: mapLastPost(topic.lastMessage),
     likeCount: asOptionalCount(topic.reactionTypeCount?.like),
     viewCount: asOptionalCount(topic.viewCount),
+    tags: mapForumTopicTags(topic.tags),
+    isPinned: topic.isPinned === true,
   };
+}
+
+export function mapForumTopicTags(
+  tags: ForumTopicTagApi[] | null | undefined
+): ForumTopicTagViewModel[] {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set<number>();
+  const mapped: ForumTopicTagViewModel[] = [];
+  for (const tag of tags) {
+    const id = tag?.id;
+    const name = tag?.name?.trim() ?? "";
+    if (typeof id !== "number" || !Number.isFinite(id) || !name || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    mapped.push({ id, name });
+  }
+  return mapped;
 }
 
 /** Topic detail: the topic plus its rail lists. */

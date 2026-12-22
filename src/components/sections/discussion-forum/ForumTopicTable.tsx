@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { MessageSquareText } from "lucide-react";
+import { MessageSquareText, Pin } from "lucide-react";
 
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
+import { ForumTopicBadges } from "@/components/sections/discussion-forum/ForumTopicBadges";
 import type { ForumTopicViewModel } from "@/lib/api/modules/groups/types";
 import {
   formatForumCount,
@@ -104,14 +105,22 @@ export function ForumTopicTable({
               role="row"
               className={cn(
                 "group relative border-b border-neutral-100 px-4 py-2.5 forum-row last:border-b-0 sm:px-5",
+                topic.isPinned && "forum-row--pinned",
                 rowGrid
               )}
             >
               <div role="cell" className="flex min-w-0 items-start gap-3">
-                <MessageSquareText
-                  className="mt-0.5 size-4 shrink-0 text-orange-500"
-                  aria-hidden
-                />
+                {topic.isPinned ? (
+                  <Pin
+                    className="mt-0.5 size-4 shrink-0 rotate-45 fill-orange-500 text-orange-500"
+                    aria-label="Pinned topic"
+                  />
+                ) : (
+                  <MessageSquareText
+                    className="mt-0.5 size-4 shrink-0 text-orange-500"
+                    aria-hidden
+                  />
+                )}
                 <div className="min-w-0">
                   {/* The title link stretches over the row so the whole row is clickable. */}
                   <Link
@@ -120,6 +129,12 @@ export function ForumTopicTable({
                   >
                     {topic.title}
                   </Link>
+                  <ForumTopicBadges
+                    tags={topic.tags}
+                    isPinned={topic.isPinned}
+                    maxTags={4}
+                    className="mt-1.5"
+                  />
                   {/* Below lg the author sits under the title; phones also get counts. */}
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-neutral-500 lg:hidden">
                     <ForumAvatar

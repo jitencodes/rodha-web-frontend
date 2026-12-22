@@ -149,7 +149,8 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ForumHeader | `discussion-forum/ForumHeader.tsx` (forum-only sticky header, scoped search, mobile nav drawer) |
 | ForumPageLayout | `discussion-forum/ForumPageLayout.tsx` (async 3-column shell: sidebar / feed / right rail) |
 | ForumSidebarNav | `discussion-forum/ForumSidebarNav.tsx` (Feed, collapsible Groups, See more) |
-| ForumTopicTable | `discussion-forum/ForumTopicTable.tsx` (light zebra topic table with author avatar; Likes/Views columns only when API data exists) |
+| ForumTopicTable | `discussion-forum/ForumTopicTable.tsx` (light zebra topic table with author avatar; pinned row tint + pin icon; Likes/Views columns only when API data exists) |
+| ForumTopicBadges | `discussion-forum/ForumTopicBadges.tsx` (Pinned pill + `#tag` chips for forum topics; `maxTags` collapses extras into `+N`; renders nothing when empty) |
 | ForumGroupSection / ForumGroupList | `discussion-forum/ForumGroupSection.tsx` (accordion: header click collapses topics), `ForumGroupList.tsx` |
 | ForumRightRail | `discussion-forum/ForumRightRail.tsx` (Latest / Best Posts from API-ranked lists) |
 | ForumTopicThread | `discussion-forum/ForumTopicThread.tsx` (GMAT post view, nested replies, reactions, edit/delete) |
