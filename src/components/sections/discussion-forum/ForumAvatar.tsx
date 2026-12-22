@@ -2,13 +2,21 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { UserRound } from "lucide-react";
 
+import { useForumViewer } from "@/components/sections/discussion-forum/ForumViewer";
+import { FORUM_ANONYMOUS_NAME, resolveForumPerson } from "@/lib/forum/anonymity";
 import { cn } from "@/lib/utils";
 
 type ForumAvatarProps = {
   name: string;
   /** Profile picture URL from the API. Falls back to initials when missing or broken. */
   src?: string | null;
+  /**
+   * Forum member id. When set, name / photo come from the anonymity rule
+   * (viewer sees their own, everyone else is Anonymous) instead of `name` / `src`.
+   */
+  userId?: string | null;
   className?: string;
   textClassName?: string;
 };
@@ -22,12 +30,17 @@ function getInitials(name: string): string {
 
 /** Profile photo, or an initials circle in Rodha orange (light forum theme). */
 export function ForumAvatar({
-  name,
-  src,
+  name: nameProp,
+  src: srcProp,
+  userId,
   className,
   textClassName,
 }: ForumAvatarProps) {
+  const viewer = useForumViewer();
   const [failed, setFailed] = useState(false);
+  const person = userId !== undefined ? resolveForumPerson(viewer, userId) : null;
+  const name = person ? person.fullName : nameProp;
+  const src = person ? person.profilePicturePath : srcProp;
 
   if (src && !failed) {
     return (
@@ -53,7 +66,11 @@ export function ForumAvatar({
         className
       )}
     >
-      <span className={cn("leading-none", textClassName)}>{getInitials(name)}</span>
+      {name === FORUM_ANONYMOUS_NAME ? (
+        <UserRound className="size-[60%]" strokeWidth={2} aria-hidden />
+      ) : (
+        <span className={cn("leading-none", textClassName)}>{getInitials(name)}</span>
+      )}
     </span>
   );
 }

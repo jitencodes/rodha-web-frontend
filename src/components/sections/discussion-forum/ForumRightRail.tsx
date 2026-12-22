@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Clock, Flame, MessageSquareText } from "lucide-react";
 
 import { ForumTopicBadges } from "@/components/sections/discussion-forum/ForumTopicBadges";
+import { ForumPersonName } from "@/components/sections/discussion-forum/ForumViewer";
 import { formatForumCountLabel, formatForumRelativeTime } from "@/lib/forum/format";
 import { forumGroupPath, forumTopicPath } from "@/lib/forum/paths";
 import type { ForumRailData, ForumRailItem } from "@/lib/forum/rail";
@@ -61,7 +62,7 @@ function RailList({
     <ol className="px-2 pt-1">
       {items.map(({ topic, groupName, groupSlug }) => {
         const stamp = topic.lastPost?.createdAt || topic.lastActivityAt || topic.createdAt;
-        const by = topic.lastPost?.authorName ?? topic.author.fullName;
+        const byUserId = topic.lastPost ? topic.lastPost.authorId : topic.author.id;
         return (
           <li key={topic.id} className="border-b border-neutral-100 last:border-b-0">
             <Link
@@ -75,9 +76,13 @@ function RailList({
                 </span>
                 <span className="mt-0.5 block truncate text-caption text-neutral-500">
                   {groupName} ·{" "}
-                  {metric === "replies"
-                    ? formatForumCountLabel(topic.replyCount, "reply", "replies")
-                    : `by ${by}`}
+                  {metric === "replies" ? (
+                    formatForumCountLabel(topic.replyCount, "reply", "replies")
+                  ) : (
+                    <>
+                      by <ForumPersonName userId={byUserId} />
+                    </>
+                  )}
                   {stamp ? ` · ${formatForumRelativeTime(stamp)}` : null}
                 </span>
                 <ForumTopicBadges

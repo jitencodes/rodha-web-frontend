@@ -267,6 +267,10 @@ export interface ForumTopicListApi {
   } | null;
 }
 
+/**
+ * Names / photos are anonymized by the mapper (`lib/forum/anonymity.ts`);
+ * `id` lets the UI show the viewer's own name.
+ */
 export interface ForumTopicAuthorViewModel {
   id: string;
   fullName: string;
@@ -277,6 +281,8 @@ export interface ForumTopicAuthorViewModel {
 
 /** Latest reply on a topic (`lastMessage`). Drives the "Last post" column. */
 export interface ForumTopicLastPostViewModel {
+  authorId: string | null;
+  /** Always "Anonymous"; the UI swaps in the viewer's own name via `authorId`. */
   authorName: string;
   createdAt: string;
 }
