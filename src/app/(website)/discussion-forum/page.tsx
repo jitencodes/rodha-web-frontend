@@ -82,6 +82,7 @@ export default async function DiscussionForumHomePage() {
             limit: TOPICS_PER_SECTION,
             sortBy: "lastActivityAt",
             sortOrder: "desc",
+            fresh: true,
           })
         )?.items ?? [],
     }))

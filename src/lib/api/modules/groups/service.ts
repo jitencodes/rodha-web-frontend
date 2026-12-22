@@ -323,7 +323,8 @@ export async function getGroupTopics(
   });
 
   const data = await apiGetOrNull<ForumTopicListApi>(
-    `${PATH}/${groupId}/topics${query}`
+    `${PATH}/${groupId}/topics${query}`,
+    params.fresh ? { cache: "no-store" } : undefined
   );
 
   return mapForumTopicList(data, groupId);

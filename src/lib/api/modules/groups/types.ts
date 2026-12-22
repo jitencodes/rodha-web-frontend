@@ -335,6 +335,11 @@ export interface GetForumTopicsParams {
   search?: string;
   sortBy?: ForumTopicSortBy;
   sortOrder?: "asc" | "desc";
+  /**
+   * Skip the revalidate cache. Forum pages need it so pin / unpin and new
+   * topics show at once, in step with the rail (which comes from another fetch).
+   */
+  fresh?: boolean;
 }
 
 export interface GetForumMessagesParams {
