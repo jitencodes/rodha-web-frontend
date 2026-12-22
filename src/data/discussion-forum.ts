@@ -1,6 +1,7 @@
 import type {
   ForumEventViewModel,
   ForumPollViewModel,
+  ForumTopicTagViewModel,
   ReactionCountItem,
 } from "@/lib/api/modules/groups/types";
 
@@ -31,6 +32,8 @@ export type ForumPreviewQuestion = {
   lastActivityAt: string;
   createdAt: string;
   author: ForumPreviewAuthor;
+  tags: ForumTopicTagViewModel[];
+  isPinned: boolean;
 };
 
 export type ForumPreviewAttachment = {

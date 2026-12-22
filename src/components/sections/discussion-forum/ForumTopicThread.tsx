@@ -18,6 +18,7 @@ import { ForumAttachments } from "@/components/sections/discussion-forum/ForumAt
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
 import { ForumMessageComposer } from "@/components/sections/discussion-forum/ForumMessageComposer";
 import { ForumMessageReactions } from "@/components/sections/discussion-forum/ForumMessageReactions";
+import { ForumTopicBadges } from "@/components/sections/discussion-forum/ForumTopicBadges";
 import {
   ForumReportDialog,
   useReportedMessages,
@@ -596,9 +597,17 @@ export function ForumTopicThread({
     <>
       <article className="overflow-hidden rounded-xl border border-orange-100 bg-white shadow-sm">
         <header className="flex flex-col gap-3 border-b border-neutral-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="min-w-0 break-words text-h3 font-bold leading-snug text-neutral-900">
-            {topic.title}
-          </h1>
+          <div className="min-w-0">
+            <h1 className="break-words text-h3 font-bold leading-snug text-neutral-900">
+              {topic.title}
+            </h1>
+            <ForumTopicBadges
+              tags={topic.tags}
+              isPinned={topic.isPinned}
+              size="md"
+              className="mt-2"
+            />
+          </div>
           <div className="flex shrink-0 gap-2">
             <Link
               href={createTopicHref}

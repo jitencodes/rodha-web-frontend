@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Clock, Flame, MessageSquareText } from "lucide-react";
 
+import { ForumTopicBadges } from "@/components/sections/discussion-forum/ForumTopicBadges";
 import { formatForumCountLabel, formatForumRelativeTime } from "@/lib/forum/format";
 import { forumGroupPath, forumTopicPath } from "@/lib/forum/paths";
 import type { ForumRailData, ForumRailItem } from "@/lib/forum/rail";
@@ -68,7 +69,7 @@ function RailList({
               className="group flex gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-orange-50"
             >
               <MessageSquareText className="mt-0.5 size-4 shrink-0 text-orange-500" aria-hidden />
-              <span className="min-w-0">
+              <div className="min-w-0">
                 <span className="line-clamp-2 text-body-sm font-semibold leading-snug text-neutral-900 transition-colors group-hover:text-orange-600 group-hover:underline group-hover:decoration-orange-300 group-hover:underline-offset-2">
                   {topic.title}
                 </span>
@@ -79,7 +80,13 @@ function RailList({
                     : `by ${by}`}
                   {stamp ? ` · ${formatForumRelativeTime(stamp)}` : null}
                 </span>
-              </span>
+                <ForumTopicBadges
+                  tags={topic.tags}
+                  isPinned={topic.isPinned}
+                  maxTags={2}
+                  className="mt-1"
+                />
+              </div>
             </Link>
           </li>
         );

@@ -103,7 +103,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Course detail (assigned) | Complete | `/account/courses/[courseId]` client island + BFF; progress, content-type tabs (not chapters), filters, paginated items → Graphy `takeUrl` rewritten to selected exam origin + SSO |
 | Course switch requests | Complete (backend listing params pending) | Course detail CTA → options dialog → confirm with reason; `/account/course-changes` table with Cancel. API changes: `docs/API_CHANGES_COURSE_CHANGE_LISTING.md` |
 | Test Series listing | Complete | `/account/test-series` `TestSeriesCardV2` grid + theme-aware pagination |
-| Dashboard | Complete | Welcome, todayContents Live Classes, continue watching, recommended (Buy Now opens the package page with the checkout sidebar, `?checkout=1`; below `sm` horizontal scroll `min-w-[200px]`, coupon truncates + hover tooltip), progress ring, orders preview, quick links |
+| Dashboard | Complete | Welcome, todayContents Live Classes, continue watching, recommended (Buy Now opens the package page with the checkout sidebar, `?checkout=1`; below `sm` horizontal scroll `min-w-[200px]`, coupon truncates + hover tooltip), progress ring, orders preview, quick links (Get Help → `/contact`) |
 | Quick Content | Complete | `/account/content` tabs + search/filters + server pagination via Quick Actions API |
 | Orders | Complete | `/account/orders` table + mobile cards; API pagination (`?page=`, 10 per page); product image fallback; no Payment column |
 | Profile | Complete | `/account/profile` avatar; sidebar Complete registration CTA while incomplete; registration draft saved locally until submit; site-wide registration gate (dashboard poll, 1h reminder, overdue mandatory on account); 3-step dialog (A–F / G–J / K–N); passport photo JPG/PNG max 2 MB with submit re-check + field errors; View Profile → `/account/profile/detail`; email update stub, phone/state pencils, change password |
@@ -180,9 +180,9 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Disclaimer `/disclaimer` | Complete | CMS HTML legal page |
 | Discussion Forum home `/discussion-forum` | Partial | GMAT-style group sections + more groups live; SEO metadata + CollectionPage JSON-LD; home Latest/Best Posts wait for `GET /feed` (`docs/discussion-api-gaps.md`) |
 | Forum groups `/discussion-forum/groups` | Complete | `GET api/app/groups` search + pagination; search result pages `noindex,follow` |
-| Forum group `/discussion-forum/[slug]` | Complete | Topic table, search, sort, pagination; CollectionPage + BreadcrumbList JSON-LD; Likes/Views when API adds them |
-| Forum topic `/discussion-forum/[slug]/[topic]` | Complete | SSR thread + DiscussionForumPosting JSON-LD; sitemap + article meta; reactions/edit/delete; topic-level likes pending API |
-| Forum create topic `/discussion-forum/ask`, `/[slug]/ask` | Complete | `POST …/topics` `{ title, content }`, login required; `noindex` |
+| Forum group `/discussion-forum/[slug]` | Complete | Topic table, search, sort, pagination; pinned topic first (pin icon + tint) and admin tag chips; CollectionPage + BreadcrumbList JSON-LD; Likes/Views when API adds them |
+| Forum topic `/discussion-forum/[slug]/[topic]` | Complete | SSR thread + DiscussionForumPosting JSON-LD; sitemap + article meta; Pinned + tag chips under title; reactions/edit/delete; topic-level likes pending API |
+| Forum create topic `/discussion-forum/ask`, `/[slug]/ask` | Complete | `POST …/topics` `{ title, content, tags? }` with the forum's admin tag picker (hidden when none), login required; `noindex` |
 | Upgrade promo codes `/account/packages/upgrade` | Complete | Typed / listed / remove coupon, re-quote, checkout passes `promocodeId` / `code` |
 | Course change auto-approval | Complete | `mode` DIRECT / REQUEST CTA, outcome toasts, `isAutoApproved` history label |
 | Forum study groups `/discussion-forum/study-groups[/id]` | Complete | Logged in. `group_chat` list + realtime chat, invite join, media per `canSendImage` / `canSendVideo`, voice notes (record + inline playback), polls (vote / change / remove, live counts), events (Going / Maybe / Not going, live counts, upcoming list in group info), report messages |

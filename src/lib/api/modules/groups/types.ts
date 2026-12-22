@@ -236,6 +236,25 @@ export interface ForumTopicApi extends ForumRailTopicsApi {
   reactionTypeCount?: { like?: number | null; dislike?: number | null } | null;
   /** 🆕 Proposed: topic view counter. */
   viewCount?: number | null;
+  /** Admin-defined forum tags (`[]` when none). */
+  tags?: ForumTopicTagApi[] | null;
+  /** One pinned topic per forum; returned first on page 1 of topic lists. */
+  isPinned?: boolean | null;
+}
+
+export interface ForumTopicTagApi {
+  id?: number | null;
+  name?: string | null;
+}
+
+export interface ForumTopicTagViewModel {
+  id: number;
+  name: string;
+}
+
+/** `GET api/app/groups/:groupRef/tags` — active tags mapped to the forum. */
+export interface ForumTagListApi {
+  items?: ForumTopicTagApi[] | null;
 }
 
 export interface ForumTopicListApi {
@@ -283,6 +302,8 @@ export interface ForumTopicViewModel {
   likeCount: number | null;
   /** Null until the backend returns a view counter. */
   viewCount: number | null;
+  tags: ForumTopicTagViewModel[];
+  isPinned: boolean;
   /** Topic detail only: Latest / Trending topics for the rail. */
   rail?: ForumRailTopicsViewModel | null;
 }
@@ -367,6 +388,8 @@ export interface CreateForumTopicParams {
   groupId: number;
   title: string;
   content: string;
+  /** Tag ids from `GET api/app/groups/:groupRef/tags`. */
+  tagIds?: number[];
 }
 
 export interface PostForumMessageParams {

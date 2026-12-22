@@ -25,6 +25,7 @@ import {
   mapForumTopic,
   mapForumTopicDetail,
   mapForumTopicList,
+  mapForumTopicTags,
 } from "./mapper";
 import type {
   AppGroupType,
@@ -49,7 +50,9 @@ import type {
   ForumTopicApi,
   ForumTopicListApi,
   ForumTopicListViewModel,
+  ForumTopicTagViewModel,
   ForumTopicViewModel,
+  ForumTagListApi,
   CreateForumTopicParams,
   GetDoubtForumsParams,
   GetForumMessagesParams,
@@ -326,7 +329,22 @@ export async function getGroupTopics(
   return mapForumTopicList(data, groupId);
 }
 
-/** Create a question/topic. Requires Bearer token. JSON `{ title, content }`. */
+/** Active tags mapped to one doubt forum (topic form picker). */
+export async function getForumTags(
+  groupRef: number | string,
+  accessToken?: string
+): Promise<ForumTopicTagViewModel[]> {
+  const path = groupRefPath(groupRef);
+  if (!path) return [];
+
+  const data = await apiGetOrNull<ForumTagListApi>(`${path}/tags`, {
+    cache: "no-store",
+    accessToken: accessToken?.trim() || undefined,
+  });
+  return mapForumTopicTags(data?.items);
+}
+
+/** Create a question/topic. Requires Bearer token. JSON `{ title, content, tags? }`. */
 export async function createGroupTopic(
   accessToken: string,
   params: CreateForumTopicParams
@@ -348,9 +366,18 @@ export async function createGroupTopic(
     throw new Error("Write some details before posting.");
   }
 
-  const data = await apiPost<ForumTopicApi, { title: string; content: string }>(
+  const tags = [
+    ...new Set(
+      (params.tagIds ?? []).filter((id) => Number.isInteger(id) && id > 0)
+    ),
+  ];
+
+  const data = await apiPost<
+    ForumTopicApi,
+    { title: string; content: string; tags?: number[] }
+  >(
     `${PATH}/${groupId}/topics`,
-    { title, content },
+    tags.length ? { title, content, tags } : { title, content },
     { accessToken }
   );
 

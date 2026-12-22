@@ -26,6 +26,7 @@ export async function POST(request: Request) {
       title?: unknown;
       content?: unknown;
       forum_slug?: unknown;
+      tags?: unknown;
     } | null;
 
     const groupIdRaw =
@@ -41,6 +42,11 @@ export async function POST(request: Request) {
       typeof body?.content === "string" ? body.content.trim() : "";
     const forumSlug =
       typeof body?.forum_slug === "string" ? body.forum_slug.trim() : "";
+    const tagIds = Array.isArray(body?.tags)
+      ? body.tags.filter(
+          (id): id is number => typeof id === "number" && Number.isInteger(id) && id > 0
+        )
+      : [];
 
     if (!groupId) {
       return NextResponse.json(
@@ -65,6 +71,7 @@ export async function POST(request: Request) {
       groupId,
       title,
       content,
+      tagIds,
     });
 
     if (forumSlug) {

@@ -24,6 +24,8 @@ export function toForumPreviewQuestion(
       fullName: topic.author.fullName,
       profilePicturePath: topic.author.profilePicturePath,
     },
+    tags: topic.tags,
+    isPinned: topic.isPinned,
   };
 }
 
