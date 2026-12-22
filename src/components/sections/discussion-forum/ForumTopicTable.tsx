@@ -3,6 +3,7 @@ import { MessageSquareText, Pin } from "lucide-react";
 
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
 import { ForumTopicBadges } from "@/components/sections/discussion-forum/ForumTopicBadges";
+import { ForumPersonName } from "@/components/sections/discussion-forum/ForumViewer";
 import type { ForumTopicViewModel } from "@/lib/api/modules/groups/types";
 import {
   formatForumCount,
@@ -139,15 +140,23 @@ export function ForumTopicTable({
                   <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-neutral-500 lg:hidden">
                     <ForumAvatar
                       name={topic.author.fullName}
-                      src={topic.author.profilePicturePath}
+                      userId={topic.author.id}
                       className="size-5 rounded-[4px]"
                       textClassName="text-[9px]"
                     />
-                    <span className="font-medium text-neutral-700">{topic.author.fullName}</span>
+                    <ForumPersonName
+                      userId={topic.author.id}
+                      className="font-medium text-neutral-700"
+                    />
                     {created ? <span>· {created}</span> : null}
                     <span className="sm:hidden">
                       · {formatForumCountLabel(topic.replyCount, "reply", "replies")}
-                      {topic.lastPost ? ` · last by ${topic.lastPost.authorName} ${lastPostAt}` : null}
+                      {topic.lastPost ? (
+                        <>
+                          {" · last by "}
+                          <ForumPersonName userId={topic.lastPost.authorId} /> {lastPostAt}
+                        </>
+                      ) : null}
                     </span>
                   </div>
                 </div>
@@ -156,12 +165,12 @@ export function ForumTopicTable({
               <div role="cell" className="hidden min-w-0 items-center gap-2.5 lg:flex">
                 <ForumAvatar
                   name={topic.author.fullName}
-                  src={topic.author.profilePicturePath}
+                  userId={topic.author.id}
                   className="size-7 rounded-md"
                   textClassName="text-[10px]"
                 />
                 <p className="truncate text-body-sm font-medium text-neutral-800" title={created || undefined}>
-                  {topic.author.fullName}
+                  <ForumPersonName userId={topic.author.id} />
                 </p>
               </div>
 
@@ -194,7 +203,7 @@ export function ForumTopicTable({
                 {topic.lastPost ? (
                   <>
                     <p className="truncate text-caption font-medium text-neutral-800">
-                      by {topic.lastPost.authorName}
+                      by <ForumPersonName userId={topic.lastPost.authorId} />
                     </p>
                     <p className="text-caption text-neutral-500">{lastPostAt}</p>
                   </>

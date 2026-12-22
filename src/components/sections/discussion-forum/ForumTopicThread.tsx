@@ -20,6 +20,11 @@ import { ForumMessageComposer } from "@/components/sections/discussion-forum/For
 import { ForumMessageReactions } from "@/components/sections/discussion-forum/ForumMessageReactions";
 import { ForumTopicBadges } from "@/components/sections/discussion-forum/ForumTopicBadges";
 import {
+  useForumPerson,
+  useForumViewer,
+} from "@/components/sections/discussion-forum/ForumViewer";
+import { resolveForumPerson } from "@/lib/forum/anonymity";
+import {
   ForumReportDialog,
   useReportedMessages,
 } from "@/components/sections/discussion-forum/ForumReportDialog";
@@ -79,19 +84,18 @@ function formatStamp(iso: string): string {
 
 /** Card header: author avatar + name, with a meta line (badge / timestamp) below. */
 function PostCardHeader({
-  name,
-  avatar,
+  userId,
   badge,
   meta,
 }: {
-  name: string;
-  avatar: string | null;
+  userId: string;
   badge?: string;
   meta: React.ReactNode;
 }) {
+  const { fullName: name } = useForumPerson(userId);
   return (
     <header className="flex items-center gap-3 border-b border-section-beige bg-section-beige/60 px-4 py-3">
-      <ForumAvatar name={name} src={avatar} className="size-10" textClassName="text-xs" />
+      <ForumAvatar name={name} userId={userId} className="size-10" textClassName="text-xs" />
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-2 text-body-sm">
           <span className="break-words font-semibold text-orange-600">{name}</span>
@@ -131,6 +135,7 @@ export function ForumTopicThread({
   canSendVideo = false,
 }: ForumTopicThreadProps) {
   const router = useRouter();
+  const viewer = useForumViewer();
   const [posts, setPosts] = useState<ForumPreviewAnswer[]>(initialPosts);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -435,12 +440,11 @@ export function ForumTopicThread({
       <li key={post.id} className="space-y-3">
         <article
           id={`post-${post.id}`}
-          aria-label={`Reply by ${post.author.fullName}`}
+          aria-label={`Reply by ${resolveForumPerson(viewer, post.author.id).fullName}`}
           className="group/msg flex scroll-mt-24 flex-col overflow-hidden rounded-xl border border-orange-100 bg-white shadow-sm"
         >
           <PostCardHeader
-            name={post.author.fullName}
-            avatar={post.author.profilePicturePath}
+            userId={post.author.id}
             meta={
               <>
                 <time dateTime={post.createdAt}>{formatStamp(post.createdAt)}</time>
@@ -553,7 +557,10 @@ export function ForumTopicThread({
         {replyingTo === post.id && canInteract ? (
           <div className="ml-3 border-l-2 border-orange-500/30 pl-3 md:ml-10">
             <p className="mb-2 text-caption text-neutral-500">
-              Replying to <span className="font-semibold text-orange-600">{post.author.fullName}</span>
+              Replying to{" "}
+              <span className="font-semibold text-orange-600">
+                {resolveForumPerson(viewer, post.author.id).fullName}
+              </span>
             </p>
             <ForumMessageComposer
               placeholder="Write your reply..."
@@ -627,8 +634,7 @@ export function ForumTopicThread({
         </header>
 
         <PostCardHeader
-          name={topic.author.fullName}
-          avatar={topic.author.profilePicturePath}
+          userId={topic.author.id}
           badge="Topic author"
           meta={
             <>

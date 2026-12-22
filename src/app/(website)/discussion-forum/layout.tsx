@@ -2,7 +2,8 @@ import "katex/dist/katex.min.css";
 
 import { Footer } from "@/components/layout/Footer";
 import { ForumHeader } from "@/components/sections/discussion-forum/ForumHeader";
-import { getAccessToken } from "@/lib/auth/server-session";
+import { ForumViewerProvider } from "@/components/sections/discussion-forum/ForumViewer";
+import { getAccessToken, getSessionUser } from "@/lib/auth/server-session";
 import { loadForumSidebar } from "@/lib/forum/sidebar";
 
 /**
@@ -12,10 +13,19 @@ import { loadForumSidebar } from "@/lib/forum/sidebar";
 export default async function DiscussionForumLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [accessToken, sidebar] = await Promise.all([
+  const [accessToken, sessionUser, sidebar] = await Promise.all([
     getAccessToken(),
+    getSessionUser(),
     loadForumSidebar(),
   ]);
+  const viewer =
+    accessToken && sessionUser?.id
+      ? {
+          id: sessionUser.id,
+          fullName: sessionUser.fullName,
+          profilePicturePath: sessionUser.profilePicturePath,
+        }
+      : null;
 
   return (
     <>
@@ -25,7 +35,9 @@ export default async function DiscussionForumLayout({
           sidebarGroups={sidebar.groups}
           totalGroups={sidebar.total}
         />
-        <main className="flex-1">{children}</main>
+        <ForumViewerProvider viewer={viewer}>
+          <main className="flex-1">{children}</main>
+        </ForumViewerProvider>
       </div>
       <Footer />
     </>

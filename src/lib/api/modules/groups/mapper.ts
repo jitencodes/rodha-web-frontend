@@ -1,3 +1,4 @@
+import { FORUM_ANONYMOUS_NAME } from "@/lib/forum/anonymity";
 import { isForumVideoAttachment } from "@/lib/forum/attachments";
 
 import type {
@@ -101,7 +102,8 @@ function mapLastPost(
   const createdAt = message?.createdAt?.trim() ?? "";
   if (!message || !createdAt) return null;
   return {
-    authorName: message.user?.fullName?.trim() || "Member",
+    authorId: message.user?.id?.trim() || null,
+    authorName: FORUM_ANONYMOUS_NAME,
     createdAt,
   };
 }
@@ -111,8 +113,8 @@ function mapAuthor(
 ): ForumTopicAuthorViewModel {
   return {
     id: author?.id?.trim() || "",
-    fullName: author?.fullName?.trim() || "Member",
-    profilePicturePath: asHttpUrl(author?.profilePicturePath),
+    fullName: FORUM_ANONYMOUS_NAME,
+    profilePicturePath: null,
     userType: author?.userType?.trim() || null,
   };
 }
@@ -127,7 +129,7 @@ function mapCreator(
     (user?.email?.toLowerCase().includes("admin") ? "Admin" : "Member");
   return {
     id: user?.id?.trim() || "",
-    fullName,
+    fullName: FORUM_ANONYMOUS_NAME,
     role,
   };
 }
@@ -643,16 +645,14 @@ export function mapGroupMember(
   const id =
     user?.id?.trim() ||
     member.userId?.trim() ||
-    (member.id != null ? String(member.id) : "") ||
-    fullName;
+    (member.id != null ? String(member.id) : "");
+  if (!id) return null;
 
   return {
     id,
-    fullName,
+    fullName: FORUM_ANONYMOUS_NAME,
     role: mapMemberRole(member),
-    profilePicturePath:
-      asHttpUrl(user?.profilePicturePath) ||
-      asHttpUrl(member.profilePicturePath),
+    profilePicturePath: null,
   };
 }
 

@@ -150,6 +150,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | ForumPageLayout | `discussion-forum/ForumPageLayout.tsx` (async 3-column shell: sidebar / feed / right rail) |
 | ForumSidebarNav | `discussion-forum/ForumSidebarNav.tsx` (Feed, collapsible Groups, See more) |
 | ForumTopicTable | `discussion-forum/ForumTopicTable.tsx` (light zebra topic table with author avatar; pinned row tint + pin icon; Likes/Views columns only when API data exists) |
+| ForumViewerProvider / ForumPersonName / useForumPerson | `discussion-forum/ForumViewer.tsx` + `lib/forum/anonymity.ts` (forum anonymity: everyone "Anonymous" except the logged-in viewer; `ForumAvatar` accepts `userId` for the same rule) |
 | ForumTopicBadges | `discussion-forum/ForumTopicBadges.tsx` (Pinned pill + `#tag` chips for forum topics; `maxTags` collapses extras into `+N`; renders nothing when empty) |
 | ForumGroupSection / ForumGroupList | `discussion-forum/ForumGroupSection.tsx` (accordion: header click collapses topics), `ForumGroupList.tsx` |
 | ForumRightRail | `discussion-forum/ForumRightRail.tsx` (Latest / Best Posts from API-ranked lists) |
