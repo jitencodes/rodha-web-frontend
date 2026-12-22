@@ -87,7 +87,6 @@ function RailList({
                 </span>
                 <ForumTopicBadges
                   tags={topic.tags}
-                  isPinned={topic.isPinned}
                   maxTags={2}
                   className="mt-1"
                 />

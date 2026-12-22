@@ -100,6 +100,7 @@ export default async function DiscussionForumGroupPage({ params, searchParams }:
       search,
       sortBy: sort.sortBy,
       sortOrder: sort.sortOrder,
+      fresh: true,
     }),
     buildForumRail(forum.rail, [{ id: forum.id, name: forum.name, slug: forum.slug }]),
   ]);
