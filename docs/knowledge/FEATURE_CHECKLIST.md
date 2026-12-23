@@ -11,7 +11,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Feature | Status | Notes |
 |---------|--------|-------|
 | Promotional banner + countdown | Complete | API-driven announcements; 3D flip every 8s (env); countdown only when `endAt` present |
-| Header — global nav state | Partial | Exam switcher from Active Categories API; mobile+desktop profile menu (Login/Dashboard); scrollable MobileNav with Buddy; Courses → `/courses`; Free Resources → `/resources` |
+| Header — global nav state | Partial | Exam switcher from Active Categories API; click/tap profile menu (Login/Dashboard); compact header below 1280; scrollable MobileNav with Buddy; Courses → `/courses`; Free Resources → `/resources` |
 | Header — category nav state | Partial | Exam switcher syncs under `/category/[slug]` via API slugs; Free Resources uses that vertical's Graphy course |
 | Mobile nav | Partial | Same Active Categories API as desktop; login removed; Free Resources / Test Series match desktop |
 | Floating counselling CTA | Complete | Observes `[data-counselling-cta]` only; hidden when any counselling CTA is in view or modal is open; fade/slide + idle pulse; opens counselling modal on click |

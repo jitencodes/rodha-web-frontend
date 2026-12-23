@@ -76,13 +76,18 @@ export function ExamSwitcher({
 
   useEffect(() => {
     if (!open) return;
-    function onPointer(e: MouseEvent) {
+    function onPointer(e: PointerEvent) {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     }
-    document.addEventListener("mousedown", onPointer);
-    return () => document.removeEventListener("mousedown", onPointer);
+    const timer = window.setTimeout(() => {
+      document.addEventListener("pointerdown", onPointer);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("pointerdown", onPointer);
+    };
   }, [open]);
 
   if (categories.length === 0) return null;
@@ -121,7 +126,12 @@ export function ExamSwitcher({
       ref={rootRef}
       className={cn("relative", className)}
       onMouseLeave={() => {
-        if (!isAccount) setOpen(false);
+        if (
+          !isAccount &&
+          window.matchMedia("(hover: hover) and (pointer: fine)").matches
+        ) {
+          setOpen(false);
+        }
       }}
     >
       <button
@@ -130,7 +140,12 @@ export function ExamSwitcher({
         aria-haspopup="listbox"
         aria-label={isAccount ? "Choose your exam" : WEBSITE_PLACEHOLDER}
         onMouseEnter={() => {
-          if (!isAccount) setOpen(true);
+          if (
+            !isAccount &&
+            window.matchMedia("(hover: hover) and (pointer: fine)").matches
+          ) {
+            setOpen(true);
+          }
         }}
         onClick={handleTriggerClick}
         className={cn(
@@ -146,7 +161,9 @@ export function ExamSwitcher({
                 "h-9.5 rounded-sm border border-[#F06B23] bg-transparent px-4 text-[#F06B23] shadow-lg",
                 "hover:border-[#f06b23ca] hover:bg-orange-600/10",
                 "focus-visible:ring-[#f06b23ef]",
-                !selectedCategory ? "w-46" : "w-35"
+                !selectedCategory
+                  ? "w-[9.25rem] xl:w-46"
+                  : "w-[8.25rem] xl:w-35"
               )
         )}
       >

@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-23 (anonymity scoped to doubt forums)
+**Last updated:** 2026-12-23 (header tap login + 1280 chrome)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -8,6 +8,8 @@ Update this file after every meaningful implementation task.
 ---
 
 ## Completed
+
+- **Header tap Login + compact chrome below 1280 (2026-12-23):** Account/Login opens on click/tap (hover remains mouse-only). Public desktop nav/CTAs start at `xl` (1280px); below that the compact header keeps logo, search, account, and hamburger. Sticky header is solid `#191919` without `backdrop-filter`. Unlayered CSS fallback paints header clusters if utility breakpoints fail. Verified locally at 1280×712 (full desktop header), 1024×712 (compact header + Login tap), and tablet widths.
 
 - **Anonymity scoped to doubt forums (2026-12-23):** Study groups and channels show real names, photos, member roster search and typing names again. Doubt-forum topics, replies, Latest/Best rail and topic JSON-LD stay Anonymous except the logged-in viewer's own name. Message mapping takes an `anonymous` flag: topic lists/replies, forum posts, and forum edit/react pass it; group/channel fetches and realtime do not.
 
