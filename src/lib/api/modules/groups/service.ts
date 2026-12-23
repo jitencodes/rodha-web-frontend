@@ -442,7 +442,8 @@ export async function getGroupTopicMessages(
     }
   );
 
-  return mapForumMessageList(data);
+  // Forum replies only: keep real names out of the browser.
+  return mapForumMessageList(data, true);
 }
 
 /**
@@ -528,7 +529,7 @@ export async function postGroupMessage(
     { accessToken }
   );
 
-  const mapped = mapForumMessage(data);
+  const mapped = mapForumMessage(data, Boolean(topicSlug));
   if (!mapped) {
     throw new Error("Message created but could not be mapped");
   }
@@ -538,7 +539,9 @@ export async function postGroupMessage(
 /** Edit an answer/message by id. Requires Bearer token. JSON `{ content }`. */
 export async function updateGroupMessage(
   accessToken: string,
-  params: UpdateForumMessageParams
+  params: UpdateForumMessageParams,
+  /** True for doubt-forum replies so the response stays anonymous. */
+  anonymous = false
 ): Promise<ForumMessageViewModel> {
   const messageId = params.messageId;
   const content = params.content.trim();
@@ -559,7 +562,7 @@ export async function updateGroupMessage(
     { accessToken }
   );
 
-  const mapped = mapForumMessage(data);
+  const mapped = mapForumMessage(data, anonymous);
   if (!mapped) {
     throw new Error("Message updated but could not be mapped");
   }
@@ -608,7 +611,9 @@ export async function getGroupReactions(
  */
 export async function reactToGroupMessage(
   accessToken: string,
-  params: ReactToForumMessageParams
+  params: ReactToForumMessageParams,
+  /** True for doubt-forum replies so the response stays anonymous. */
+  anonymous = false
 ): Promise<ForumMessageReactionResultViewModel> {
   const messageId = params.messageId;
   const reactionTypeId = params.reactionTypeId;
@@ -632,7 +637,7 @@ export async function reactToGroupMessage(
     { accessToken }
   );
 
-  const mapped = mapForumMessageReactionResult(data);
+  const mapped = mapForumMessageReactionResult(data, anonymous);
   if (!mapped) {
     throw new Error("Reaction updated but could not be mapped");
   }
@@ -647,7 +652,9 @@ export async function reactToGroupMessage(
 export async function removeGroupMessageReaction(
   accessToken: string,
   messageId: number,
-  groupId: number | string
+  groupId: number | string,
+  /** True for doubt-forum replies so the response stays anonymous. */
+  anonymous = false
 ): Promise<ForumMessageReactionResultViewModel> {
   if (!accessToken.trim()) {
     throw new Error("Not authenticated");
@@ -668,11 +675,12 @@ export async function removeGroupMessageReaction(
   }
 
   const asResult = mapForumMessageReactionResult(
-    data as ForumMessageReactionResultApi
+    data as ForumMessageReactionResultApi,
+    anonymous
   );
   if (asResult) return asResult;
 
-  const message = mapForumMessage(data as ForumMessageApi);
+  const message = mapForumMessage(data as ForumMessageApi, anonymous);
   if (message) {
     return { action: "removed", message };
   }

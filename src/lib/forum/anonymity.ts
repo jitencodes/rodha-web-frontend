@@ -1,6 +1,7 @@
 /**
- * Forum privacy: every member shows as "Anonymous" except the logged-in
- * viewer, who sees their own name. Mappers strip names / photos before data
+ * Doubt-forum privacy only: topic authors and replies show as "Anonymous"
+ * except the logged-in viewer, who sees their own name. Study groups and
+ * channels keep real names. Forum mappers strip names / photos before data
  * leaves the server; the UI restores the viewer's own from the session.
  */
 export const FORUM_ANONYMOUS_NAME = "Anonymous";

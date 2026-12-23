@@ -6,7 +6,6 @@ import type { ForumPreviewAnswer } from "@/data/discussion-forum";
 import { mapForumEvent, mapForumMessage } from "@/lib/api/modules/groups/mapper";
 import type { ForumEventViewModel, ForumMessageApi } from "@/lib/api/modules/groups/types";
 import { toForumPreviewAnswer } from "@/lib/api/modules/groups/ui";
-import { FORUM_ANONYMOUS_NAME } from "@/lib/forum/anonymity";
 import { bindGroupChat, emitGroupTyping } from "@/lib/realtime/socket";
 import type {
   EventUpdatedEvent,
@@ -126,7 +125,7 @@ function isMessage(value: unknown): value is ForumMessageApi {
 function typingLabelFrom(names: string[]): string | null {
   if (names.length === 0) return null;
   if (names.length === 1) return `${names[0]} is typing…`;
-  if (names.length === 2) return "2 people are typing…";
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;
   return "Several people are typing…";
 }
 
@@ -245,7 +244,7 @@ export function useGroupChatRealtime({
         publishTyping();
       }, TYPING_HIDE_MS);
       typers.set(userId, {
-        name: FORUM_ANONYMOUS_NAME,
+        name: payload.user?.fullName?.trim() || "Someone",
         timeoutId,
       });
       publishTyping();

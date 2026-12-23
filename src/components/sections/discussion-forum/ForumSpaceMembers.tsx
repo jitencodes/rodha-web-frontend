@@ -4,9 +4,7 @@ import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
-import { useForumViewer } from "@/components/sections/discussion-forum/ForumViewer";
 import type { GroupMemberViewModel } from "@/lib/api/modules/groups/types";
-import { resolveForumPerson } from "@/lib/forum/anonymity";
 import {
   FORUM_ROLE_BADGE_CLASS,
   FORUM_ROLE_LABEL,
@@ -33,7 +31,6 @@ export function ForumSpaceMembers({
   className,
 }: ForumSpaceMembersProps) {
   const [query, setQuery] = useState("");
-  const viewer = useForumViewer();
 
   const sorted = useMemo(
     () =>
@@ -42,7 +39,8 @@ export function ForumSpaceMembers({
           const byMe = Number(b.id === currentUserId) - Number(a.id === currentUserId);
           if (byMe) return byMe;
         }
-        return ROLE_ORDER[forumRoleOf(a.role)] - ROLE_ORDER[forumRoleOf(b.role)];
+        const byRole = ROLE_ORDER[forumRoleOf(a.role)] - ROLE_ORDER[forumRoleOf(b.role)];
+        return byRole || a.fullName.localeCompare(b.fullName);
       }),
     [members, currentUserId]
   );
@@ -52,10 +50,9 @@ export function ForumSpaceMembers({
     if (!q) return sorted;
     return sorted.filter(
       (member) =>
-        resolveForumPerson(viewer, member.id).fullName.toLowerCase().includes(q) ||
-        member.role.toLowerCase().includes(q)
+        member.fullName.toLowerCase().includes(q) || member.role.toLowerCase().includes(q)
     );
-  }, [query, sorted, viewer]);
+  }, [query, sorted]);
 
   return (
     <section aria-label="Members" className={cn("flex min-h-0 flex-col", className)}>
@@ -75,7 +72,7 @@ export function ForumSpaceMembers({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by role…"
+            placeholder="Search members…"
             autoComplete="off"
             className="forum-search-input h-8 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-8 text-caption text-neutral-900 placeholder:text-neutral-400 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-100"
           />
@@ -106,12 +103,12 @@ export function ForumSpaceMembers({
             >
               <ForumAvatar
                 name={member.fullName}
-                userId={member.id}
+                src={member.profilePicturePath}
                 className="size-8"
                 textClassName="text-[11px]"
               />
               <p className={cn("min-w-0 flex-1 truncate text-body-sm text-neutral-800", isMe && "font-semibold")}>
-                {resolveForumPerson(viewer, member.id).fullName}
+                {member.fullName}
                 {isMe ? <span className="ml-1 text-caption font-normal text-orange-600">(You)</span> : null}
               </p>
               {role !== "student" && role !== "member" ? (

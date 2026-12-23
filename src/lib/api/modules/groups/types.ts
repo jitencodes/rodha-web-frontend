@@ -268,8 +268,9 @@ export interface ForumTopicListApi {
 }
 
 /**
- * Names / photos are anonymized by the mapper (`lib/forum/anonymity.ts`);
- * `id` lets the UI show the viewer's own name.
+ * Doubt-forum topics anonymize names / photos (`lib/forum/anonymity.ts`);
+ * `id` lets the UI show the viewer's own name. Study-group / channel authors
+ * keep the real name and photo.
  */
 export interface ForumTopicAuthorViewModel {
   id: string;

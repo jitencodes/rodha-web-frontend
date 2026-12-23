@@ -34,10 +34,6 @@ import { toast } from "sonner";
 
 import { ForumAttachments } from "@/components/sections/discussion-forum/ForumAttachments";
 import { ForumAvatar } from "@/components/sections/discussion-forum/ForumAvatar";
-import {
-  ForumPersonName,
-  useForumPerson,
-} from "@/components/sections/discussion-forum/ForumViewer";
 import { ForumChatComposer } from "@/components/sections/discussion-forum/ForumChatComposer";
 import { ForumGroupIcon } from "@/components/sections/discussion-forum/ForumGroupIcon";
 import { ForumEventCard } from "@/components/sections/discussion-forum/ForumEventCard";
@@ -218,7 +214,6 @@ function formatCreatedDate(iso: string | null): string | null {
 
 /** Icon + label + value rows: creator and created date. */
 function SpaceDetails({ space }: { space: GroupSpaceDetailViewModel }) {
-  const creator = useForumPerson(space.createdBy?.id);
   const counts = { admin: 0, mentor: 0, student: 0 };
   for (const member of space.members) {
     const role = forumRoleOf(member.role);
@@ -228,7 +223,7 @@ function SpaceDetails({ space }: { space: GroupSpaceDetailViewModel }) {
   const createdAt = formatCreatedDate(space.createdAt);
   const rows: { icon: typeof Users; label: string; value: string }[] = [
     ...(space.createdBy
-      ? [{ icon: UserRound, label: "Created by", value: creator.fullName }]
+      ? [{ icon: UserRound, label: "Created by", value: space.createdBy.fullName }]
       : []),
     ...(createdAt ? [{ icon: CalendarDays, label: "Created on", value: createdAt }] : []),
     // { icon: ShieldCheck, label: "Admins", value: formatForumCount(counts.admin) },
@@ -882,7 +877,7 @@ export function ForumSpaceChat({
           {!continuesRun && !mine ? (
             <ForumAvatar
               name={message.author.fullName}
-              userId={message.author.id}
+              src={message.author.profilePicturePath}
               className="size-8"
               textClassName="text-[11px]"
             />
@@ -892,10 +887,7 @@ export function ForumSpaceChat({
           {!continuesRun ? (
             <p className={cn("mb-0.5 flex flex-wrap items-center gap-1.5 text-caption", mine && "justify-end")}>
               {!mine ? (
-                <ForumPersonName
-                  userId={message.author.id}
-                  className="font-semibold text-neutral-800"
-                />
+                <span className="font-semibold text-neutral-800">{message.author.fullName}</span>
               ) : null}
               {!mine ? <RoleBadge userType={message.author.userType} /> : null}
               <time dateTime={message.createdAt} className="text-neutral-500">
@@ -974,15 +966,12 @@ export function ForumSpaceChat({
         <header className="flex items-center gap-2.5">
           <ForumAvatar
             name={message.author.fullName}
-            userId={message.author.id}
+            src={message.author.profilePicturePath}
             className="size-8"
             textClassName="text-[11px]"
           />
           <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-caption">
-            <ForumPersonName
-              userId={message.author.id}
-              className="font-semibold text-neutral-900"
-            />
+            <span className="font-semibold text-neutral-900">{message.author.fullName}</span>
             <RoleBadge userType={message.author.userType} />
             <time dateTime={message.createdAt} className="text-neutral-500">
               {formatForumClock(message.createdAt)}
