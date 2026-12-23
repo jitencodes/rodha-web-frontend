@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-12-15 (HoverTooltip + category hero Telegram/brochure CTAs)
+**Last updated:** 2026-12-23 (Header click/tap Login; compact chrome below 1280)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -48,9 +48,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Footer | `Footer.tsx` (no Success Stories; Free Resources → `/resources`) |
 | CounsellingModalProvider | `CounsellingModalProvider.tsx` |
 | FloatingCounsellingCta | `FloatingCounsellingCta.tsx` |
-| Header | `Header.tsx` (click profile menu Login/Dashboard on desktop + mobile; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
-| ExamSwitcher | `ExamSwitcher.tsx` (`variant?: "website" \| "account"`; website: hover/open-on-click, close outside; account: cookie + jotai + toggle) |
-| MobileNav | `MobileNav.tsx` (scrollable full-height drawer; Rodha Buddy CTA; mirrors header destinations) |
+| Header | `Header.tsx` (click/tap profile menu Login/Dashboard on desktop + mobile; desktop chrome from `xl`/1280; Test Series → mocks.rodha.co.in; Free Resources → `/resources`) |
+| ExamSwitcher | `ExamSwitcher.tsx` (`variant?: "website" \| "account"`; website: mouse hover / click-open, pointer outside-close; account: cookie + jotai + toggle) |
+| MobileNav | `MobileNav.tsx` (scrollable full-height drawer until `xl`; Rodha Buddy CTA; mirrors header destinations) |
 | SessionExpiryWatcher | `../providers/SessionExpiryWatcher.tsx` (client timer from `rodha_session_exp` JWT exp cookie → session-expired logout) |
 | AccountManagePackagesToolbar | `../account/AccountManagePackagesToolbar.tsx` (search + graphyCategories / graphySubCategory1 filters for `/account/packages`) |
 | PromotionalBanner | `PromotionalBanner.tsx` (API announcements; 3D flip; countdown when `endAt`) |

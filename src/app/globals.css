@@ -1394,11 +1394,16 @@ background-size: cover;
   }
 
   .site-header {
-    background-color: rgba(10, 10, 10, 0.94);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background-color: #191919;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    isolation: isolate;
+    overflow: visible;
+  }
+
+  .site-header > * {
+    position: relative;
+    z-index: 1;
   }
 
   .section-blend-hero-to-light::after {
@@ -1516,6 +1521,24 @@ background-size: cover;
   }
 }
 
+/* Unlayered so header clusters still paint if utility breakpoints fail.
+   Public desktop chrome starts at xl (1280px); compact header below that. */
+.site-header-nav,
+.site-header-actions {
+  display: none;
+}
+.site-header-mobile {
+  display: flex;
+}
+@media (min-width: 80rem) {
+  .site-header-nav,
+  .site-header-actions {
+    display: flex;
+  }
+  .site-header-mobile {
+    display: none;
+  }
+}
 
 .testimonial-marquee {
   position: relative;

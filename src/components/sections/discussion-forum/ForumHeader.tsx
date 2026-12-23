@@ -130,7 +130,7 @@ export function ForumHeader({
 
   return (
     <>
-      <header className="site-header sticky top-0 z-40 border-b border-white/10 !bg-[#191919]">
+      <header className="site-header sticky top-0 z-40 border-b border-white/10 bg-[#191919]">
         <div className="mx-auto flex h-14 max-w-[1536px] items-center gap-2 px-4 md:h-16 md:gap-4 lg:px-6">
           <button
             type="button"

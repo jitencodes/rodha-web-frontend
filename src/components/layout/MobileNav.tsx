@@ -99,7 +99,7 @@ export function MobileNav({
   const panel =
     mounted && isOpen
       ? createPortal(
-          <div className="fixed inset-0 z-[200] lg:hidden">
+          <div className="fixed inset-0 z-[200] xl:hidden">
             <button
               type="button"
               aria-label="Close menu"
@@ -302,7 +302,7 @@ export function MobileNav({
       : null;
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}

@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-23 — Public header desktop chrome starts at 1280px
+- **Decision:** Show website desktop nav and CTAs from `xl` (1280px). Below that, use the compact header (logo, search, account, hamburger). Account/Login opens on click/tap; hover is mouse-only. Keep `.site-header` solid with no `backdrop-filter`, and paint header clusters with unlayered CSS fallbacks.
+- **Rationale:** Desktop header items collide around 1024px. Tablets do not reliably open hover/`focus-within` menus. A 1280×712 Chrome viewport still fits the desktop row; 1280 at 125% zoom is a 1024 CSS viewport, which now gets the compact header instead of a colliding desktop row.
+- **Alternatives considered:** Keep desktop chrome at `lg` (1024) and only shrink padding; keep hover-only Login.
+- **Consequences:** Viewports 1024–1279 use the hamburger header. Compact `MobileNav` stays available until `xl`.
+
 ### 2026-12-18 — Portal public mobile nav out of sticky header
 - **Decision:** Render the public hamburger menu panel with `createPortal(..., document.body)` at a high z-index; do not nest `position:fixed` under `.site-header` (`sticky` + `backdrop-filter`). Account shell keeps `overflow:hidden` only on the content column so the fixed account sidebar is not clipped on iOS.
 - **Rationale:** iOS Safari treats `backdrop-filter` / sticky ancestors as containing blocks for fixed descendants, so the drawer only covered the header strip while Android still looked fine.
