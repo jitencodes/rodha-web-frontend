@@ -117,11 +117,15 @@ export async function POST(request: Request, context: RouteContext) {
       );
     }
 
-    const result = await reactToGroupMessage(accessToken, {
-      messageId,
-      reactionTypeId,
-      groupId: meta.groupId,
-    });
+    const result = await reactToGroupMessage(
+      accessToken,
+      {
+        messageId,
+        reactionTypeId,
+        groupId: meta.groupId,
+      },
+      Boolean(meta.topicSlug)
+    );
 
     if (!result.message) {
       return NextResponse.json(
@@ -182,7 +186,8 @@ export async function DELETE(request: Request, context: RouteContext) {
     const result = await removeGroupMessageReaction(
       accessToken,
       messageId,
-      meta.groupId
+      meta.groupId,
+      Boolean(meta.topicSlug)
     );
 
     if (meta.forumSlug && meta.topicSlug) {

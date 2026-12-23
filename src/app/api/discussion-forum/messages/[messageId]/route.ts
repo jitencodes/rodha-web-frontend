@@ -68,10 +68,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    const message = await updateGroupMessage(accessToken, {
-      messageId,
-      content,
-    });
+    const message = await updateGroupMessage(
+      accessToken,
+      {
+        messageId,
+        content,
+      },
+      Boolean(topicSlug)
+    );
 
     if (forumSlug && topicSlug) {
       revalidateForumTopicPaths(forumSlug, topicSlug);

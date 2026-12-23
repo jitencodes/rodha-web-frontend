@@ -108,13 +108,20 @@ function mapLastPost(
   };
 }
 
+/**
+ * `anonymous` is for doubt-forum topics / replies only. Study-group and
+ * channel messages keep the real name and photo.
+ */
 function mapAuthor(
-  author: ForumTopicAuthorApi | null | undefined
+  author: ForumTopicAuthorApi | null | undefined,
+  anonymous = false
 ): ForumTopicAuthorViewModel {
   return {
     id: author?.id?.trim() || "",
-    fullName: FORUM_ANONYMOUS_NAME,
-    profilePicturePath: null,
+    fullName: anonymous
+      ? FORUM_ANONYMOUS_NAME
+      : author?.fullName?.trim() || "Member",
+    profilePicturePath: anonymous ? null : asHttpUrl(author?.profilePicturePath),
     userType: author?.userType?.trim() || null,
   };
 }
@@ -129,7 +136,7 @@ function mapCreator(
     (user?.email?.toLowerCase().includes("admin") ? "Admin" : "Member");
   return {
     id: user?.id?.trim() || "",
-    fullName: FORUM_ANONYMOUS_NAME,
+    fullName,
     role,
   };
 }
@@ -242,7 +249,7 @@ export function mapForumTopic(
     replyCount,
     lastActivityAt: topic.lastActivityAt?.trim() || null,
     createdAt: topic.createdAt?.trim() || "",
-    author: mapAuthor(topic.author),
+    author: mapAuthor(topic.author, true),
     lastMessagePreview: toForumPlainText(topic.lastMessagePreview) || null,
     lastPost: mapLastPost(topic.lastMessage),
     likeCount: asOptionalCount(topic.reactionTypeCount?.like),
@@ -513,7 +520,9 @@ export function mapReportReasons(data: unknown): ReportReasonViewModel[] {
 }
 
 export function mapForumMessage(
-  message: ForumMessageApi
+  message: ForumMessageApi,
+  /** Doubt-forum replies only: hide the author's name and photo. */
+  anonymous = false
 ): ForumMessageViewModel | null {
   if (!Number.isFinite(message.id) || message.deletedAt) return null;
 
@@ -546,7 +555,7 @@ export function mapForumMessage(
     content: message.content?.trim() ?? "",
     createdAt: message.createdAt?.trim() || "",
     editedAt: message.editedAt?.trim() || null,
-    author: mapAuthor(message.user),
+    author: mapAuthor(message.user, anonymous),
     reactionCounts,
     myReactionTypeId,
     likeCount: likeEntry?.count ?? 0,
@@ -566,10 +575,11 @@ export function mapForumMessage(
 }
 
 export function mapForumMessageReactionResult(
-  data: ForumMessageReactionResultApi | null | undefined
+  data: ForumMessageReactionResultApi | null | undefined,
+  anonymous = false
 ): ForumMessageReactionResultViewModel | null {
   if (!data?.message) return null;
-  const message = mapForumMessage(data.message);
+  const message = mapForumMessage(data.message, anonymous);
   if (!message) return null;
   return {
     action: data.action?.trim() || "",
@@ -579,21 +589,23 @@ export function mapForumMessageReactionResult(
 
 
 export function mapForumMessages(
-  items: ForumMessageApi[] | null | undefined
+  items: ForumMessageApi[] | null | undefined,
+  anonymous = false
 ): ForumMessageViewModel[] {
   if (!items?.length) return [];
 
   return items
-    .map(mapForumMessage)
+    .map((item) => mapForumMessage(item, anonymous))
     .filter((item): item is ForumMessageViewModel => item !== null);
 }
 
 export function mapForumMessageList(
-  data: ForumMessageListApi | null | undefined
+  data: ForumMessageListApi | null | undefined,
+  anonymous = false
 ): ForumMessageListViewModel | null {
   if (!data) return null;
 
-  const items = mapForumMessages(data.items);
+  const items = mapForumMessages(data.items, anonymous);
   const page = data.pagination?.page ?? 1;
   const limit = data.pagination?.limit ?? 20;
   const total = data.pagination?.total ?? items.length;
@@ -645,14 +657,16 @@ export function mapGroupMember(
   const id =
     user?.id?.trim() ||
     member.userId?.trim() ||
-    (member.id != null ? String(member.id) : "");
-  if (!id) return null;
+    (member.id != null ? String(member.id) : "") ||
+    fullName;
 
   return {
     id,
-    fullName: FORUM_ANONYMOUS_NAME,
+    fullName,
     role: mapMemberRole(member),
-    profilePicturePath: null,
+    profilePicturePath:
+      asHttpUrl(user?.profilePicturePath) ||
+      asHttpUrl(member.profilePicturePath),
   };
 }
 

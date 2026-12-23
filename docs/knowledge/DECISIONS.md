@@ -840,7 +840,8 @@ Format:
 - **Consequences:** One small request per forum switch. The tag picker is hidden when a forum has no active tags.
 
 ### 2026-12-22 — Forum members are anonymous except the viewer
-- **Decision:** The groups mapper replaces every forum user's name with "Anonymous" and drops profile photos (authors, last-post author, creators, members). The forum layout passes the session user (`rodha_user` cookie) to `ForumViewerProvider`; the UI shows the viewer's own name/photo when an author id matches.
-- **Rationale:** Product rule: forum users only see their own name. Stripping in the mapper keeps real names out of SSR HTML, RSC payloads, route handler responses, realtime-mapped messages and JSON-LD.
+- **Decision:** On doubt-forum topics the groups mapper replaces author names with "Anonymous" and drops profile photos. The forum layout passes the session user (`rodha_user` cookie) to `ForumViewerProvider`; the UI shows the viewer's own name/photo when an author id matches.
+- **Rationale:** Product rule: on the public discussion forum, users only see their own name. Stripping in the mapper keeps real names out of SSR HTML, RSC payloads, route handler responses and JSON-LD.
 - **Alternatives considered:** Masking names only at render time (names would still ship to the browser); a backend flag (not available).
-- **Consequences:** Member search is by role only. Role badges (Admin / Mentor) still show. If an admin needs real names, it has to come from the admin app.
+- **Consequences:** Role badges (Admin / Mentor) still show on forum replies.
+- **Update 2026-12-23:** Anonymity is doubt-forum only. Study groups and channels keep real names, photos, member search and typing names. Message mapping uses an `anonymous` flag that forum reply fetches and forum edit/react responses set.
