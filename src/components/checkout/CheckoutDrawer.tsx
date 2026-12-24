@@ -223,6 +223,8 @@ export function CheckoutDrawer({
               session={view.session}
               knownStateName={details.stateName || null}
               knownMobile={details.mobile}
+              knownFullName={details.fullName}
+              knownEmail={details.email}
               onBusyChange={setBusy}
               celebratedCodeRef={celebratedCodeRef}
               // Full navigation: the session cookie may have been set in this tab.

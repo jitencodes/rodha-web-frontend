@@ -19,13 +19,20 @@ import type {
   CheckoutSessionResponse,
   CheckoutVerifyResponse,
 } from "@/lib/checkout/types";
+import { buildPendingPurchase } from "@/lib/tracking/pending-purchase";
 import { storePendingPurchase } from "@/lib/tracking/purchase";
 import { readStoredUtm } from "@/lib/tracking/utm";
+import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
 
 type UseCheckoutOptions = {
   initialSession: CheckoutSession;
   /** Runs after a confirmed (or free) purchase. */
   onPaid: () => void;
+  categories?: WebsiteCategoryViewModel[];
+  knownStateName?: string | null;
+  knownMobile?: string;
+  knownFullName?: string;
+  knownEmail?: string;
 };
 
 const NETWORK_ERROR = "Something went wrong. Check your connection and try again.";
@@ -41,7 +48,15 @@ async function postJson<T>(url: string, body: unknown): Promise<{ status: number
 }
 
 /** Cart state and actions shared by the checkout page and the sidebar. */
-export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
+export function useCheckout({
+  initialSession,
+  onPaid,
+  categories = [],
+  knownStateName,
+  knownMobile,
+  knownFullName,
+  knownEmail,
+}: UseCheckoutOptions) {
   const [session, setSession] = useState(initialSession);
   const [syncedFrom, setSyncedFrom] = useState(initialSession);
   const [couponPending, setCouponPending] = useState(false);
@@ -176,14 +191,25 @@ export function useCheckout({ initialSession, onPaid }: UseCheckoutOptions) {
     verified?: CheckoutVerifyResponse
   ) {
     const orderId = verified?.orderId ?? checkout.orderId;
-    storePendingPurchase({
-      transaction_id:
-        verified?.orderNumber ||
-        checkout.orderNumber ||
-        (typeof orderId === "number" ? String(orderId) : ""),
-      value: verified?.payableAmount ?? checkout.payableAmount ?? 0,
-      currency: checkout.currency || "INR",
-    });
+    storePendingPurchase(
+      buildPendingPurchase({
+        transactionId:
+          verified?.orderNumber ||
+          checkout.orderNumber ||
+          (typeof orderId === "number" ? String(orderId) : ""),
+        value: verified?.payableAmount ?? checkout.payableAmount ?? 0,
+        currency: checkout.currency || "INR",
+        contentName: session.product?.title,
+        packageId: session.product?.packageId,
+        websiteCategoryId: session.websiteCategoryId,
+        categories,
+        user: session.user,
+        email: knownEmail || checkout.prefill?.email,
+        phone: knownMobile || checkout.prefill?.contact,
+        fullName: knownFullName || checkout.prefill?.name,
+        state: knownStateName || session.user?.state?.name,
+      })
+    );
     onPaid();
   }
 

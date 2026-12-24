@@ -8,6 +8,7 @@ export interface SubmitLeadInput {
   exam?: string;
   examYear?: string;
   message?: string;
+  promotionalBannerId?: string;
 }
 
 export interface SubmitLeadResult {

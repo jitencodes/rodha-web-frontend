@@ -1,0 +1,352 @@
+{
+  "info": {
+    "name": "Rodha Refund Details (FE)",
+    "description": "Admin refunds a package/course, then Admin and the website student read the refund on enrollments, student detail, and orders. Guide: docs/FE_INTEGRATION_REFUND_DETAILS.md",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Admin refund package enrollment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/enrollments/{{enrollmentId}}/refund",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Refund a Rodha-paid package. Razorpay refund + unassign. Amount and reason are required.\n\n**When to call:** Package enrollments row, or student detail package row.\n\n**Who:** Admin / sub-admin (permissions: read_website_enrollments + write_website_refunds)",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"amount\":1999,\"reason\":\"Student asked to cancel\"}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 Refund processed",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}api/website/admin/enrollments/{{enrollmentId}}/refund"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Refund processed successfully\",\n  \"data\": {\n    \"refund\": {\n      \"id\": 8,\n      \"amount\": 1999,\n      \"currency\": \"INR\",\n      \"razorpayRefundId\": \"rfnd_8\",\n      \"unassignStatus\": \"SUCCESS\",\n      \"paymentId\": 44,\n      \"orderId\": 101,\n      \"enrollmentId\": 50,\n      \"packageId\": 9,\n      \"userId\": \"{{studentUserId}}\"\n    },\n    \"packageTitle\": \"CAT 2026\",\n    \"student\": {\n      \"id\": \"{{studentUserId}}\",\n      \"email\": \"a@b.com\",\n      \"fullName\": \"Rahul\"\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Admin package enrollments (refund on row)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/enrollments?userId={{studentUserId}}&page=1&limit=10",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Package Enrollments page. Each row now has `refund` (`null` if never refunded). After refund, `status` is `REVOKED`.\n\n**When to call:** Package Enrollments page, or student packages.\n\n**Who:** Admin / sub-admin (permission: read_website_enrollments)"
+      },
+      "response": [
+        {
+          "name": "200 with refund",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/admin/enrollments?userId={{studentUserId}}&page=1&limit=10"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Enrollments fetched successfully\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": 50,\n        \"type\": \"package\",\n        \"status\": \"REVOKED\",\n        \"assignedAt\": \"2026-12-01T10:00:00.000+05:30\",\n        \"revokedAt\": \"2026-12-20T15:30:00.000+05:30\",\n        \"revokedBy\": \"admin-uuid\",\n        \"revokedByUser\": {\n          \"id\": \"admin-uuid\",\n          \"name\": \"Admin One\"\n        },\n        \"revokeReason\": \"Student asked to cancel\",\n        \"assignedBy\": null,\n        \"assign\": \"UNASSIGNED\",\n        \"user\": {\n          \"id\": \"{{studentUserId}}\",\n          \"email\": \"a@b.com\",\n          \"fullName\": \"Rahul\",\n          \"mobile\": \"9999999999\"\n        },\n        \"product\": {\n          \"id\": 9,\n          \"slug\": \"cat-2026\",\n          \"title\": \"CAT 2026\",\n          \"graphyProductId\": \"gp-9\",\n          \"boughtAddons\": []\n        },\n        \"package\": {\n          \"id\": 9,\n          \"slug\": \"cat-2026\",\n          \"title\": \"CAT 2026\",\n          \"graphyProductId\": \"gp-9\",\n          \"boughtAddons\": []\n        },\n        \"course\": null,\n        \"order\": {\n          \"id\": 101,\n          \"orderNumber\": \"ORD-101\",\n          \"status\": \"PAID\"\n        },\n        \"courseChange\": null,\n        \"refund\": {\n          \"id\": 8,\n          \"amount\": 1999,\n          \"currency\": \"INR\",\n          \"status\": \"PROCESSED\",\n          \"razorpayRefundId\": \"rfnd_8\",\n          \"reason\": \"Student asked to cancel\",\n          \"failureReason\": null,\n          \"unassignStatus\": \"SUCCESS\",\n          \"unassignError\": null,\n          \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n          \"refundedBy\": {\n            \"id\": \"admin-uuid\",\n            \"name\": \"Admin One\"\n          },\n          \"queryId\": null,\n          \"paymentId\": 44,\n          \"orderId\": 101,\n          \"enrollmentId\": 50,\n          \"courseEnrollmentId\": null,\n          \"packageId\": 9,\n          \"courseId\": null\n        }\n      }\n    ],\n    \"pagination\": {\n      \"page\": 1,\n      \"limit\": 10,\n      \"total\": 1,\n      \"totalPages\": 1\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Admin course enrollments (refund on row)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/course-enrollments?userId={{studentUserId}}&page=1&limit=10",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Course Enrollments page. Each row now has `refund`.\n\n**When to call:** Course Enrollments page.\n\n**Who:** Admin / sub-admin (permission: read_website_enrollments)"
+      },
+      "response": [
+        {
+          "name": "200 with refund",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/admin/course-enrollments?userId={{studentUserId}}&page=1&limit=10"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Course enrollments fetched successfully\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": 20,\n        \"type\": \"course\",\n        \"status\": \"REVOKED\",\n        \"assignedAt\": \"2026-12-01T10:00:00.000+05:30\",\n        \"revokedAt\": \"2026-12-20T15:30:00.000+05:30\",\n        \"revokedBy\": \"admin-uuid\",\n        \"revokedByUser\": {\n          \"id\": \"admin-uuid\",\n          \"name\": \"Admin One\"\n        },\n        \"revokeReason\": \"Student asked to cancel\",\n        \"assignedBy\": null,\n        \"assign\": \"UNASSIGNED\",\n        \"user\": {\n          \"id\": \"{{studentUserId}}\",\n          \"email\": \"a@b.com\",\n          \"fullName\": \"Rahul\",\n          \"mobile\": \"9999999999\"\n        },\n        \"product\": {\n          \"id\": 4,\n          \"slug\": \"c-4\",\n          \"title\": \"CAT Quant\",\n          \"graphyProductId\": \"gc-4\"\n        },\n        \"package\": null,\n        \"course\": {\n          \"id\": 4,\n          \"slug\": \"c-4\",\n          \"title\": \"CAT Quant\",\n          \"graphyProductId\": \"gc-4\"\n        },\n        \"order\": {\n          \"id\": 102,\n          \"orderNumber\": \"ORD-102\",\n          \"status\": \"PAID\"\n        },\n        \"courseChange\": null,\n        \"refund\": {\n          \"id\": 9,\n          \"amount\": 1999,\n          \"currency\": \"INR\",\n          \"status\": \"PROCESSED\",\n          \"razorpayRefundId\": \"rfnd_8\",\n          \"reason\": \"Student asked to cancel\",\n          \"failureReason\": null,\n          \"unassignStatus\": \"SUCCESS\",\n          \"unassignError\": null,\n          \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n          \"refundedBy\": {\n            \"id\": \"admin-uuid\",\n            \"name\": \"Admin One\"\n          },\n          \"queryId\": null,\n          \"paymentId\": 44,\n          \"orderId\": 101,\n          \"enrollmentId\": null,\n          \"courseEnrollmentId\": 20,\n          \"packageId\": null,\n          \"courseId\": 4\n        }\n      }\n    ],\n    \"pagination\": {\n      \"page\": 1,\n      \"limit\": 10,\n      \"total\": 1,\n      \"totalPages\": 1\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Admin student detail (refund on packages, courses, orders)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/users/students/{{studentUserId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Student detail. `websiteEnrollments[]` / `websiteCourseEnrollments[]` have `refund`. `websiteOrders[]` have `refunds[]` and `payments[].refundedAmount`.\n\n**When to call:** Student detail page opens.\n\nThe example shows the refund fields. The real response has every student field.\n\n**Who:** Admin / sub-admin (permission: read_students)"
+      },
+      "response": [
+        {
+          "name": "200 refund fields",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/users/students/{{studentUserId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Student fetched successfully\",\n  \"data\": {\n    \"id\": \"{{studentUserId}}\",\n    \"websiteEnrollments\": [\n      {\n        \"id\": 50,\n        \"packageId\": 9,\n        \"packageTitle\": \"CAT 2026\",\n        \"status\": \"REVOKED\",\n        \"revokeReason\": \"Student asked to cancel\",\n        \"refund\": {\n          \"id\": 8,\n          \"amount\": 1999,\n          \"currency\": \"INR\",\n          \"status\": \"PROCESSED\",\n          \"razorpayRefundId\": \"rfnd_8\",\n          \"reason\": \"Student asked to cancel\",\n          \"failureReason\": null,\n          \"unassignStatus\": \"SUCCESS\",\n          \"unassignError\": null,\n          \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n          \"refundedBy\": {\n            \"id\": \"admin-uuid\",\n            \"name\": \"Admin One\"\n          },\n          \"queryId\": null,\n          \"paymentId\": 44,\n          \"orderId\": 101,\n          \"enrollmentId\": 50,\n          \"courseEnrollmentId\": null,\n          \"packageId\": 9,\n          \"courseId\": null\n        }\n      }\n    ],\n    \"websiteCourseEnrollments\": [\n      {\n        \"id\": 20,\n        \"courseId\": 4,\n        \"courseTitle\": \"CAT Quant\",\n        \"status\": \"REVOKED\",\n        \"refund\": {\n          \"id\": 9,\n          \"amount\": 1999,\n          \"currency\": \"INR\",\n          \"status\": \"PROCESSED\",\n          \"razorpayRefundId\": \"rfnd_8\",\n          \"reason\": \"Student asked to cancel\",\n          \"failureReason\": null,\n          \"unassignStatus\": \"SUCCESS\",\n          \"unassignError\": null,\n          \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n          \"refundedBy\": {\n            \"id\": \"admin-uuid\",\n            \"name\": \"Admin One\"\n          },\n          \"queryId\": null,\n          \"paymentId\": 44,\n          \"orderId\": 101,\n          \"enrollmentId\": null,\n          \"courseEnrollmentId\": 20,\n          \"packageId\": null,\n          \"courseId\": 4\n        }\n      }\n    ],\n    \"websiteOrders\": [\n      {\n        \"id\": 101,\n        \"orderNumber\": \"ORD-101\",\n        \"status\": \"PAID\",\n        \"payableAmount\": 1999,\n        \"payments\": [\n          {\n            \"id\": 44,\n            \"status\": \"REFUNDED\",\n            \"razorpayPaymentId\": \"pay_44\",\n            \"amount\": 1999,\n            \"refundedAmount\": 1999,\n            \"method\": \"upi\",\n            \"capturedAt\": \"2026-12-20T14:00:00.000+05:30\"\n          }\n        ],\n        \"refunds\": [\n          {\n            \"id\": 8,\n            \"amount\": 1999,\n            \"currency\": \"INR\",\n            \"status\": \"PROCESSED\",\n            \"razorpayRefundId\": \"rfnd_8\",\n            \"reason\": \"Student asked to cancel\",\n            \"failureReason\": null,\n            \"unassignStatus\": \"SUCCESS\",\n            \"unassignError\": null,\n            \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n            \"refundedBy\": {\n              \"id\": \"admin-uuid\",\n              \"name\": \"Admin One\"\n            },\n            \"queryId\": null,\n            \"paymentId\": 44,\n            \"orderId\": 101,\n            \"enrollmentId\": 50,\n            \"courseEnrollmentId\": null,\n            \"packageId\": 9,\n            \"courseId\": null\n          }\n        ]\n      }\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Admin order detail (refunds + refundedAmount)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/orders/{{orderId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Order detail. `refunds[]` is empty when none. Payment `status` is `REFUNDED` after a full refund. Order stays `PAID`.\n\n**When to call:** Orders page detail.\n\n**Who:** Admin / sub-admin (permission: read_website_orders)"
+      },
+      "response": [
+        {
+          "name": "200 with refunds",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/admin/orders/{{orderId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Order fetched successfully\",\n  \"data\": {\n    \"id\": 101,\n    \"orderNumber\": \"ORD-101\",\n    \"status\": \"PAID\",\n    \"payableAmount\": 1999,\n    \"payments\": [\n      {\n        \"id\": 44,\n        \"status\": \"REFUNDED\",\n        \"razorpayPaymentId\": \"pay_44\",\n        \"amount\": 1999,\n        \"refundedAmount\": 1999,\n        \"method\": \"upi\",\n        \"capturedAt\": \"2026-12-20T14:00:00.000+05:30\"\n      }\n    ],\n    \"refunds\": [\n      {\n        \"id\": 8,\n        \"amount\": 1999,\n        \"currency\": \"INR\",\n        \"status\": \"PROCESSED\",\n        \"razorpayRefundId\": \"rfnd_8\",\n        \"reason\": \"Student asked to cancel\",\n        \"failureReason\": null,\n        \"unassignStatus\": \"SUCCESS\",\n        \"unassignError\": null,\n        \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n        \"refundedBy\": {\n          \"id\": \"admin-uuid\",\n          \"name\": \"Admin One\"\n        },\n        \"queryId\": null,\n        \"paymentId\": 44,\n        \"orderId\": 101,\n        \"enrollmentId\": 50,\n        \"courseEnrollmentId\": null,\n        \"packageId\": 9,\n        \"courseId\": null\n      }\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Student My Orders (refunds)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "STUDENT_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/student/orders?page=1&limit=10",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Website student My Orders. Each order has `refunds[]` (student-safe) and `payments[].refundedAmount`.\n\n**When to call:** My Orders list. Refunded packages leave My Packages (ACTIVE only); the refund is read here.\n\n**Who:** Logged-in student"
+      },
+      "response": [
+        {
+          "name": "200 with refunds",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/student/orders?page=1&limit=10"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Orders fetched successfully\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": 101,\n        \"orderNumber\": \"ORD-101\",\n        \"status\": \"PAID\",\n        \"payableAmount\": 1999,\n        \"payments\": [\n          {\n            \"id\": 44,\n            \"status\": \"REFUNDED\",\n            \"razorpayPaymentId\": \"pay_44\",\n            \"amount\": 1999,\n            \"refundedAmount\": 1999,\n            \"method\": \"upi\",\n            \"capturedAt\": \"2026-12-20T14:00:00.000+05:30\"\n          }\n        ],\n        \"refunds\": [\n          {\n            \"id\": 8,\n            \"amount\": 1999,\n            \"currency\": \"INR\",\n            \"status\": \"PROCESSED\",\n            \"razorpayRefundId\": \"rfnd_8\",\n            \"reason\": \"Student asked to cancel\",\n            \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n            \"packageId\": 9,\n            \"courseId\": null\n          }\n        ]\n      }\n    ],\n    \"pagination\": {\n      \"page\": 1,\n      \"limit\": 10,\n      \"total\": 1,\n      \"totalPages\": 1\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Student order detail (refunds)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "STUDENT_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/student/orders/{{orderId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{studentAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** One of the student orders, with `refunds[]` and `payments[].refundedAmount`.\n\n**When to call:** My Orders detail.\n\n**Who:** Logged-in student (own order only)"
+      },
+      "response": [
+        {
+          "name": "200 with refunds",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/student/orders/{{orderId}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Order fetched successfully\",\n  \"data\": {\n    \"id\": 101,\n    \"orderNumber\": \"ORD-101\",\n    \"status\": \"PAID\",\n    \"payableAmount\": 1999,\n    \"payments\": [\n      {\n        \"id\": 44,\n        \"status\": \"REFUNDED\",\n        \"razorpayPaymentId\": \"pay_44\",\n        \"amount\": 1999,\n        \"refundedAmount\": 1999,\n        \"method\": \"upi\",\n        \"capturedAt\": \"2026-12-20T14:00:00.000+05:30\"\n      }\n    ],\n    \"refunds\": [\n      {\n        \"id\": 8,\n        \"amount\": 1999,\n        \"currency\": \"INR\",\n        \"status\": \"PROCESSED\",\n        \"razorpayRefundId\": \"rfnd_8\",\n        \"reason\": \"Student asked to cancel\",\n        \"createdAt\": \"2026-12-20T15:30:00.000+05:30\",\n        \"packageId\": 9,\n        \"courseId\": null\n      }\n    ]\n  }\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/rodha/"
+    },
+    {
+      "key": "adminAccessToken",
+      "value": ""
+    },
+    {
+      "key": "studentAccessToken",
+      "value": ""
+    },
+    {
+      "key": "studentUserId",
+      "value": ""
+    },
+    {
+      "key": "enrollmentId",
+      "value": "50"
+    },
+    {
+      "key": "orderId",
+      "value": "101"
+    }
+  ]
+}

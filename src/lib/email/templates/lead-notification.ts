@@ -17,6 +17,7 @@ export interface LeadPayload {
   message?: string;
   /** Optional client page path for ops context (not used for assets) */
   sourcePath?: string;
+  promotionalBannerId?: string;
 }
 
 const FORM_LABELS: Record<LeadFormType, string> = {

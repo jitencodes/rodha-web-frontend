@@ -77,7 +77,9 @@ export function OrdersPreviewCard({
                   STATUS_CLASS[order.status]
                 )}
               >
-                {order.statusLabel}
+                {order.paymentStatus === "refunded"
+                  ? "Refunded"
+                  : order.statusLabel}
               </span>
             </li>
           ))}

@@ -15,6 +15,7 @@ export function mapContactRequest(input: {
   websiteCategoryId?: number;
   message?: string;
   examYear?: string;
+  promotionalBannerId?: number;
 }): ContactSubmitRequest {
   let phone = input.phone.trim();
   let countryCode = "+91";
@@ -41,6 +42,9 @@ export function mapContactRequest(input: {
   }
   if (input.message?.trim()) payload.message = input.message.trim();
   if (input.examYear?.trim()) payload.examYear = input.examYear.trim();
+  if (input.promotionalBannerId != null) {
+    payload.promotionalBannerId = input.promotionalBannerId;
+  }
 
   return payload;
 }

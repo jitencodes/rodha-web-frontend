@@ -9,7 +9,7 @@ import { CounsellingModalProvider } from "@/components/layout/CounsellingModalPr
 import { PromoDialog } from "@/components/layout/PromoDialog";
 import { PurchaseToast } from "@/components/layout/PurchaseToast";
 import { StudentGateProvider } from "@/components/account/StudentGateProvider";
-import type { PromotionalBannerViewModel } from "@/lib/api/modules/promotional-banner/types";
+import type { PromotionalBannerGroupViewModel } from "@/lib/api/modules/promotional-banner/types";
 import type { RecentPurchaseViewModel } from "@/lib/api/modules/recent-purchases/types";
 import type { AnnouncementViewModel } from "@/lib/api/modules/announcements/types";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
@@ -19,8 +19,9 @@ interface SiteFrameProps {
   intervalMs: number;
   categories: WebsiteCategoryViewModel[];
   isLoggedIn?: boolean;
-  promo: PromotionalBannerViewModel | null;
+  promoGroups: PromotionalBannerGroupViewModel[];
   promoDelayMs: number;
+  promoIntervalMs: number;
   recentPurchases: RecentPurchaseViewModel[];
   purchaseToastMs: number;
   purchaseToastGapMs: number;
@@ -33,8 +34,9 @@ export function SiteFrame({
   intervalMs,
   categories,
   isLoggedIn = false,
-  promo,
+  promoGroups,
   promoDelayMs,
+  promoIntervalMs,
   recentPurchases,
   purchaseToastMs,
   purchaseToastGapMs,
@@ -83,8 +85,9 @@ export function SiteFrame({
       </CounsellingModalProvider>
       <Footer />
       <PromoDialog
-        popup={promo}
+        groups={promoGroups}
         delayMs={promoDelayMs}
+        intervalMs={promoIntervalMs}
         isLoggedIn={isLoggedIn}
         categories={categories}
       />

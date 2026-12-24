@@ -6,6 +6,7 @@ export interface ContactSubmitRequest {
   websiteCategoryId?: number;
   message?: string;
   examYear?: string;
+  promotionalBannerId?: number;
 }
 
 export interface ContactSubmitApi {

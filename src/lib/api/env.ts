@@ -5,6 +5,7 @@
 
 const DEFAULT_ANNOUNCEMENT_INTERVAL_MS = 8000;
 const DEFAULT_PROMO_DIALOG_DELAY_MS = 2500;
+const DEFAULT_PROMO_CAROUSEL_INTERVAL_MS = 5000;
 const DEFAULT_PURCHASE_TOAST_MS = 10000;
 const DEFAULT_PURCHASE_TOAST_GAP_MS = 5000;
 const DEFAULT_REVALIDATE_SECONDS = 60;
@@ -144,6 +145,13 @@ export function getPromoDialogDelayMs(): number {
   return readPositiveInt(
     process.env.NEXT_PUBLIC_PROMO_DIALOG_DELAY_MS,
     DEFAULT_PROMO_DIALOG_DELAY_MS
+  );
+}
+
+export function getPromoCarouselIntervalMs(): number {
+  return readPositiveInt(
+    process.env.NEXT_PUBLIC_PROMO_CAROUSEL_INTERVAL_MS,
+    DEFAULT_PROMO_CAROUSEL_INTERVAL_MS
   );
 }
 

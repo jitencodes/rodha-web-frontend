@@ -14,6 +14,18 @@ Format:
 
 ---
 
+### 2026-12-24 — Vertical promo carousels and Meta pixel phase 1
+- **Decision:** Fetch all promotional-banner vertical groups in the website layout, then pick the group in the client from `/category/:slug` or the preference cookie. Rotate multiple banners on an env interval. Hide the dialog when the matching group is missing. Send `promotionalBannerId` on contact only after the BFF confirms the banner’s `websiteCategoryId` matches the enquiry. Meta `content_category` comes from the package vertical (IPMAT stays IPMAT) and is omitted when unknown. Free enrolments send `FreeCourse`, not `Purchase`. Customer matching uses profile + guest checkout fields, including state (`st`).
+- **Rationale:** The public GET is now an array of groups, layout does not refetch on client navigation, and Meta was counting free enrolments and mis-tagging IPMAT as MBA. Contact 400s if the banner vertical does not match.
+- **Alternatives considered:** Fetch `?slug=` per page (layout would miss client nav); show MBA banners on home with no preference; default missing category to MBA.
+- **Consequences:** Home with no selected exam shows no promo. Phase 2 CAPI, ViewContent, and InitiateCheckout params stay deferred. Browser Purchase/FreeCourse already send `eventID` so a later server event can match.
+
+### 2026-12-24 — Show student refunds on My Orders
+- **Decision:** Map student-safe `refunds[]` and `payments[].refundedAmount` from existing student order reads. Treat an order as refunded when `refunds.length > 0` or any payment `status` is `REFUNDED`. Keep invoice download because the order stays `PAID`. Hide Retry delivery after a refund. Admin refund actions and enrollment refund blocks stay in the admin app.
+- **Rationale:** The FE guide says My Orders is where the student reads a refund after the package leaves ACTIVE enrollments. Student payloads omit admin name and Graphy unassign fields.
+- **Alternatives considered:** Change the order status chip only; wait for a dedicated student refund page.
+- **Consequences:** Dashboard My Orders preview also shows Refunded. INITIATED / FAILED refunds still mark the order Refunded, with the refund status in the details block.
+
 ### 2026-12-23 — Public header desktop chrome starts at 1280px
 - **Decision:** Show website desktop nav and CTAs from `xl` (1280px). Below that, use the compact header (logo, search, account, hamburger). Account/Login opens on click/tap; hover is mouse-only. Keep `.site-header` solid with no `backdrop-filter`, and paint header clusters with unlayered CSS fallbacks.
 - **Rationale:** Desktop header items collide around 1024px. Tablets do not reliably open hover/`focus-within` menus. A 1280×712 Chrome viewport still fits the desktop row; 1280 at 125% zoom is a 1024 CSS viewport, which now gets the compact header instead of a colliding desktop row.

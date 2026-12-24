@@ -47,6 +47,14 @@ export function parseLeadPayload(body: unknown): {
   const examYear = asTrimmedString(raw.examYear);
   const message = asTrimmedString(raw.message);
   const sourcePath = asTrimmedString(raw.sourcePath);
+  const promotionalBannerRaw =
+    typeof raw.promotionalBannerId === "number"
+      ? String(raw.promotionalBannerId)
+      : asTrimmedString(raw.promotionalBannerId);
+  const promotionalBannerId =
+    promotionalBannerRaw && /^\d+$/.test(promotionalBannerRaw)
+      ? promotionalBannerRaw
+      : undefined;
 
   if (raw.formType === "newsletter") {
     if (!email) return { ok: false, error: "Email is required." };
@@ -97,6 +105,7 @@ export function parseLeadPayload(body: unknown): {
       examYear,
       message,
       sourcePath,
+      promotionalBannerId,
     },
   };
 }

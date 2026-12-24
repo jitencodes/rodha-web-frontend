@@ -55,7 +55,7 @@ export default async function AccountOrdersPage({
           My Orders
         </h1>
         <p className="mt-1 text-body-sm text-[var(--account-text-muted)]">
-          Track purchases, payment status, and invoices.
+          Track purchases, payment status, refunds, and invoices.
         </p>
       </header>
       {orders ? (

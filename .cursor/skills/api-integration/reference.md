@@ -84,4 +84,8 @@ Video (`videoYoutubeLink`) wins when both video and `mediaUrl` exist. Home + cat
 
 ## Contact POST
 
-Browser posts to `POST /api/leads`. Route Handler calls `POST api/website/contact` with collected fields only (`fullName`, `countryCode`, `phone`, optional `email` / `websiteCategoryId` / `message`). Newsletter stays SMTP-only. SMTP also notifies ops after a successful CMS submit.
+Browser posts to `POST /api/leads`. Route Handler calls `POST api/website/contact` with collected fields only (`fullName`, `countryCode`, `phone`, optional `email` / `websiteCategoryId` / `message` / `examYear` / `promotionalBannerId`). Send `promotionalBannerId` only when that live banner’s `websiteCategoryId` matches the enquiry. Newsletter stays SMTP-only. SMTP also notifies ops after a successful CMS submit.
+
+## Promotional banners
+
+`GET api/website/promotional-banner` returns `data[]` of `{ websiteCategoryId, websiteCategoryName, websiteCategorySlug, banners[] }`. Empty is `[]`. Optional `slug` / `websiteCategoryId` query. Fetch all groups in the website layout; the dialog picks the current vertical client-side and rotates `banners[]`. Hide when the array is empty or the matching group is missing.

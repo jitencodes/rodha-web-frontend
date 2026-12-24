@@ -1,17 +1,61 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Lottie } from "lottie-react";
-import { trackMetaPurchase } from "@/components/providers/MetaPixel";
+import { useAtomValue } from "jotai";
+import {
+  setMetaUserData,
+  trackMetaFreeCourse,
+  trackMetaPurchase,
+} from "@/components/providers/MetaPixel";
+import { categoriesAtom } from "@/lib/store/categories";
+import { userAtom } from "@/lib/store/user";
+import { customerFromAuthUser, metaContentCategory } from "@/lib/tracking/meta-user";
 import { consumePendingPurchase } from "@/lib/tracking/purchase";
 
 export default function CheckoutSuccessPage() {
+  const user = useAtomValue(userAtom);
+  const categories = useAtomValue(categoriesAtom);
+  const firedRef = useRef(false);
+
   useEffect(() => {
+    if (firedRef.current) return;
     const purchase = consumePendingPurchase();
     if (!purchase) return;
-    trackMetaPurchase(purchase.value, purchase.currency);
-  }, []);
+    firedRef.current = true;
+
+    const fromUser = customerFromAuthUser(user);
+    const fromCheckout = purchase.customer;
+    setMetaUserData({
+      email: fromCheckout?.email || fromUser.email,
+      phone: fromCheckout?.phone || fromUser.phone,
+      firstName: fromCheckout?.firstName || fromUser.firstName,
+      lastName: fromCheckout?.lastName || fromUser.lastName,
+      state: fromCheckout?.state || fromUser.state,
+      id: fromCheckout?.id || fromUser.id,
+    });
+
+    const extra = {
+      content_name: purchase.content_name,
+      content_ids: purchase.content_ids,
+      content_category:
+        purchase.content_category ||
+        metaContentCategory(purchase.websiteCategoryId, categories),
+    };
+
+    if (purchase.value > 0) {
+      trackMetaPurchase(
+        purchase.value,
+        purchase.currency,
+        purchase.transaction_id,
+        extra
+      );
+      return;
+    }
+
+    trackMetaFreeCourse(purchase.transaction_id, extra);
+  }, [categories, user]);
 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 py-10 text-center">

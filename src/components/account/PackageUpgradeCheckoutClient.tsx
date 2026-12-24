@@ -42,7 +42,9 @@ import type {
   CheckoutVerifyResponse,
 } from "@/lib/checkout/types";
 import { getSupportMailto } from "@/lib/constants";
+import { categoriesAtom } from "@/lib/store/categories";
 import { userAtom } from "@/lib/store/user";
+import { buildPendingPurchase } from "@/lib/tracking/pending-purchase";
 import { storePendingPurchase } from "@/lib/tracking/purchase";
 import { readStoredUtm } from "@/lib/tracking/utm";
 import { cn } from "@/lib/utils";
@@ -103,6 +105,7 @@ export function PackageUpgradeCheckoutClient({
   const [couponPending, setCouponPending] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const authUser = useAtomValue(userAtom);
+  const categories = useAtomValue(categoriesAtom);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   /** Razorpay took the payment but verification failed: block a second payment. */
@@ -211,14 +214,25 @@ export function PackageUpgradeCheckoutClient({
     verified?: CheckoutVerifyResponse
   ) {
     const orderId = verified?.orderId ?? checkout.orderId;
-    storePendingPurchase({
-      transaction_id:
-        verified?.orderNumber ||
-        checkout.orderNumber ||
-        (typeof orderId === "number" ? String(orderId) : ""),
-      value: verified?.payableAmount ?? checkout.payableAmount ?? payableNow,
-      currency: checkout.currency || "INR",
-    });
+    storePendingPurchase(
+      buildPendingPurchase({
+        transactionId:
+          verified?.orderNumber ||
+          checkout.orderNumber ||
+          (typeof orderId === "number" ? String(orderId) : ""),
+        value: verified?.payableAmount ?? checkout.payableAmount ?? payableNow,
+        currency: checkout.currency || "INR",
+        contentName: quote.targetTitle,
+        packageId: quote.targetPackageId,
+        websiteCategoryId: quote.websiteCategoryId,
+        categories,
+        user: authUser,
+        email: checkout.prefill?.email,
+        phone: checkout.prefill?.contact,
+        fullName: checkout.prefill?.name,
+        state: authUser?.state?.name,
+      })
+    );
     router.push("/account/checkout/success");
     router.refresh();
   }

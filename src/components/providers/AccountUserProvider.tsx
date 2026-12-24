@@ -7,7 +7,9 @@ import { userHasState } from "@/lib/api/modules/auth/mapper";
 import type { AuthUserViewModel } from "@/lib/api/modules/auth/types";
 import { detectCurrentState } from "@/lib/geo/detect-current-state";
 import { getGoogleMapsApiKey } from "@/lib/constants";
+import { setMetaUserData } from "@/components/providers/MetaPixel";
 import { detectedLocationAtom, userAtom } from "@/lib/store/user";
+import { customerFromAuthUser } from "@/lib/tracking/meta-user";
 
 function HydrateUser({
   user,
@@ -20,6 +22,7 @@ function HydrateUser({
 
   useEffect(() => {
     setUser(user);
+    if (user) setMetaUserData(customerFromAuthUser(user));
   }, [user, setUser]);
 
   return <>{children}</>;

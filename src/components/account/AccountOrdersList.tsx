@@ -2,7 +2,11 @@ import Image from "next/image";
 import { OrderInvoiceButton } from "@/components/account/OrderInvoiceButton";
 import { OrderRetryDelivery } from "@/components/account/OrderRetryDelivery";
 import { ClampTooltip } from "@/components/ui/ClampTooltip";
-import type { AccountOrder, AccountPaymentStatus } from "@/lib/account/types";
+import type {
+  AccountOrder,
+  AccountOrderRefund,
+  AccountPaymentStatus,
+} from "@/lib/account/types";
 import { COURSE_IMAGE_FALLBACK } from "@/lib/constants";
 import { cn, formatPrice } from "@/lib/utils";
 import { ACCOUNT_ORDERS_PAGE_COPY } from "@/data/account/orders";
@@ -76,6 +80,59 @@ function OrderAddons({ order }: { order: AccountOrder }) {
   );
 }
 
+function refundHeadline(order: AccountOrder): string {
+  const amount = order.refundedAmount ?? 0;
+  if (amount > 0) return `Refunded ${formatPrice(amount)}`;
+  const first = order.refunds?.[0];
+  if (first?.amountLabel) return `Refunded ${first.amountLabel}`;
+  return "Refunded";
+}
+
+function OrderRefundRow({ refund }: { refund: AccountOrderRefund }) {
+  const meta = [
+    refund.statusLabel,
+    refund.createdAtLabel,
+    refund.razorpayRefundId,
+  ].filter(Boolean);
+
+  return (
+    <li className="text-caption text-[var(--account-text-muted)]">
+      <span className="font-medium text-[var(--account-text-secondary)]">
+        Refunded {refund.amountLabel}
+      </span>
+      {meta.length > 0 ? ` · ${meta.join(" · ")}` : null}
+      {refund.reason ? (
+        <p className="mt-0.5 text-[var(--account-text-muted)]">{refund.reason}</p>
+      ) : null}
+    </li>
+  );
+}
+
+/** Refund block on a refunded order (`refunds[]` or payment `REFUNDED`). */
+function OrderRefunds({ order }: { order: AccountOrder }) {
+  if (order.paymentStatus !== "refunded") return null;
+  const refunds = order.refunds ?? [];
+
+  return (
+    <div
+      className="mt-2 space-y-1 border-l-2 border-[var(--account-status-refunded-text)]/40 pl-3"
+      aria-label="Refund details"
+    >
+      {refunds.length > 0 ? (
+        <ul className="space-y-1.5">
+          {refunds.map((refund) => (
+            <OrderRefundRow key={refund.id} refund={refund} />
+          ))}
+        </ul>
+      ) : (
+        <p className="text-caption font-medium text-[var(--account-text-secondary)]">
+          {refundHeadline(order)}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function ProductCell({ order }: { order: AccountOrder }) {
   const thumbnail = order.thumbnail?.trim() || COURSE_IMAGE_FALLBACK;
   return (
@@ -103,6 +160,7 @@ function ProductCell({ order }: { order: AccountOrder }) {
         </div>
       </div>
       <OrderAddons order={order} />
+      <OrderRefunds order={order} />
       {order.deliveryFailed ? <OrderRetryDelivery orderId={order.id} /> : null}
     </div>
   );
