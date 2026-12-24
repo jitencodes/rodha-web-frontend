@@ -27,6 +27,12 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function asPositiveInt(value: unknown): number | null {
+  const id =
+    typeof value === "number" ? value : Number.parseInt(String(value ?? ""), 10);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 function asNumber(value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string") {
@@ -404,8 +410,7 @@ export function mapPackageDetail(
   return {
     course,
     packageId: card.packageId,
-    websiteCategoryId:
-      typeof data.websiteCategoryId === "number" ? data.websiteCategoryId : null,
+    websiteCategoryId: asPositiveInt(data.websiteCategoryId),
     isSelfEnrolled: card.isSelfEnrolled,
     addons: mapCarrierAddons(data),
     groups: mapPackageCommunityRefs(data.groups),

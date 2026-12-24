@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-23 (header tap login + 1280 chrome)
+**Last updated:** 2026-12-24 (vertical promo carousels + Meta pixel phase 1)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -8,6 +8,10 @@ Update this file after every meaningful implementation task.
 ---
 
 ## Completed
+
+- **Vertical promotional banners + Meta pixel phase 1 (2026-12-24):** Public `GET api/website/promotional-banner` now maps vertical groups `{ websiteCategoryId, websiteCategoryName, websiteCategorySlug, banners[] }` (empty `[]`). The site promo dialog picks the matching vertical from `/category/:slug` or the preference cookie, rotates `banners[]` on `NEXT_PUBLIC_PROMO_CAROUSEL_INTERVAL_MS` (default 5000), and stays hidden when that group is missing. Contact leads send `promotionalBannerId` only when the banner belongs to the enquiry vertical (`/api/leads` verifies against live groups). Meta pixel phase 1: paid orders fire `Purchase` with `eventID purchase_<orderId>`; free enrolments fire custom `FreeCourse` with `eventID free_<orderId>` and no GTM purchase at value 0. Advanced matching (`em`/`ph`/`fn`/`ln`/`st`/`external_id`) uses logged-in profile plus guest checkout name/email/mobile/state. Purchase/FreeCourse include `content_name`, `content_ids` (package id) and `content_category` from the **package** `websiteCategoryId` (IPMAT stays IPMAT; missing vertical is omitted, never defaulted to MBA). Phase 2 (Conversions API, ViewContent, InitiateCheckout params) is deferred.
+
+- **Student order refund details (2026-12-24):** Per `docs/FE_INTEGRATION_REFUND_DETAILS.md` and `docs/Rodha_Refund_Details_FE.postman_collection.json`. `GET api/website/student/orders` and `/orders/:id` now map student-safe `refunds[]` and `payments[].refundedAmount`. My Orders shows **Refunded** when `refunds.length > 0` or a payment is `REFUNDED` (order itself stays `PAID`), plus amount, status, date, Razorpay id, and reason. Dashboard preview uses the same Refunded badge. Invoice stays available on the paid order; Retry delivery is hidden after a refund. Admin enrollment/order refund UIs are out of this website repo. Refunded packages still leave Manage Packages (ACTIVE only).
 
 - **Header tap Login + compact chrome below 1280 (2026-12-23):** Account/Login opens on click/tap (hover remains mouse-only). Public desktop nav/CTAs start at `xl` (1280px); below that the compact header keeps logo, search, account, and hamburger. Sticky header is solid `#191919` without `backdrop-filter`. Unlayered CSS fallback paints header clusters if utility breakpoints fail. Verified locally at 1280×712 (full desktop header), 1024×712 (compact header + Login tap), and tablet widths.
 
@@ -397,7 +401,8 @@ Update this file after every meaningful implementation task.
 - [x] Dynamic category landings `/category/[category_slug]`
 - [x] Login `/login` + Signup `/signup`
 - [x] Student account pages (`/account/*`) — dashboard, courses, test-series, cart, orders, profile, settings
-- [x] Promo dialog (`api/website/promotional-banner`)
+- [x] Promo dialog (`api/website/promotional-banner` vertical groups + carousel)
+- [ ] Meta Conversions API Purchase + ViewContent / InitiateCheckout params (pixel phase 2)
 
 ### Integrations
 - [x] Homepage + layout CMS APIs (announcements, categories, Get Home) — SSR-first

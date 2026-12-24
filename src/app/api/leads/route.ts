@@ -4,6 +4,8 @@ import {
   resolveWebsiteCategoryId,
   submitContact,
 } from "@/lib/api/modules/contact/service";
+import { promotionalBannerIdForCategory } from "@/lib/api/modules/promotional-banner/mapper";
+import { getPromotionalBannerGroups } from "@/lib/api/modules/promotional-banner/service";
 import { ApiError } from "@/lib/api/types";
 import { parseLeadPayload } from "@/lib/email/parse-lead";
 import { sendLeadNotificationEmail } from "@/lib/email/send";
@@ -68,6 +70,13 @@ export async function POST(request: Request) {
 
   try {
     const websiteCategoryId = await resolveWebsiteCategoryId(payload.examId);
+    const promotionalBannerId = payload.promotionalBannerId
+      ? promotionalBannerIdForCategory(
+          await getPromotionalBannerGroups(),
+          payload.promotionalBannerId,
+          websiteCategoryId
+        )
+      : undefined;
     await submitContact({
       name: payload.name,
       phone: payload.phone,
@@ -75,6 +84,7 @@ export async function POST(request: Request) {
       websiteCategoryId,
       message: contactMessage(payload),
       examYear: payload.examYear,
+      promotionalBannerId,
     });
   } catch (error) {
     console.error("[api/leads] CMS contact POST failed:", error);

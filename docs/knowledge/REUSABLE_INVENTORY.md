@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-12-23 (Header click/tap Login; compact chrome below 1280)
+**Last updated:** 2026-12-24 (Vertical promo carousels + Meta pixel helpers)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -54,7 +54,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | SessionExpiryWatcher | `../providers/SessionExpiryWatcher.tsx` (client timer from `rodha_session_exp` JWT exp cookie → session-expired logout) |
 | AccountManagePackagesToolbar | `../account/AccountManagePackagesToolbar.tsx` (search + graphyCategories / graphySubCategory1 filters for `/account/packages`) |
 | PromotionalBanner | `PromotionalBanner.tsx` (API announcements; 3D flip; countdown when `endAt`) |
-| PromoDialog | `PromoDialog.tsx` (once per 24h; `promotional-banner` API; IMAGE→link; VIDEO thumbnail→autoplay 1.5s; lead form when logged out) |
+| PromoDialog | `PromoDialog.tsx` (once per 24h; vertical `promotional-banner` groups; carousel interval; IMAGE→link; VIDEO thumbnail→autoplay 1.5s; lead form when logged out) |
 | PurchaseToast | `PurchaseToast.tsx` (bottom-left recent purchases shown one at a time, loops; auto-close + gap from env; 24h after manual close) |
 | GlobalSearchDialog | `GlobalSearchDialog.tsx` (Ctrl/Cmd+K; quick links; entity-type filters; shimmer/stale-result loading; per-session result cache) |
 | SiteFrame | `SiteFrame.tsx` (public `(website)` layout only; hides marketing chrome on `/login` and `/signup`) |
@@ -284,9 +284,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | WelcomeBanner | `WelcomeBanner.tsx` (dashboard greeting + orange name + illustration) |
 | AccountSectionHeader | `AccountSectionHeader.tsx` (section title + View All link) |
 | LearningProgressCard | `LearningProgressCard.tsx` (donut + completed/in-progress/not-started) |
-| OrdersPreviewCard | `OrdersPreviewCard.tsx` (dashboard My Orders preview) |
+| OrdersPreviewCard | `OrdersPreviewCard.tsx` (dashboard My Orders preview; Refunded badge when the order was refunded) |
 | QuickLinksCard | `QuickLinksCard.tsx` (dashboard quick links) |
-| AccountOrdersList | `AccountOrdersList.tsx` (desktop table + mobile cards; payment/order status badges) |
+| AccountOrdersList | `AccountOrdersList.tsx` (desktop table + mobile cards; payment status badges; refund amount/status/date/reason when the order was refunded) |
 | AccountProfilePanel | `AccountProfilePanel.tsx` (avatar summary, Complete registration / View Profile, email + mobile verify, state pencil, change password) |
 | CartPageClient | `CartPageClient.tsx` (cart/coupon state, recommended rail) |
 | CartItemCard | `CartItemCard.tsx` (line item + remove) |
@@ -339,6 +339,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | api contact | `api/modules/contact/*` | CMS contact POST (proxied by `/api/leads`) |
 | api auth | `api/modules/auth/*` | Student signup/login/google; session mapped; cookie set in Route Handlers |
 | api notifications | `api/modules/notifications/*` | Student list + FCM register/unregister; BFF `/api/account/notifications`, `/api/account/fcm-token` |
+| api student orders | `api/modules/student/orders/*` | My Orders list/detail; maps `refunds[]` + `payments[].refundedAmount` |
 | api home | `api/modules/home/*` | Get Home service + homepage view-model mapper |
 | content-listings | `content-listings.ts` | Shared listing query and pagination query for results, testimonials, stories, and resources |
 | course-filters | `course-filters.ts` | Course type chips/dropdowns + paid/free helpers (`isCourseFree`, `isTestSeriesFree`) |
@@ -351,7 +352,11 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | account cart totals | `account/cart-totals.ts` | `computeCartTotals` / `formatCartMoney` for cart summary |
 | account pagination | `account/pagination.ts` | `paginateItems`, `parseCoursesTab` (continue/buy + aliases), page size 6 |
 | course content filters | `account/course-content-filters.ts` | Quick Action types (incl. assignments), `parseQuickActionType`, completion/live/result/sort enums + labels |
-| submit-lead | `submit-lead.ts` | Client helper → `POST /api/leads` |
+| submit-lead | `submit-lead.ts` | Client helper → `POST /api/leads` (optional `promotionalBannerId`) |
+| api promotional-banner | `api/modules/promotional-banner/*` | Vertical groups + `mapPromotionalBannerGroups` / `promotionalBannerIdForCategory` |
+| tracking purchase | `tracking/purchase.ts`, `tracking/pending-purchase.ts` | Pending checkout payload + once-per-order GTM purchase (paid only) |
+| tracking meta-user | `tracking/meta-user.ts` | Advanced matching fields + package-vertical `content_category` (IPMAT stays IPMAT) |
+| MetaPixel | `components/providers/MetaPixel.tsx`, `MetaUserSync.tsx` | Pixel bootstrap, `setMetaUserData`, `trackMetaPurchase` / `trackMetaFreeCourse` |
 | faculty-icons | `faculty-icons.tsx` | `FacultyIcon` — maps JSON icon keys to `react-icons` glyphs |
 | initials | `initials.ts` | `getInitials(name)` for avatar fallbacks |
 | structured-data | `structured-data.ts` | Server-rendered JSON-LD helpers (Organization, WebSite, Breadcrumb, FAQ, Person, BlogPosting, Course, WebPage, CollectionPage, DiscussionForumPosting) |

@@ -103,7 +103,7 @@ export interface PackageCommunityRefApi {
 
 export interface PackageDetailApi extends PackageListItemApi {
   /** Website vertical (MBA = 1, …) — drives `x-website-category-id` on student APIs. */
-  websiteCategoryId?: number | null;
+  websiteCategoryId?: number | string | null;
   description?: string | null;
   duration?: string | null;
   mode?: string | null;

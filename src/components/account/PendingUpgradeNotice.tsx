@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useAtomValue } from "jotai";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,9 @@ import type {
   CheckoutVerifyResponse,
 } from "@/lib/checkout/types";
 import { getSupportMailto } from "@/lib/constants";
+import { categoriesAtom } from "@/lib/store/categories";
+import { userAtom } from "@/lib/store/user";
+import { buildPendingPurchase } from "@/lib/tracking/pending-purchase";
 import { storePendingPurchase } from "@/lib/tracking/purchase";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +50,8 @@ export function PendingUpgradeNotice({
   className,
 }: PendingUpgradeNoticeProps) {
   const router = useRouter();
+  const authUser = useAtomValue(userAtom);
+  const categories = useAtomValue(categoriesAtom);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   /** Resume impossible (409): only Cancel is offered. */
@@ -129,12 +135,21 @@ export function PendingUpgradeNotice({
         return;
       }
 
-      storePendingPurchase({
-        transaction_id:
-          verified.orderNumber || data.orderNumber || String(pending.orderId),
-        value: verified.payableAmount ?? data.payableAmount ?? pending.payableAmount,
-        currency: data.currency || pending.currency,
-      });
+      storePendingPurchase(
+        buildPendingPurchase({
+          transactionId:
+            verified.orderNumber || data.orderNumber || String(pending.orderId),
+          value:
+            verified.payableAmount ?? data.payableAmount ?? pending.payableAmount,
+          currency: data.currency || pending.currency,
+          contentName: pending.targetTitle || sourceTitle,
+          packageId: pending.targetPackageId,
+          websiteCategoryId,
+          categories,
+          user: authUser,
+          state: authUser?.state?.name,
+        })
+      );
       router.push("/account/checkout/success");
       router.refresh();
     } catch (err) {

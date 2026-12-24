@@ -114,6 +114,23 @@ export interface AccountOrder {
   addonsOnly?: boolean;
   /** Paid, but a course or add-on could not be given (retry available). */
   deliveryFailed?: boolean;
+  /** Student-safe refunds from `GET /student/orders`. Empty when none. */
+  refunds?: AccountOrderRefund[];
+  /** Sum of `payments[].refundedAmount`, or refund amounts when payments omit it. */
+  refundedAmount?: number;
+}
+
+/** Student-safe refund shown on My Orders. */
+export interface AccountOrderRefund {
+  id: string;
+  amount: number;
+  amountLabel: string;
+  currency: string;
+  status: string;
+  statusLabel: string;
+  razorpayRefundId?: string;
+  reason?: string;
+  createdAtLabel: string;
 }
 
 export interface CartItemMeta {

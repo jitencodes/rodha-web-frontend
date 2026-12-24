@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 
 import { DropdownSelect } from "@/components/ui/DropdownSelect";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
+import { useSelectedWebsiteCategory } from "@/hooks/useSelectedWebsiteCategory";
 import type { WebsiteCategoryViewModel } from "@/lib/api/modules/categories/types";
-import type { PromotionalBannerViewModel } from "@/lib/api/modules/promotional-banner/types";
+import type {
+  PromotionalBannerGroupViewModel,
+  PromotionalBannerViewModel,
+} from "@/lib/api/modules/promotional-banner/types";
 import { examYearSelectOptions } from "@/data/account/profile-options";
 import {
   isBlockedPhoneKey,
@@ -28,22 +33,64 @@ import { cn } from "@/lib/utils";
 const VIDEO_AUTOPLAY_DELAY_MS = 1500;
 
 interface PromoDialogProps {
-  popup: PromotionalBannerViewModel | null;
+  groups: PromotionalBannerGroupViewModel[];
   delayMs: number;
+  intervalMs: number;
   isLoggedIn: boolean;
   categories: WebsiteCategoryViewModel[];
 }
 
+function categorySlugFromPath(pathname: string): string | null {
+  const match = pathname.match(/^\/category\/([^/]+)/);
+  return match?.[1]?.trim().toLowerCase() || null;
+}
+
+function bannersForVertical(
+  groups: PromotionalBannerGroupViewModel[],
+  categoryId: number | null,
+  slug: string | null
+): PromotionalBannerViewModel[] {
+  if (groups.length === 1 && groups[0]?.websiteCategoryId == null) {
+    return groups[0].banners;
+  }
+  const match = groups.find((group) => {
+    if (slug && group.websiteCategorySlug === slug) return true;
+    if (categoryId != null && group.websiteCategoryId === categoryId) return true;
+    return false;
+  });
+  return match?.banners ?? [];
+}
+
 export function PromoDialog({
-  popup,
+  groups,
   delayMs,
+  intervalMs,
   isLoggedIn,
   categories,
 }: PromoDialogProps) {
+  const pathname = usePathname();
+  const pathSlug = categorySlugFromPath(pathname);
+  const { selectedId, hasPreference } = useSelectedWebsiteCategory({
+    pathnameSlug: pathSlug,
+  });
+  const verticalKey = `${pathSlug ?? ""}:${pathSlug || hasPreference ? selectedId : ""}`;
+  const banners = bannersForVertical(
+    groups,
+    pathSlug || hasPreference ? selectedId : null,
+    pathSlug
+  );
   const [open, setOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [carouselKey, setCarouselKey] = useState(verticalKey);
+  if (carouselKey !== verticalKey) {
+    setCarouselKey(verticalKey);
+    setIndex(0);
+  }
+  const safeIndex = banners.length ? index % banners.length : 0;
+  const popup = banners[safeIndex] ?? null;
 
   useEffect(() => {
-    if (!popup || wasStoredWithinDay(PROMO_SHOWN_KEY)) return;
+    if (banners.length === 0 || wasStoredWithinDay(PROMO_SHOWN_KEY)) return;
     let timer = 0;
     const schedule = () => {
       timer = window.setTimeout(() => {
@@ -58,7 +105,15 @@ export function PromoDialog({
     };
     schedule();
     return () => window.clearTimeout(timer);
-  }, [popup, delayMs]);
+  }, [banners.length, delayMs]);
+
+  useEffect(() => {
+    if (!open || banners.length < 2) return;
+    const timer = window.setInterval(() => {
+      setIndex((current) => (current + 1) % banners.length);
+    }, intervalMs);
+    return () => window.clearInterval(timer);
+  }, [open, banners.length, intervalMs]);
 
   if (!open || !popup) return null;
 
@@ -98,9 +153,34 @@ export function PromoDialog({
             !isLoggedIn && "lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,0.9fr)]"
           )}
         >
-          <PromoMedia popup={popup} />
+          <div className="relative">
+            <PromoMedia key={popup.id} popup={popup} />
+            {banners.length > 1 ? (
+              <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+                {banners.map((banner, bannerIndex) => (
+                  <button
+                    key={banner.id}
+                    type="button"
+                    aria-label={`Show promotion ${bannerIndex + 1}`}
+                    aria-current={bannerIndex === safeIndex}
+                    onClick={() => setIndex(bannerIndex)}
+                    className={cn(
+                      "size-2.5 rounded-full",
+                      bannerIndex === safeIndex
+                        ? "bg-white ring-1 ring-black/40"
+                        : "bg-white/60 ring-1 ring-black/25"
+                    )}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
           {!isLoggedIn ? (
-            <PromoLeadForm categories={categories} onSuccess={close} />
+            <PromoLeadForm
+              categories={categories}
+              banner={popup}
+              onSuccess={close}
+            />
           ) : null}
         </div>
       </div>
@@ -185,9 +265,11 @@ function PromoMedia({ popup }: { popup: PromotionalBannerViewModel }) {
 
 function PromoLeadForm({
   categories,
+  banner,
   onSuccess,
 }: {
   categories: WebsiteCategoryViewModel[];
+  banner: PromotionalBannerViewModel;
   onSuccess: () => void;
 }) {
   const yearOptions = useMemo(() => examYearSelectOptions(), []);
@@ -223,6 +305,11 @@ function PromoLeadForm({
 
     setLoading(true);
     setErrorMessage("");
+    const selectedCategoryId = Number.parseInt(exam, 10);
+    const bannerMatchesVertical =
+      banner.websiteCategoryId != null &&
+      Number.isFinite(selectedCategoryId) &&
+      selectedCategoryId === banner.websiteCategoryId;
     const result = await submitLead({
       formType: "lead-capture",
       name: name.trim(),
@@ -230,6 +317,7 @@ function PromoLeadForm({
       email: email.trim(),
       exam,
       examYear,
+      promotionalBannerId: bannerMatchesVertical ? banner.id : undefined,
     });
     setLoading(false);
     if (!result.ok) {

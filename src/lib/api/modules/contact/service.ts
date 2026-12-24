@@ -39,6 +39,7 @@ export async function submitContact(input: {
   websiteCategoryId?: number;
   message?: string;
   examYear?: string;
+  promotionalBannerId?: number;
 }): Promise<ContactSubmitViewModel> {
   const body = mapContactRequest(input);
   const data = await apiPost<ContactSubmitApi, typeof body>(PATH, body);

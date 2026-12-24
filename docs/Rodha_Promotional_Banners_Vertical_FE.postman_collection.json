@@ -1,0 +1,445 @@
+{
+  "info": {
+    "name": "Rodha Promotional Banners Vertical (FE)",
+    "description": "Vertical-scoped promotional banners with multi-active carousels. Each request includes example responses. Guide: docs/FE_INTEGRATION_PROMOTIONAL_BANNERS_VERTICAL.md",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Public GET grouped banners",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "WEBSITE",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/promotional-banner",
+        "description": "**Purpose:** Load live promotional banners grouped by vertical for carousels.\n\n**When to call:** Website home / vertical landing.\n\n**Who:** Public. No auth.\n\n**Response:** `data` is an array of `{ websiteCategoryId, websiteCategoryName, websiteCategorySlug, banners[] }`. Empty is `[]`."
+      },
+      "response": [
+        {
+          "name": "200 grouped carousels",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/promotional-banner"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banners fetched successfully\",\n  \"data\": [\n    {\n      \"websiteCategoryId\": 1,\n      \"websiteCategoryName\": \"CAT\",\n      \"websiteCategorySlug\": \"cat\",\n      \"banners\": [\n        {\n          \"id\": 10,\n          \"title\": \"CAT 2026 Early Bird\",\n          \"mediaType\": \"IMAGE\",\n          \"mediaUrl\": \"https://cdn.example.com/promo-cat.png\",\n          \"videoYoutubeLink\": null,\n          \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n          \"endDate\": \"2026-12-31T00:00:00.000+05:30\",\n          \"link\": \"https://rodha.co.in/courses\"\n        },\n        {\n          \"id\": 11,\n          \"title\": \"CAT Scholarship Week\",\n          \"mediaType\": \"VIDEO\",\n          \"mediaUrl\": null,\n          \"videoYoutubeLink\": \"https://www.youtube.com/watch?v=dQw4w9WgXcQ\",\n          \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n          \"endDate\": null,\n          \"link\": \"https://rodha.co.in/scholarship\"\n        }\n      ]\n    },\n    {\n      \"websiteCategoryId\": 2,\n      \"websiteCategoryName\": \"MBA\",\n      \"websiteCategorySlug\": \"mba\",\n      \"banners\": [\n        {\n          \"id\": 12,\n          \"title\": \"MBA Intake\",\n          \"mediaType\": \"IMAGE\",\n          \"mediaUrl\": \"https://cdn.example.com/promo-mba.png\",\n          \"videoYoutubeLink\": null,\n          \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n          \"endDate\": null,\n          \"link\": \"https://rodha.co.in/mba\"\n        }\n      ]\n    }\n  ]\n}"
+        },
+        {
+          "name": "200 no live banners",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/promotional-banner"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banners fetched successfully\",\n  \"data\": []\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Public GET one vertical by slug",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "WEBSITE",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/promotional-banner?slug=cat",
+        "description": "**Purpose:** Load the carousel for one vertical.\n\n**Query:** `slug` or `websiteCategoryId`. Both must match if sent together."
+      },
+      "response": [
+        {
+          "name": "200 CAT carousel",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/promotional-banner?slug=cat"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banners fetched successfully\",\n  \"data\": [\n    {\n      \"websiteCategoryId\": 1,\n      \"websiteCategoryName\": \"CAT\",\n      \"websiteCategorySlug\": \"cat\",\n      \"banners\": [\n        {\n          \"id\": 10,\n          \"title\": \"CAT 2026 Early Bird\",\n          \"mediaType\": \"IMAGE\",\n          \"mediaUrl\": \"https://cdn.example.com/promo-cat.png\",\n          \"videoYoutubeLink\": null,\n          \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n          \"endDate\": \"2026-12-31T00:00:00.000+05:30\",\n          \"link\": \"https://rodha.co.in/courses\"\n        }\n      ]\n    }\n  ]\n}"
+        },
+        {
+          "name": "404 unknown slug",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/promotional-banner?slug=unknown"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": false,\n  \"message\": \"Category not found\",\n  \"errors\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Admin create banner (multipart)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/promotional-banners",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "websiteCategoryId", "value": "1", "type": "text" },
+            { "key": "title", "value": "CAT 2026 Early Bird", "type": "text" },
+            { "key": "mediaType", "value": "IMAGE", "type": "text" },
+            { "key": "startDate", "value": "2026-10-01", "type": "text" },
+            { "key": "endDate", "value": "2026-12-31", "type": "text" },
+            { "key": "link", "value": "https://rodha.co.in/courses", "type": "text" },
+            { "key": "isActive", "value": "true", "type": "text" },
+            { "key": "media", "type": "file", "src": [] }
+          ]
+        },
+        "description": "**Purpose:** Create a vertical-scoped banner. `websiteCategoryId` is required. Activating this banner does not deactivate others.\n\n**Who:** Admin / sub-admin (`read_promotional_banners` + `write_promotional_banners`)."
+      },
+      "response": [
+        {
+          "name": "201 created",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}api/website/admin/promotional-banners"
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banner created successfully\",\n  \"data\": {\n    \"id\": 10,\n    \"websiteCategoryId\": 1,\n    \"title\": \"CAT 2026 Early Bird\",\n    \"mediaType\": \"IMAGE\",\n    \"mediaUrl\": \"https://cdn.example.com/promo-cat.png\",\n    \"videoYoutubeLink\": null,\n    \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n    \"endDate\": \"2026-12-31T00:00:00.000+05:30\",\n    \"link\": \"https://rodha.co.in/courses\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-24T10:50:00.000+05:30\",\n    \"updatedAt\": \"2026-12-24T10:50:00.000+05:30\",\n    \"createdBy\": \"admin-uuid\",\n    \"updatedBy\": \"admin-uuid\",\n    \"websiteCategory\": {\n      \"id\": 1,\n      \"name\": \"CAT\",\n      \"slug\": \"cat\"\n    }\n  }\n}"
+        },
+        {
+          "name": "400 missing websiteCategoryId",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}api/website/admin/promotional-banners"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": false,\n  \"message\": \"Validation failed\",\n  \"errors\": {\n    \"websiteCategoryId\": [\n      \"Invalid input: expected number, received undefined\"\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Admin list by vertical",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/promotional-banners?page=1&limit=10&websiteCategoryId=1",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Paginated admin list, optionally filtered by `websiteCategoryId`. Each row includes `websiteCategory`."
+      },
+      "response": [
+        {
+          "name": "200 list",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/admin/promotional-banners?page=1&limit=10&websiteCategoryId=1"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banners fetched successfully\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": 10,\n        \"websiteCategoryId\": 1,\n        \"title\": \"CAT 2026 Early Bird\",\n        \"mediaType\": \"IMAGE\",\n        \"mediaUrl\": \"https://cdn.example.com/promo-cat.png\",\n        \"videoYoutubeLink\": null,\n        \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n        \"endDate\": \"2026-12-31T00:00:00.000+05:30\",\n        \"link\": \"https://rodha.co.in/courses\",\n        \"isActive\": true,\n        \"createdAt\": \"2026-12-24T10:50:00.000+05:30\",\n        \"updatedAt\": \"2026-12-24T10:50:00.000+05:30\",\n        \"createdBy\": \"admin-uuid\",\n        \"updatedBy\": \"admin-uuid\",\n        \"websiteCategory\": {\n          \"id\": 1,\n          \"name\": \"CAT\",\n          \"slug\": \"cat\"\n        }\n      }\n    ],\n    \"pagination\": {\n      \"page\": 1,\n      \"limit\": 10,\n      \"total\": 1,\n      \"totalPages\": 1\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Admin get by id",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/promotional-banners/10",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "**Purpose:** Admin banner detail, including `websiteCategory`."
+      },
+      "response": [
+        {
+          "name": "200 detail",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/admin/promotional-banners/10"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banner fetched successfully\",\n  \"data\": {\n    \"id\": 10,\n    \"websiteCategoryId\": 1,\n    \"title\": \"CAT 2026 Early Bird\",\n    \"mediaType\": \"IMAGE\",\n    \"mediaUrl\": \"https://cdn.example.com/promo-cat.png\",\n    \"videoYoutubeLink\": null,\n    \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n    \"endDate\": \"2026-12-31T00:00:00.000+05:30\",\n    \"link\": \"https://rodha.co.in/courses\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-24T10:50:00.000+05:30\",\n    \"updatedAt\": \"2026-12-24T10:50:00.000+05:30\",\n    \"createdBy\": \"admin-uuid\",\n    \"updatedBy\": \"admin-uuid\",\n    \"websiteCategory\": {\n      \"id\": 1,\n      \"name\": \"CAT\",\n      \"slug\": \"cat\"\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Admin update banner (multipart)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/promotional-banners/10",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "websiteCategoryId", "value": "1", "type": "text" },
+            { "key": "title", "value": "CAT 2026 Early Bird", "type": "text" },
+            { "key": "mediaType", "value": "IMAGE", "type": "text" },
+            { "key": "startDate", "value": "2026-10-01", "type": "text" },
+            { "key": "endDate", "value": "", "type": "text" },
+            { "key": "link", "value": "https://rodha.co.in/courses", "type": "text" },
+            { "key": "isActive", "value": "true", "type": "text" }
+          ]
+        },
+        "description": "**Purpose:** Update a banner. `websiteCategoryId` is required. IMAGE can omit `media` to keep the existing file."
+      },
+      "response": [
+        {
+          "name": "200 updated",
+          "originalRequest": {
+            "method": "PUT",
+            "url": "{{baseUrl}}api/website/admin/promotional-banners/10"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banner updated successfully\",\n  \"data\": {\n    \"id\": 10,\n    \"websiteCategoryId\": 1,\n    \"title\": \"CAT 2026 Early Bird\",\n    \"mediaType\": \"IMAGE\",\n    \"mediaUrl\": \"https://cdn.example.com/promo-cat.png\",\n    \"videoYoutubeLink\": null,\n    \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n    \"endDate\": null,\n    \"link\": \"https://rodha.co.in/courses\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-24T10:50:00.000+05:30\",\n    \"updatedAt\": \"2026-12-24T11:00:00.000+05:30\",\n    \"createdBy\": \"admin-uuid\",\n    \"updatedBy\": \"admin-uuid\",\n    \"websiteCategory\": {\n      \"id\": 1,\n      \"name\": \"CAT\",\n      \"slug\": \"cat\"\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "7. Admin update status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/promotional-banners/10/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isActive\": true\n}"
+        },
+        "description": "**Purpose:** Activate or deactivate one banner. Other banners stay as they are."
+      },
+      "response": [
+        {
+          "name": "200 activated",
+          "originalRequest": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}api/website/admin/promotional-banners/10/status"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banner status updated successfully\",\n  \"data\": {\n    \"id\": 10,\n    \"websiteCategoryId\": 1,\n    \"title\": \"CAT 2026 Early Bird\",\n    \"mediaType\": \"IMAGE\",\n    \"mediaUrl\": \"https://cdn.example.com/promo-cat.png\",\n    \"videoYoutubeLink\": null,\n    \"startDate\": \"2026-10-01T00:00:00.000+05:30\",\n    \"endDate\": \"2026-12-31T00:00:00.000+05:30\",\n    \"link\": \"https://rodha.co.in/courses\",\n    \"isActive\": true,\n    \"createdAt\": \"2026-12-24T10:50:00.000+05:30\",\n    \"updatedAt\": \"2026-12-24T11:01:00.000+05:30\",\n    \"createdBy\": \"admin-uuid\",\n    \"updatedBy\": \"admin-uuid\",\n    \"websiteCategory\": {\n      \"id\": 1,\n      \"name\": \"CAT\",\n      \"slug\": \"cat\"\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "8. Admin bulk update status",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "x-source",
+            "value": "ADMIN_WEB",
+            "type": "text"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}api/website/admin/promotional-banners/status",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminAccessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"ids\": [10, 11],\n  \"isActive\": true\n}"
+        },
+        "description": "**Purpose:** Activate or deactivate multiple banners. `isActive: true` may include more than one id."
+      },
+      "response": [
+        {
+          "name": "200 bulk activated",
+          "originalRequest": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}api/website/admin/promotional-banners/status"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Promotional banner status updated successfully\",\n  \"data\": {\n    \"updatedCount\": 2,\n    \"ids\": [10, 11],\n    \"isActive\": true\n  }\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/rodha/"
+    },
+    {
+      "key": "adminAccessToken",
+      "value": ""
+    }
+  ]
+}

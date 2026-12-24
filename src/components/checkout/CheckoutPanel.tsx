@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "next/link";
+import { useAtomValue } from "jotai";
 import { CouponAppliedOverlay } from "@/components/account/CouponAppliedOverlay";
 import { DiscountRequestCta } from "@/components/account/discount-requests/DiscountRequestCta";
 import { AddonPicker } from "@/components/checkout/AddonPicker";
@@ -17,6 +18,7 @@ import { formatCartMoney } from "@/lib/account/cart-totals";
 import { fireCouponConfetti } from "@/lib/checkout/coupon-confetti";
 import type { CheckoutSession } from "@/lib/checkout/types";
 import { getSupportMailto } from "@/lib/constants";
+import { categoriesAtom } from "@/lib/store/categories";
 import { cn } from "@/lib/utils";
 
 type CheckoutPanelProps = {
@@ -24,9 +26,11 @@ type CheckoutPanelProps = {
   /** `page` = two columns · `drawer` = one scrolling column with a pay footer. */
   layout: "page" | "drawer";
   onPaid: () => void;
-  /** State / mobile the buyer typed in the guest form. */
+  /** State / mobile / name / email the buyer typed in the guest form. */
   knownStateName?: string | null;
   knownMobile?: string;
+  knownFullName?: string;
+  knownEmail?: string;
   /** Tells the drawer not to close mid-payment. */
   onBusyChange?: (busy: boolean) => void;
   /** Keeps the coupon celebration from replaying each time the drawer opens. */
@@ -40,10 +44,21 @@ export function CheckoutPanel({
   onPaid,
   knownStateName,
   knownMobile,
+  knownFullName,
+  knownEmail,
   onBusyChange,
   celebratedCodeRef,
 }: CheckoutPanelProps) {
-  const checkout = useCheckout({ initialSession, onPaid });
+  const categories = useAtomValue(categoriesAtom);
+  const checkout = useCheckout({
+    initialSession,
+    onPaid,
+    categories,
+    knownStateName,
+    knownMobile,
+    knownFullName,
+    knownEmail,
+  });
   const {
     session,
     paying,

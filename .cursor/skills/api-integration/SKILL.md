@@ -22,6 +22,8 @@ Default reference for all website API work. Read Postman first; type real payloa
 - Archive courses: `docs/api-collection/Rodha_Archive_Courses_FE.postman_collection.json`
 - Email / mobile verification + soft-block: `docs/api-collection/Rodha_Email_Verification_SoftBlock.postman_collection.json`, `Rodha_Mobile_Verification_SoftBlock.postman_collection.json`
 - Guest purchase: `docs/api-collection/Rodha CR Single page Purchase Flow.postman_collection.json` (`api/auth/purchase/*`)
+- Refund details: `docs/Rodha_Refund_Details_FE.postman_collection.json` + `docs/FE_INTEGRATION_REFUND_DETAILS.md` (`refunds[]` / `payments[].refundedAmount` on student orders)
+- Promotional banners: `docs/Rodha_Promotional_Banners_Vertical_FE.postman_collection.json` + `docs/FE_INTEGRATION_PROMOTIONAL_BANNERS_VERTICAL.md` (public GET is vertical groups with `banners[]`)
 - Envelope: `{ success, message, data }`
 - Public GETs use `x-source` from `NEXT_PUBLIC_API_SOURCE` (optional `API_KEY` → `x-api-key` when set)
 - Base URL: `NEXT_PUBLIC_API_BASE_URL` with trailing slash (Postman `{{baseUrl}}`)
@@ -88,6 +90,7 @@ No barrel `index.ts`. Import from explicit paths.
 | `NEXT_PUBLIC_API_SOURCE` | `x-source` header |
 | `NEXT_PUBLIC_ANNOUNCEMENT_INTERVAL_MS` | Banner flip interval (default 8000) |
 | `NEXT_PUBLIC_PROMO_DIALOG_DELAY_MS` | Delay before the promo dialog opens (default 2500) |
+| `NEXT_PUBLIC_PROMO_CAROUSEL_INTERVAL_MS` | Interval between promo dialog carousel slides (default 5000) |
 | `NEXT_PUBLIC_PURCHASE_TOAST_MS` | Recent-purchase toast auto-close (default 10000) |
 | `NEXT_PUBLIC_PURCHASE_TOAST_GAP_MS` | Pause before the next recent-purchase toast (default 5000) |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google Identity Services OAuth Web client id (auth screen) |
@@ -111,7 +114,7 @@ If a secret key must never reach the browser, proxy through a Route Handler.
 | about | `GET api/website/about` | `/about` — banner, journeys, stacks, galleries |
 | team | `GET api/website/team` | `/team` — banner, featuredFaculty, galleries |
 | legal | `GET api/website/legal-pages?pageType=` | Privacy / Terms / Refund / Disclaimer HTML + TOC from headings |
-| contact | `POST api/website/contact` | Route Handler `/api/leads` for contact, counselling, lead-capture |
+| contact | `POST api/website/contact` | Route Handler `/api/leads` for contact, counselling, lead-capture; optional `promotionalBannerId` only when it belongs to the enquiry `websiteCategoryId` |
 | auth | `POST api/auth/user/signup` | `/api/auth/signup` (requires `stateId`) |
 | auth | `POST api/auth/user/login` | `/api/auth/login` (`is_web: true`) |
 | auth | `POST api/auth/user/google` | `/api/auth/google` (`idToken`, `is_web: true`) |
@@ -134,7 +137,7 @@ If a secret key must never reach the browser, proxy through a Route Handler.
 | student/cart | `POST cart/items` (`addonIds`), `PATCH` / `DELETE cart/items/:id` | Checkout session + add-ons via `/api/checkout/session`, `/api/checkout/addons`, `/api/checkout/promocode` (all return `mapCheckoutCart`) |
 | auth/purchase | `POST api/auth/purchase/identify`, `email-otp/resend`, `email-otp/verify` | Guest checkout in `CheckoutDrawer` via `/api/auth/purchase/*` |
 | student | `POST orders/:id/retry-fulfill` | My Orders, Retry delivery |
-| student | `GET api/website/student/orders` | My Orders |
+| student | `GET api/website/student/orders` and `/orders/:id` | My Orders; map student-safe `refunds[]` and `payments[].refundedAmount`. Show Refunded when `refunds.length > 0` or payment `REFUNDED` (order stays `PAID`) |
 | student/cart | `GET api/website/student/packages/:id/promocodes` + `PATCH .../cart/items/:id` | Checkout Available offers (`mapCheckoutPromocodeOptions`) + coupon box: `{ code }` typed or `{ promocodeId }` listed / `null` remove, via `/api/checkout/promocode` (keeps 400/409) |
 | student/discount-requests | `GET .../discount-requests/config`, `/current?packageId=`, list, `/:id`, `/:id/files/:fileId`; `POST` submit / `/:id/resubmit` (multipart) | `DiscountRequestCta` (course purchase card + checkout), `DiscountRequestDialog`, dashboard `DiscountRequestsSection`; BFF `/api/discount-requests/*` |
 | student | `GET api/website/student/profile` + `PATCH .../password` | My Profile |
@@ -144,7 +147,7 @@ If a secret key must never reach the browser, proxy through a Route Handler.
 | testimonials | `GET api/website/testimonials` | `/testimonials` |
 | student-results | `GET api/website/student-results` | `/results` |
 | resources | `GET api/website/resources` | `/resources` (`general=true` for the general category) |
-| promotional-banner | `GET api/website/promotional-banner` | Site promo dialog (date window; IMAGE/VIDEO + link); hidden when empty |
+| promotional-banner | `GET api/website/promotional-banner` | Site promo dialog: `data[]` vertical groups with `banners[]` carousel; pick by path slug or preference cookie; hidden when empty / no matching group |
 | recent-purchases | `GET api/website/recent-purchases` | `data.items[]` → bottom-left purchase toast, shown sequentially; package items link to `/courses/{itemSlug}`; hidden when empty |
 
 Student promocode / discount / checkout calls send `x-website-category-id` (`src/lib/api/website-category.ts`; `apiGet` and mutations take `headers`): the package `websiteCategoryId` when the call is about a package, else the default `1`. BFF field errors: `bffErrorResponse` (`src/lib/http/bff-response.ts`) returns `{ ok:false, error, errors:{ field: msg } }` with the API status.
@@ -153,7 +156,7 @@ Soft-block: HTTP 201 + `success: false` + `errors.code` (`EMAIL_VERIFICATION_REQ
 
 Authenticated GETs/mutations use `accessToken` via httpOnly cookie + BFF or RSC `apiGet(..., { accessToken })`.
 
-Checkout sends `channel: "WEB"` and header `x-channel: WEB`. Contact POST includes optional `examYear`.
+Checkout sends `channel: "WEB"` and header `x-channel: WEB`. Contact POST includes optional `examYear` and `promotionalBannerId`.
 
 Gaps: `docs/graphy-api-requirements.txt`, `docs/api-requirements-website-ui.md`
 
