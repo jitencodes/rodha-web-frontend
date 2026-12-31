@@ -76,7 +76,11 @@ Live detail payload is `{ faculty, packages }` (not a flat faculty record). Unwr
 
 ## Banners (shared)
 
-Video (`videoYoutubeLink`) wins when both video and `mediaUrl` exist. Home + category keep Typewriter for highlights; about / team / faculty listing use the first highlight.
+Video (`videoYoutubeLink`) wins when both video and `mediaUrl` exist. Home + category keep Typewriter for highlights; about / team / faculty listing use the first highlight. Reads accept `overline`/`eyebrow` and `titleHighlights`/`highlight`.
+
+## Course listing banner (`GET api/website/course-banner`)
+
+`/courses` loads the selected vertical hero. Render eyebrow, title, highlight, description, and image or YouTube in the existing listing layout. Hide the hero when `banner` is null, inactive, or the request fails. Ignore CTA, stacks, and package headings on this page.
 
 ## Legal
 

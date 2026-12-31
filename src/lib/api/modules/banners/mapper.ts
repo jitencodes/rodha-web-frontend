@@ -2,6 +2,7 @@ import type {
   BannerCtaViewModel,
   BannerListItemViewModel,
   BannerStackViewModel,
+  CourseListingBannerViewModel,
   WebsiteBannerApi,
   WebsiteBannerViewModel,
 } from "@/lib/api/modules/banners/types";
@@ -205,11 +206,14 @@ export function mapWebsiteBanner(
     extractYoutubeId(banner.videoYoutubeLink) || extractYoutubeId(mediaUrl);
   const videoUrl =
     !videoId && isDirectVideoUrl(mediaUrl, banner.mediaType) ? mediaUrl : null;
+  const titleHighlights = normalizeTitleHighlights(banner.titleHighlights);
+  const highlightFallback = normalizeTitleHighlights(banner.highlight);
 
   return {
-    overline: banner.overline?.trim() || null,
+    overline: banner.overline?.trim() || banner.eyebrow?.trim() || null,
     title,
-    titleHighlights: normalizeTitleHighlights(banner.titleHighlights),
+    titleHighlights:
+      titleHighlights.length > 0 ? titleHighlights : highlightFallback,
     description: banner.description?.trim() || null,
     videoId,
     videoUrl,
@@ -221,5 +225,27 @@ export function mapWebsiteBanner(
     stacks: normalizeStacks(banner.stacks),
     listItems: normalizeListItems(banner.listItems),
     ctas: normalizeBannerCtas(banner.cats),
+  };
+}
+
+/**
+ * Courses listing hero: eyebrow, title, highlight, description, and
+ * image or YouTube. CTA / stacks / package headings are ignored.
+ */
+export function mapCourseListingBanner(
+  banner: WebsiteBannerApi | null | undefined
+): CourseListingBannerViewModel | null {
+  const mapped = mapWebsiteBanner(banner);
+  if (!mapped) return null;
+
+  const highlight = mapped.titleHighlights.join(" ").trim() || null;
+
+  return {
+    eyebrow: mapped.overline,
+    title: mapped.title,
+    highlight,
+    description: mapped.description,
+    videoId: mapped.videoId,
+    imageUrl: mapped.videoId ? null : mapped.imageUrl,
   };
 }

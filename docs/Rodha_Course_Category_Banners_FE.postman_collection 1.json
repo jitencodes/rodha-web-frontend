@@ -1,0 +1,236 @@
+{
+  "info": {
+    "name": "Rodha Course Category Banners (FE)",
+    "description": "Category-wise course listing CMS banners (Course - MBA, Course - IPMAT, …). Same fields as home/category banners: overline/eyebrow, title, titleHighlights/highlight, description, package headings, media, CTA, stacks. Guide: docs/FE_INTEGRATION_COURSE_CATEGORY_BANNERS.md\nImport with Rodha Local. Set adminAccessToken.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/rodha/" },
+    { "key": "adminAccessToken", "value": "" },
+    { "key": "categorySlug", "value": "mba" },
+    { "key": "categoryId", "value": "2" },
+    { "key": "bannerId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Admin GET banner page options",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+        },
+        "url": "{{baseUrl}}api/website/admin/banners/page-options",
+        "description": "**Purpose:** Banner page picker, including course listing pages.\n\n**Who:** Admin with `read_banners` + `write_banners`.\n\n**Response:** `staticPages`, `categories`, and new `coursePages[]` with `pageKey` `course-{slug}` and label `Course - {name}`."
+      },
+      "response": [
+        {
+          "name": "200 page options with coursePages",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/admin/banners/page-options"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Banner page options fetched successfully\",\n  \"data\": {\n    \"staticPages\": [\n      { \"pageKey\": \"home\", \"label\": \"Home\", \"type\": \"static\" },\n      { \"pageKey\": \"about\", \"label\": \"About\", \"type\": \"static\" },\n      { \"pageKey\": \"faculty\", \"label\": \"Faculty\", \"type\": \"static\" },\n      { \"pageKey\": \"team\", \"label\": \"Team\", \"type\": \"static\" }\n    ],\n    \"categories\": [\n      {\n        \"pageKey\": \"mba\",\n        \"label\": \"MBA Entrance\",\n        \"type\": \"category\",\n        \"categoryId\": 2,\n        \"name\": \"MBA\",\n        \"slug\": \"mba\"\n      }\n    ],\n    \"coursePages\": [\n      {\n        \"pageKey\": \"course-mba\",\n        \"label\": \"Course - MBA\",\n        \"type\": \"course\",\n        \"categoryId\": 2,\n        \"name\": \"MBA\",\n        \"slug\": \"mba\"\n      },\n      {\n        \"pageKey\": \"course-ipmat\",\n        \"label\": \"Course - IPMAT\",\n        \"type\": \"course\",\n        \"categoryId\": 3,\n        \"name\": \"IPMAT\",\n        \"slug\": \"ipmat\"\n      }\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "2. Admin POST create course banner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200 || pm.response.code === 201) {",
+              "  const json = pm.response.json();",
+              "  if (json.data?.id) pm.collectionVariables.set('bannerId', String(json.data.id));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "pageKey", "value": "course-{{categorySlug}}", "type": "text" },
+            { "key": "overline", "value": "MBA", "type": "text", "description": "Eyebrow. Alias: eyebrow" },
+            { "key": "title", "value": "MBA Courses", "type": "text" },
+            { "key": "titleHighlights", "value": "[\"CAT\",\"XAT\"]", "type": "text", "description": "Highlight strings JSON array. Aliases: highlight, highlights" },
+            { "key": "description", "value": "Live and recorded MBA entrance batches.", "type": "text" },
+            { "key": "packageHeading", "value": "Choose a package", "type": "text" },
+            { "key": "packageSubHeading", "value": "Live + recorded", "type": "text" },
+            { "key": "redirectUrl", "value": "https://rodha.com/mba", "type": "text" },
+            { "key": "telUrl", "value": "tel:+919876543210", "type": "text" },
+            { "key": "whatsappUrl", "value": "https://wa.me/919876543210", "type": "text" },
+            { "key": "isActive", "value": "true", "type": "text" },
+            { "key": "videoYoutubeLink", "value": "", "type": "text" },
+            { "key": "media", "type": "file", "src": [] }
+          ]
+        },
+        "url": "{{baseUrl}}api/website/admin/banners",
+        "description": "**Purpose:** Create the Courses listing banner for one category.\n\n**Body:** multipart. `pageKey` must be `course-{categorySlug}` from `coursePages`. Same fields as other CMS banners: `overline` (alias `eyebrow`), `title`, `titleHighlights` (aliases `highlight` / `highlights`), `description`, package headings, CTA URLs, and `media` or `videoYoutubeLink`.\n\n**Errors:** `409` if a banner already exists for that page; `400` if the category is inactive or the page key is invalid."
+      },
+      "response": [
+        {
+          "name": "201 created",
+          "originalRequest": {
+            "method": "POST",
+            "url": "{{baseUrl}}api/website/admin/banners"
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Banner created successfully\",\n  \"data\": {\n    \"id\": 21,\n    \"pageKey\": \"course-mba\",\n    \"mediaType\": \"IMAGE\",\n    \"mediaUrl\": \"https://cdn.example.com/course-mba.jpg\",\n    \"videoYoutubeLink\": null,\n    \"redirectUrl\": \"https://rodha.com/mba\",\n    \"telUrl\": \"tel:+919876543210\",\n    \"whatsappUrl\": \"https://wa.me/919876543210\",\n    \"brochureUrl\": null,\n    \"overline\": \"MBA\",\n    \"eyebrow\": \"MBA\",\n    \"title\": \"MBA Courses\",\n    \"titleHighlights\": [\"CAT\", \"XAT\"],\n    \"highlight\": [\"CAT\", \"XAT\"],\n    \"description\": \"Live and recorded MBA entrance batches.\",\n    \"packageHeading\": \"Choose a package\",\n    \"packageSubHeading\": \"Live + recorded\",\n    \"stacks\": null,\n    \"listItems\": null,\n    \"cats\": null,\n    \"isActive\": true\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "3. Admin PUT update course banner",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "x-source", "value": "Postman", "type": "text" }],
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{adminAccessToken}}", "type": "string" }]
+        },
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "overline", "value": "MBA Entrance", "type": "text" },
+            { "key": "title", "value": "MBA Courses", "type": "text" },
+            { "key": "titleHighlights", "value": "[\"CAT\",\"XAT\",\"SNAP\"]", "type": "text" },
+            { "key": "description", "value": "Updated MBA course listing hero.", "type": "text" },
+            { "key": "packageHeading", "value": "Choose a package", "type": "text" },
+            { "key": "packageSubHeading", "value": "Live + recorded", "type": "text" },
+            { "key": "redirectUrl", "value": "https://rodha.com/mba", "type": "text" },
+            { "key": "isActive", "value": "true", "type": "text" },
+            { "key": "videoYoutubeLink", "value": "", "type": "text" }
+          ]
+        },
+        "url": "{{baseUrl}}api/website/admin/banners/{{bannerId}}",
+        "description": "**Purpose:** Update the course listing banner. `pageKey` cannot change. Send the same text fields as home banners, including eyebrow (`overline`), description, and highlights (`titleHighlights`)."
+      },
+      "response": [
+        {
+          "name": "200 updated",
+          "originalRequest": {
+            "method": "PUT",
+            "url": "{{baseUrl}}api/website/admin/banners/21"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Banner updated successfully\",\n  \"data\": {\n    \"id\": 21,\n    \"pageKey\": \"course-mba\",\n    \"mediaType\": \"IMAGE\",\n    \"mediaUrl\": \"https://cdn.example.com/course-mba.jpg\",\n    \"videoYoutubeLink\": null,\n    \"redirectUrl\": \"https://rodha.com/mba\",\n    \"telUrl\": null,\n    \"whatsappUrl\": null,\n    \"brochureUrl\": null,\n    \"overline\": \"MBA Entrance\",\n    \"eyebrow\": \"MBA Entrance\",\n    \"title\": \"MBA Courses\",\n    \"titleHighlights\": [\"CAT\", \"XAT\", \"SNAP\"],\n    \"highlight\": [\"CAT\", \"XAT\", \"SNAP\"],\n    \"description\": \"Updated MBA course listing hero.\",\n    \"packageHeading\": \"Choose a package\",\n    \"packageSubHeading\": \"Live + recorded\",\n    \"stacks\": null,\n    \"listItems\": null,\n    \"cats\": null,\n    \"isActive\": true\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "4. Public GET course banner by slug",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-source", "value": "WEBSITE", "type": "text" }],
+        "url": "{{baseUrl}}api/website/course-banner?slug={{categorySlug}}",
+        "description": "**Purpose:** Load the Courses listing hero for one category.\n\n**Who:** Public. No auth.\n\n**Query:** `slug` (category slug) and/or `categoryId`. At least one is required. Both must match if sent together.\n\n**Response:** `{ category, banner }`. `banner` includes the same fields as home/category banners (`overline`/`eyebrow`, `titleHighlights`/`highlight`, `description`, media, CTA, …). `banner` is `null` when none is active."
+      },
+      "response": [
+        {
+          "name": "200 banner present",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/course-banner?slug=mba"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Course banner fetched successfully\",\n  \"data\": {\n    \"category\": { \"id\": 2, \"name\": \"MBA\", \"title\": \"MBA Entrance\", \"slug\": \"mba\" },\n    \"banner\": {\n      \"id\": 21,\n      \"pageKey\": \"course-mba\",\n      \"mediaType\": \"IMAGE\",\n      \"mediaUrl\": \"https://cdn.example.com/course-mba.jpg\",\n      \"videoYoutubeLink\": null,\n      \"redirectUrl\": \"https://rodha.com/mba\",\n      \"telUrl\": null,\n      \"whatsappUrl\": null,\n      \"brochureUrl\": null,\n      \"overline\": \"MBA\",\n      \"eyebrow\": \"MBA\",\n      \"title\": \"MBA Courses\",\n      \"titleHighlights\": [\"CAT\", \"XAT\"],\n      \"highlight\": [\"CAT\", \"XAT\"],\n      \"description\": \"Live and recorded MBA entrance batches.\",\n      \"packageHeading\": \"Choose a package\",\n      \"packageSubHeading\": \"Live + recorded\",\n      \"stacks\": null,\n      \"listItems\": null,\n      \"cats\": null,\n      \"isActive\": true\n    }\n  }\n}"
+        },
+        {
+          "name": "200 no active banner",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/course-banner?slug=mba"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Course banner fetched successfully\",\n  \"data\": {\n    \"category\": { \"id\": 2, \"name\": \"MBA\", \"title\": \"MBA Entrance\", \"slug\": \"mba\" },\n    \"banner\": null\n  }\n}"
+        },
+        {
+          "name": "404 category missing",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/course-banner?slug=unknown"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": false,\n  \"message\": \"Category not found\",\n  \"errors\": null\n}"
+        }
+      ]
+    },
+    {
+      "name": "5. Public GET course banner by categoryId",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-source", "value": "WEBSITE", "type": "text" }],
+        "url": "{{baseUrl}}api/website/course-banner?categoryId={{categoryId}}",
+        "description": "**Purpose:** Same hero lookup using `categoryId`. Response banner includes eyebrow, description, and highlight fields."
+      },
+      "response": [
+        {
+          "name": "200 by categoryId",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/course-banner?categoryId=2"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Course banner fetched successfully\",\n  \"data\": {\n    \"category\": { \"id\": 2, \"name\": \"MBA\", \"title\": \"MBA Entrance\", \"slug\": \"mba\" },\n    \"banner\": {\n      \"id\": 21,\n      \"pageKey\": \"course-mba\",\n      \"mediaType\": \"IMAGE\",\n      \"mediaUrl\": \"https://cdn.example.com/course-mba.jpg\",\n      \"videoYoutubeLink\": null,\n      \"redirectUrl\": \"https://rodha.com/mba\",\n      \"telUrl\": null,\n      \"whatsappUrl\": null,\n      \"brochureUrl\": null,\n      \"overline\": \"MBA\",\n      \"eyebrow\": \"MBA\",\n      \"title\": \"MBA Courses\",\n      \"titleHighlights\": [\"CAT\", \"XAT\"],\n      \"highlight\": [\"CAT\", \"XAT\"],\n      \"description\": \"Live and recorded MBA entrance batches.\",\n      \"packageHeading\": \"Choose a package\",\n      \"packageSubHeading\": \"Live + recorded\",\n      \"stacks\": null,\n      \"listItems\": null,\n      \"cats\": null,\n      \"isActive\": true\n    }\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "6. Public GET courses list includes banner",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "x-source", "value": "WEBSITE", "type": "text" }],
+        "url": "{{baseUrl}}api/website/courses?categoryId={{categoryId}}&page=1&limit=10",
+        "description": "**Purpose:** Category courses listing. `data.banner` is the course-page CMS banner with the same fields as home banners (or `null`). Without `categoryId`, `banner` is `null`.\n\nThis list is viewer-dependent (`isSelfEnrolled`) so it uses `Cache-Control: private, no-store`."
+      },
+      "response": [
+        {
+          "name": "200 list with banner",
+          "originalRequest": {
+            "method": "GET",
+            "url": "{{baseUrl}}api/website/courses?categoryId=2&page=1&limit=10"
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [{ "key": "Content-Type", "value": "application/json; charset=utf-8" }],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Courses fetched successfully\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": 10,\n        \"slug\": \"mba-live\",\n        \"title\": \"MBA Live\",\n        \"bannerImageUrl\": \"https://cdn.example.com/course.png\",\n        \"isSelfEnrolled\": false\n      }\n    ],\n    \"pagination\": { \"page\": 1, \"limit\": 10, \"total\": 1, \"totalPages\": 1 },\n    \"banner\": {\n      \"id\": 21,\n      \"pageKey\": \"course-mba\",\n      \"mediaType\": \"IMAGE\",\n      \"mediaUrl\": \"https://cdn.example.com/course-mba.jpg\",\n      \"videoYoutubeLink\": null,\n      \"redirectUrl\": \"https://rodha.com/mba\",\n      \"telUrl\": null,\n      \"whatsappUrl\": null,\n      \"brochureUrl\": null,\n      \"overline\": \"MBA\",\n      \"eyebrow\": \"MBA\",\n      \"title\": \"MBA Courses\",\n      \"titleHighlights\": [\"CAT\", \"XAT\"],\n      \"highlight\": [\"CAT\", \"XAT\"],\n      \"description\": \"Live and recorded MBA entrance batches.\",\n      \"packageHeading\": \"Choose a package\",\n      \"packageSubHeading\": \"Live + recorded\",\n      \"stacks\": null,\n      \"listItems\": null,\n      \"cats\": null,\n      \"isActive\": true\n    }\n  }\n}"
+        }
+      ]
+    }
+  ]
+}

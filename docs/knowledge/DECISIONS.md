@@ -14,6 +14,12 @@ Format:
 
 ---
 
+### 2026-12-31 — Courses listing hero from course-banner
+- **Decision:** `/courses` fetches `GET api/website/course-banner` with the resolved category `slug` and `categoryId`. The listing hero keeps the existing two-column layout and only shows eyebrow, title, highlight, description, and image or YouTube. CTA, stacks, and package headings are ignored. The hero is omitted when the banner is null, inactive, or the request fails; the packages toolbar then drops its hero overlap and the white section gets top padding.
+- **Rationale:** The listing already scopes packages by `categoryId`. The dedicated banner GET is cacheable and matches the FE guide. The public `/courses` list banner field is not used because this page reads packages, not `api/website/courses`.
+- **Alternatives considered:** Keep the static listing PNG; read `banner` from a courses list payload; fall back to static copy when the API is empty.
+- **Consequences:** Until the backend deploys `course-banner`, production listings hide the hero. Test-series keeps its static listing hero.
+
 ### 2026-12-31 — Contain course-detail carousel overflow on mobile
 - **Decision:** Shared `Carousel` tracks use `min-w-0 w-full max-w-full` and a composited layer so slide overflow stays inside the horizontal scroller. Course hero faculty rows use `min-w-0 max-w-full` so truncated titles can shrink below their nowrap text width.
 - **Rationale:** On package detail, `#package-addons` slides sat outside the track’s containing width and expanded the mobile layout viewport. Long “Taught by” titles did the same because flex items default to `min-width: auto`.
