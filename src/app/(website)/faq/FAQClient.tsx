@@ -76,7 +76,7 @@ export function FAQClient({
       params.delete("search");
     }
 
-    if (nextCategory && nextCategory !== "all") {
+    if (nextCategory) {
       params.set("category", nextCategory);
     } else {
       params.delete("category");

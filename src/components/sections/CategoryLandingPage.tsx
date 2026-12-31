@@ -22,7 +22,9 @@ import { StoriesModal } from "@/components/layout/VideoModal";
 import { SuccessStoriesSection } from "@/components/sections/SuccessStoriesSection";
 import { TestimonialCardV2 } from "@/components/sections/home/Testimonials/TestimonialCardV2";
 import { HomeAppPromotionSection } from "@/components/sections/home/HomeAppPromotionSection";
+import { CategoryFreeResourcesSection } from "@/components/sections/category/CategoryFreeResourcesSection";
 import { CategoryIncludedSection } from "@/components/sections/category/CategoryIncludedSection";
+import type { ResourceViewModel } from "@/lib/api/modules/resources/types";
 import { getCategoryHeroAccentWords } from "@/data/category-landing-defaults";
 import type { PackageFilterOption } from "@/lib/api/modules/packages/types";
 import { categoryBreadcrumbJsonLd, faqPageJsonLd } from "@/lib/structured-data";
@@ -40,6 +42,8 @@ interface CategoryLandingPageProps {
   /** Courses listing link preserving CMS categoryId */
   viewAllCoursesHref?: string;
   isLoggedIn?: boolean;
+  /** Category-scoped free resources shown after success stories. */
+  freeResources?: ResourceViewModel[];
 }
 
 /** Second results row only when both marquees can fill enough cards to scroll. */
@@ -68,6 +72,7 @@ export function CategoryLandingPage({
   activeCourseType = "all",
   viewAllCoursesHref,
   isLoggedIn = false,
+  freeResources = [],
 }: CategoryLandingPageProps) {
   const facultyMembers = category.facultyMembers ?? [];
   const courses = packageCourses ?? [];
@@ -414,6 +419,13 @@ export function CategoryLandingPage({
         subtitle={category.sectionCopy.storiesSubtitle}
         className={sectionSurface(category.sectionThemes.stories)}
         viewAllHref={`/success-stories?category=${category.slug}`}
+      />
+
+      <CategoryFreeResourcesSection
+        resources={freeResources}
+        categoryName={category.name}
+        categorySlug={category.slug}
+        className="bg-section-beige home-on-light"
       />
 
       {category.slug === "ipmat" || category.id === "ipmat" ? (

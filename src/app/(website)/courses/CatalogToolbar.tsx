@@ -492,7 +492,7 @@ function LegacyCatalogToolbar({
     const type = next.type ?? activeType;
     const price = next.price ?? activePrice;
 
-    if (category && category !== "all") {
+    if (category) {
       params.set("category", category);
     }
     const trimmedSearch = search.trim();

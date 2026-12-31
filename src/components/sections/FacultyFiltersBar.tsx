@@ -53,7 +53,7 @@ export function FacultyFiltersBar({
 
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
         <DropdownSelect
-          options={[{ value: "", label: "All Categories" }, ...categoryOptions]}
+          options={[{ value: "all", label: "All Categories" }, ...categoryOptions]}
           value={filters.category}
           onChange={(category) => update({ category, subject: "" })}
           placeholder="All Categories"

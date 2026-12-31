@@ -65,7 +65,7 @@ export function catalogQueryRecord(
 ): Record<string, string> {
   const record: Record<string, string> = {};
 
-  if (query.category && query.category !== "all") {
+  if (query.category) {
     record.category = query.category;
   }
   if (query.query) {

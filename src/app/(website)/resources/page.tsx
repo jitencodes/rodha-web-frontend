@@ -12,6 +12,10 @@ import { RevealGroup } from "@/components/ui/RevealGroup";
 import { getResources } from "@/lib/api/modules/resources/service";
 import { isResourceType } from "@/lib/api/modules/resources/types";
 import { EXTERNAL_URLS } from "@/lib/constants";
+import {
+  getPreferredListingCategorySlug,
+  resolvePublicListingCategorySlug,
+} from "@/lib/api/website-category-preference.server";
 import { listingPaginationQuery, readListingQuery } from "@/lib/content-listings";
 import { buildPageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/structured-data";
@@ -40,7 +44,10 @@ export default async function ResourcesPage({
   searchParams,
 }: ResourcesPageProps) {
   const params = await searchParams;
-  const { category, query, type, currentPage } = readListingQuery(params);
+  const defaultCategory = (await getPreferredListingCategorySlug()) ?? "all";
+  const listingQuery = readListingQuery(params);
+  const category = await resolvePublicListingCategorySlug(params.category);
+  const { query, type, currentPage } = listingQuery;
   const activeType = isResourceType(type) ? type : "all";
   const listing = await getResources({
     page: currentPage,
@@ -53,7 +60,8 @@ export default async function ResourcesPage({
   const total = listing.total;
   const totalPages = listing.totalPages;
   const safePage = listing.page;
-  const isDefaultView = category === "all" && !query && activeType === "all";
+  const isDefaultView =
+    category === defaultCategory && !query && activeType === "all";
 
   return (
     <>

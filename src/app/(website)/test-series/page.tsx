@@ -10,6 +10,11 @@ import { ListingHeroSection } from "@/components/sections/listing/ListingHeroSec
 import { SuccessStoriesSection } from "@/components/sections/SuccessStoriesSection";
 import { Pagination } from "@/components/ui/Pagination";
 import { RevealGroup } from "@/components/ui/RevealGroup";
+import { getSuccessStories } from "@/lib/api/modules/success-stories/service";
+import {
+  getPreferredListingCategorySlug,
+  resolvePublicListingCategorySlug,
+} from "@/lib/api/website-category-preference.server";
 import {
   catalogQueryRecord,
   filterCatalogTestSeries,
@@ -45,8 +50,19 @@ export default async function TestSeriesPage({
   searchParams,
 }: TestSeriesPageProps) {
   const params = await searchParams;
-  const filters = parseCatalogSearchParams(params);
-  const catalog = await getCatalogListings();
+  const defaultCategory = (await getPreferredListingCategorySlug()) ?? "all";
+  const category = await resolvePublicListingCategorySlug(params.category);
+  const filters = {
+    ...parseCatalogSearchParams(params),
+    category,
+  };
+  const [catalog, storiesResult] = await Promise.all([
+    getCatalogListings(),
+    getSuccessStories({
+      category: category !== "all" ? category : undefined,
+      limit: 12,
+    }),
+  ]);
   const filtered = filterCatalogTestSeries(catalog.testSeries, filters);
   const paged = paginateCatalog(filtered, filters.page);
   const queryForPagination = catalogQueryRecord({
@@ -54,7 +70,7 @@ export default async function TestSeriesPage({
     type: "all",
   });
   const isDefaultView =
-    filters.category === "all" &&
+    filters.category === defaultCategory &&
     !filters.query &&
     filters.price === "all";
 
@@ -166,11 +182,11 @@ export default async function TestSeriesPage({
       </section>
 
       <SuccessStoriesSection
-        stories={catalog.stories}
+        stories={storiesResult.items}
         subtitle="They were exactly where you are today — hear their stories, in their own words."
         className="bg-section-beige home-on-light"
       />
-      {catalog.stories.length > 0 ? <StoriesModal /> : null}
+      {storiesResult.items.length > 0 ? <StoriesModal /> : null}
 
       <RevealGroup>
         <CTABandV2Decorative

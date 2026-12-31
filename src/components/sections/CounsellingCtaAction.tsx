@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { CounsellingCtaButton } from "@/components/ui/CounsellingCtaButton";
+import { HashAwareLink } from "@/components/ui/HashAwareLink";
 
 interface CtaAction {
   label: string;
@@ -39,8 +39,8 @@ export function CounsellingCtaAction({ action, className, children }: Counsellin
   }
 
   return (
-    <Link href={action.href} className={className}>
+    <HashAwareLink href={action.href} className={className}>
       {content}
-    </Link>
+    </HashAwareLink>
   );
 }

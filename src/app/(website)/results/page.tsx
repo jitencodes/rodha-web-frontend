@@ -11,6 +11,10 @@ import { Pagination } from "@/components/ui/Pagination";
 import { RevealGroup } from "@/components/ui/RevealGroup";
 import { getStudentResults } from "@/lib/api/modules/student-results/service";
 import { EXTERNAL_URLS } from "@/lib/constants";
+import {
+  getPreferredListingCategorySlug,
+  resolvePublicListingCategorySlug,
+} from "@/lib/api/website-category-preference.server";
 import { listingPaginationQuery, readListingQuery } from "@/lib/content-listings";
 import { buildPageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/structured-data";
@@ -35,7 +39,10 @@ interface ResultsPageProps {
 
 export default async function ResultsPage({ searchParams }: ResultsPageProps) {
   const params = await searchParams;
-  const { category, query, currentPage } = readListingQuery(params);
+  const defaultCategory = (await getPreferredListingCategorySlug()) ?? "all";
+  const listingQuery = readListingQuery(params);
+  const category = await resolvePublicListingCategorySlug(params.category);
+  const { query, currentPage } = listingQuery;
   const listing = await getStudentResults({
     page: currentPage,
     limit: PAGE_SIZE,
@@ -47,7 +54,7 @@ export default async function ResultsPage({ searchParams }: ResultsPageProps) {
   const total = listing.total;
   const totalPages = listing.totalPages;
   const safePage = listing.page;
-  const isDefaultView = category === "all" && !query;
+  const isDefaultView = category === defaultCategory && !query;
 
   return (
     <>

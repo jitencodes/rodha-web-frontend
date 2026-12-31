@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { CategoryLandingPage } from "@/components/sections/CategoryLandingPage";
 import type { CategoryCourseCard } from "@/components/sections/CategoryCoursesSlider";
 import { getCategoryPageDetail } from "@/lib/api/modules/categories/service";
+import { getResources } from "@/lib/api/modules/resources/service";
 import { getAccessToken, getSessionUser } from "@/lib/auth/server-session";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -68,9 +69,15 @@ export default async function CategoryPage({
     getAccessToken(),
   ]);
 
-  const detail = await getCategoryPageDetail(category_slug, {
-    accessToken: accessToken ?? undefined,
-  });
+  const [detail, resourcesListing] = await Promise.all([
+    getCategoryPageDetail(category_slug, {
+      accessToken: accessToken ?? undefined,
+    }),
+    getResources({
+      category: category_slug,
+      limit: 8,
+    }),
+  ]);
 
   if (!detail) {
     notFound();
@@ -107,6 +114,7 @@ export default async function CategoryPage({
           : "/courses"
       }
       isLoggedIn={Boolean(sessionUser)}
+      freeResources={resourcesListing.items}
     />
   );
 }

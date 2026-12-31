@@ -2,11 +2,16 @@
 export interface CourseSortPreset {
   value: string;
   label: string;
-  sortBy: "createdAt" | "price" | "title" | "rating";
-  sortOrder: "asc" | "desc";
+  /** Omitted for the default admin `sortOrder` sequence. */
+  sortBy?: "createdAt" | "price" | "title" | "rating";
+  sortOrder?: "asc" | "desc";
 }
 
 export const COURSE_SORT_PRESETS: CourseSortPreset[] = [
+  {
+    value: "recommended",
+    label: "Recommended",
+  },
   {
     value: "newest",
     label: "Newest",
@@ -39,7 +44,8 @@ export const COURSE_SORT_PRESETS: CourseSortPreset[] = [
   },
 ];
 
-export const DEFAULT_COURSE_SORT = "newest";
+/** Keep the API display/`sortOrder` sequence unless the visitor picks a sort. */
+export const DEFAULT_COURSE_SORT = "recommended";
 
 export function resolveCourseSort(value: string | undefined): CourseSortPreset {
   const match = COURSE_SORT_PRESETS.find((preset) => preset.value === value);

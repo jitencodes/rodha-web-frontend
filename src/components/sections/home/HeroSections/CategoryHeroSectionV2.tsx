@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { HashAwareLink } from "@/components/ui/HashAwareLink";
 import { FileText } from "lucide-react";
 import { FaTelegram } from "react-icons/fa";
 import { cn } from "@/lib/utils";
@@ -96,9 +96,9 @@ function HeroCtaLink({
   }
 
   return (
-    <Link href={href} className={className}>
+    <HashAwareLink href={href} className={className}>
       {cta.label}
-    </Link>
+    </HashAwareLink>
   );
 }
 

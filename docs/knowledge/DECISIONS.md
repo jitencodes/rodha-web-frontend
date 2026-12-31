@@ -14,6 +14,18 @@ Format:
 
 ---
 
+### 2026-12-31 — Contain course-detail carousel overflow on mobile
+- **Decision:** Shared `Carousel` tracks use `min-w-0 w-full max-w-full` and a composited layer so slide overflow stays inside the horizontal scroller. Course hero faculty rows use `min-w-0 max-w-full` so truncated titles can shrink below their nowrap text width.
+- **Rationale:** On package detail, `#package-addons` slides sat outside the track’s containing width and expanded the mobile layout viewport. Long “Taught by” titles did the same because flex items default to `min-width: auto`.
+- **Alternatives considered:** Clip `#package-addons` with `overflow-x-clip` (would hide desktop carousel arrows); rely on page-level `overflow-x: hidden`.
+- **Consequences:** Other carousels inherit the same containment. Arrow buttons stay outside the track on `md+`.
+
+### 2026-12-31 — SSR listing defaults to preferred category
+- **Decision:** Public listings with a category filter resolve a missing `category` query on the server from the preference cookies. Explicit URL values, including `category=all`, win. Visitors with no cookie still see All. Courses keep their existing preferred `categoryId` default (MBA when unset). Default courses sort is Recommended and omits `sortBy`/`sortOrder` so the packages API `sortOrder` sequence is used. Category CTA/hero same-page hashes use `HashAwareLink` so a second click still scrolls when the hash is already present.
+- **Rationale:** Preference is already stored in cookies for SSR. Client-only defaulting would flash All then the preferred list. The CLAT listing order bug was the FE Newest sort (`createdAt desc`), not the packages API.
+- **Alternatives considered:** Redirect every listing to `?category=slug`; apply the default only in client toolbars; keep Newest as the courses default.
+- **Consequences:** Clear filters / visiting the listing path returns the preferred vertical, not All. Category free-resources sections hide when that vertical has no resources.
+
 ### 2026-12-24 — Vertical promo carousels and Meta pixel phase 1
 - **Decision:** Fetch all promotional-banner vertical groups in the website layout, then pick the group in the client from `/category/:slug` or the preference cookie. Rotate multiple banners on an env interval. Hide the dialog when the matching group is missing. Send `promotionalBannerId` on contact only after the BFF confirms the banner’s `websiteCategoryId` matches the enquiry. Meta `content_category` comes from the package vertical (IPMAT stays IPMAT) and is omitted when unknown. Free enrolments send `FreeCourse`, not `Purchase`. Customer matching uses profile + guest checkout fields, including state (`st`).
 - **Rationale:** The public GET is now an array of groups, layout does not refetch on client navigation, and Meta was counting free enrolments and mis-tagging IPMAT as MBA. Contact 400s if the banner vertical does not match.

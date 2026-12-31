@@ -22,7 +22,7 @@ const OPTIONS = [
 
 function typeHref(type: string, category: string, query: string) {
   const params = new URLSearchParams();
-  if (category && category !== "all") params.set("category", category);
+  if (category) params.set("category", category);
   if (query) params.set("q", query);
   if (type !== "all") params.set("type", type);
   const qs = params.toString();
