@@ -38,9 +38,9 @@ export function CourseDetailsCurriculumSection({
   const availableCount = addons.filter((addon) => addon.selectable).length;
 
   return (
-    <section className={cn("space-y-10 md:space-y-12", className)}>
+    <section className={cn("min-w-0 max-w-full space-y-10 md:space-y-12", className)}>
       {addons.length > 0 ? (
-        <div id="package-addons" className="scroll-mt-24">
+        <div id="package-addons" className="min-w-0 max-w-full scroll-mt-24">
           <SectionHeaderV2
             badge="ADD-ONS"
             title="Available Add-ons"

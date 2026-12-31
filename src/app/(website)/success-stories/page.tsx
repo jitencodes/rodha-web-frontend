@@ -12,6 +12,10 @@ import { Pagination } from "@/components/ui/Pagination";
 import { RevealGroup } from "@/components/ui/RevealGroup";
 import { getSuccessStories } from "@/lib/api/modules/success-stories/service";
 import { EXTERNAL_URLS } from "@/lib/constants";
+import {
+  getPreferredListingCategorySlug,
+  resolvePublicListingCategorySlug,
+} from "@/lib/api/website-category-preference.server";
 import { listingPaginationQuery, readListingQuery } from "@/lib/content-listings";
 import { buildPageMetadata } from "@/lib/seo";
 import { breadcrumbJsonLd, collectionPageJsonLd } from "@/lib/structured-data";
@@ -37,7 +41,10 @@ export default async function SuccessStoriesPage({
   searchParams,
 }: SuccessStoriesPageProps) {
   const params = await searchParams;
-  const { category, query, currentPage } = readListingQuery(params);
+  const defaultCategory = (await getPreferredListingCategorySlug()) ?? "all";
+  const listingQuery = readListingQuery(params);
+  const category = await resolvePublicListingCategorySlug(params.category);
+  const { query, currentPage } = listingQuery;
   const listing = await getSuccessStories({
     page: currentPage,
     limit: PAGE_SIZE,
@@ -48,7 +55,7 @@ export default async function SuccessStoriesPage({
   const total = listing.total;
   const totalPages = listing.totalPages;
   const safePage = listing.page;
-  const isDefaultView = category === "all" && !query;
+  const isDefaultView = category === defaultCategory && !query;
 
   return (
     <>

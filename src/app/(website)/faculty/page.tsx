@@ -9,6 +9,7 @@ import { FacultyListingClient } from "./FacultyListingClient";
 import { getFacultyPage } from "@/lib/api/modules/faculty/service";
 import { getActiveCategories } from "@/lib/api/modules/categories/service";
 import { getActiveSubjects } from "@/lib/api/modules/subjects/service";
+import { resolvePublicListingCategoryId } from "@/lib/api/website-category-preference.server";
 import {
   FACULTY_ITEMS_PER_PAGE,
   type FacultySortKey,
@@ -45,7 +46,7 @@ interface FacultyPageProps {
 export default async function FacultyPage({ searchParams }: FacultyPageProps) {
   const params = await searchParams;
   const query = params.q?.trim() || "";
-  const category = params.category?.trim() || "";
+  const category = await resolvePublicListingCategoryId(params.category);
   const subject = params.subject?.trim() || "";
   const sort = SORT_KEYS.includes(params.sort as FacultySortKey)
     ? (params.sort as FacultySortKey)
@@ -67,7 +68,7 @@ export default async function FacultyPage({ searchParams }: FacultyPageProps) {
 
   const filters: FacultyFiltersState = {
     query,
-    category,
+    category: category || "all",
     subject,
     sort,
   };
@@ -128,6 +129,12 @@ export default async function FacultyPage({ searchParams }: FacultyPageProps) {
         totalPages={totalPages}
         currentPage={safePage}
         filters={filters}
+        scrollToList={Boolean(
+          params.q?.trim() ||
+            params.category?.trim() ||
+            params.subject?.trim() ||
+            (params.page && params.page !== "1")
+        )}
         categoryOptions={categoryOptions}
         subjectOptions={subjectOptions}
       />

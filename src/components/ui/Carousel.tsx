@@ -334,7 +334,7 @@ export function Carousel({
 
   return (
     <div
-      className={cn("relative group/carousel", className)}
+      className={cn("relative min-w-0 max-w-full group/carousel", className)}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       onFocusCapture={() => setIsPaused(true)}
@@ -374,7 +374,7 @@ export function Carousel({
       <div
         ref={scrollRef}
         className={cn(
-          "flex gap-5 overflow-x-auto scroll-smooth scrollbar-hide py-1.5",
+          "flex min-w-0 w-full max-w-full gap-5 overflow-x-auto scroll-smooth scrollbar-hide py-1.5 [transform:translateZ(0)]",
           "snap-x snap-mandatory cursor-grab [touch-action:pan-x_pan-y]",
           isDragging && "cursor-grabbing scroll-auto snap-none select-none",
           centerWhenNotScrollable && fitsWithoutScroll && "justify-center",

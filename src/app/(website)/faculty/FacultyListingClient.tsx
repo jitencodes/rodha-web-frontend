@@ -28,6 +28,8 @@ interface FacultyListingClientProps {
   filters: FacultyFiltersState;
   categoryOptions: FilterOption[];
   subjectOptions: FilterOption[];
+  /** True when the URL itself has listing filters — skip auto-scroll for SSR default category. */
+  scrollToList?: boolean;
 }
 
 function buildFacultyHref(filters: FacultyFiltersState, page = 1): string {
@@ -52,6 +54,7 @@ export function FacultyListingClient({
   filters,
   categoryOptions,
   subjectOptions,
+  scrollToList = false,
 }: FacultyListingClientProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -62,18 +65,12 @@ export function FacultyListingClient({
     });
   }
 
-  const hasActiveFilters =
-    Boolean(filters.query.trim()) ||
-    Boolean(filters.category) ||
-    Boolean(filters.subject) ||
-    currentPage > 1;
-
   useLayoutEffect(() => {
-    if (!hasActiveFilters) return;
+    if (!scrollToList) return;
     document
       .getElementById("faculty-list")
         ?.scrollIntoView({ behavior: "auto", block: "start" });
-  }, [hasActiveFilters]);
+  }, [scrollToList]);
 
   return (
     <>
@@ -103,7 +100,7 @@ export function FacultyListingClient({
                 {
                   query: "",
                   subject: "",
-                  category: "",
+                  category: "all",
                   sort: "experience-desc",
                 },
                 1
@@ -137,7 +134,7 @@ export function FacultyListingClient({
                     {
                       query: "",
                       subject: "",
-                      category: "",
+                      category: "all",
                       sort: "experience-desc",
                     },
                     1

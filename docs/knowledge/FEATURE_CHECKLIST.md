@@ -64,7 +64,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Test series promo | Complete — `TestSeriesCardV2`; static catalog fallback while CMS `testSeries` is empty |
 | Results & toppers | Complete — light stats + second marquee only at 15+ cards; short lists stay on one left-aligned row |
 | Testimonials | Complete — 3-column vertical layout at 6+ items (2 per column); otherwise a single horizontal row |
-| Stories / app promo / FAQ | Complete |
+| Stories / free resources / app promo / FAQ | Complete — category `GET api/website/resources?category=slug` after success stories; section hidden when empty |
 | SEO intro copy | Partial (per-page metadata from JSON; longer SEO blocks TBD) |
 | Taxonomy / switcher | Complete — public paths `/category/{slug}`; `/cat|mba|gdpi|…` permanent redirect |
 | SEO structured data | Complete — Organization, category BreadcrumbList, FAQPage, forum DiscussionForumPosting / CollectionPage JSON-LD |
@@ -120,9 +120,9 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 |---------|--------|-------|
 | Canonical listing route | Complete | `/courses` beside existing `/courses/[slug]` detail |
 | Dark hero | Complete | `ListingHeroSection` + `/assets/images/courses/courses-hero.png` |
-| URL filters | Complete | Vertical tabs (`categoryId`, MBA default, no All); Sub category (`graphyCategories` / URL `type`); course type (`subCategory1`); faculty, subject, sort, search `q`; mobile Filter bottom sheet |
+| URL filters | Complete | Vertical tabs (`categoryId`, preferred cookie then MBA, no All); Sub category (`graphyCategories` / URL `type`); course type (`subCategory1`); faculty, subject, sort (Recommended = API `sortOrder`), search `q`; mobile Filter bottom sheet |
 | Cards + pagination | Complete | `CourseCardV2`; 12 per page; MBA page 1 prepends static GDPI Plus/Pro; URL `Pagination` light |
-| Stories + CTA | Complete | Merged category stories (hidden if empty) then `CTABandV2Decorative` |
+| Stories + CTA | Complete | Category-scoped success stories (hidden if empty) then `CTABandV2Decorative` |
 
 ## Test Series Listing `/test-series`
 
@@ -130,9 +130,9 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 |---------|--------|-------|
 | Canonical listing route | Complete | `/test-series` |
 | Dark hero | Complete | Same listing hero + banner as courses; test-series copy |
-| URL filters | Complete | Category chips, search, paid/free. Course type hidden (no `courseType` on test series) |
+| URL filters | Complete | Category chips, search, paid/free. Course type hidden (no `courseType` on test series). Missing `category` SSR-defaults to the preferred vertical |
 | Cards + pagination | Complete | `TestSeriesCardV2` (category card); 10 per page |
-| Stories + CTA | Complete | Same stories section as courses; CTA primary Explore Courses |
+| Stories + CTA | Complete | Success stories scoped to the listing category (hidden if empty); CTA primary Explore Courses |
 
 ## Course Detail `/courses/[slug]`
 
@@ -140,10 +140,11 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 |---------|--------|
 | Canonical route + SSG | Complete (`/courses/[slug]`; nested category course URLs redirect) |
 | Package Detail By Slug API | Complete (`getPackageBySlug` + mapper; empty sections hidden) |
-| Course hero | Complete (dark hero, breadcrumb, highlights, faculty avatars) |
+| Course hero | Complete (dark hero, breadcrumb, highlights, faculty avatars; taught-by rows truncate on small screens) |
 | Description (editor content) | Complete (`RichTextContent`: paragraphs, lists, links; hero / cards / SEO use plain text; static free-course link removed) |
 | Sticky purchase card | Complete (Buy Now → checkout sidebar, guests included; checkout errors surfaced; View available offers CTA → dialog when logged in) |
 | Curriculum accordion | Complete (`CourseCurriculumAccordion`; hidden when no modules) |
+| Package add-ons | Complete (`#package-addons` carousel stays within the mobile viewport; swipe still reaches later cards) |
 | Faculty for course | Complete (package `faculty[]` via `FacultyCardV2`; hidden when empty) |
 | What's included + schedule | Complete (API benefits/schedule only; no invented defaults on package path) |
 | Groups & channels | Complete (package `groups` / `channels` `{ id, name }` → `PackageCommunitiesSection`; hidden when empty) |
@@ -164,16 +165,16 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 |------|--------|-------|
 | About `/about` | Complete | CMS banner, journeys, impact stacks, galleries; empty sections hidden |
 | Team `/team` | Complete | CMS banner, featured faculty, Loved Team galleries |
-| Faculty listing `/faculty` | Complete | SSR list + URL filters stay on `#faculty-list`; CMS banner + featured |
+| Faculty listing `/faculty` | Complete | SSR list + URL filters stay on `#faculty-list`; CMS banner + featured. Missing `category` defaults to the preferred vertical; `category=all` shows every vertical |
 | Faculty detail `/faculty/[slug]` | Complete | Nested CMS `{ faculty, packages }`; courses with `courseType` chips; empty sections hidden |
-| Blog listing `/blog` | Complete | Unfiltered listing shows `isFeatured` post; filters All/MBA/IPMAT/SSC |
-| Student results `/results` | Complete | `GET api/website/student-results`; `TopperCardV2`; 10 per page; optional `resultId` |
-| Testimonials `/testimonials` | Complete | `GET api/website/testimonials`; light `TestimonialCardV2`; 6 per page |
-| Success stories `/success-stories` | Complete | `GET api/website/success-stories`; `YoutubeStoryCard` + `StoriesModal`; 6 per page |
-| Resource hub `/resources` | Complete | `GET api/website/resources`; API type filters; `general=true` for the general category; 8 per page |
+| Blog listing `/blog` | Complete | Unfiltered listing shows `isFeatured` post; filters All/MBA/IPMAT/SSC. Missing `category` SSR-defaults to the preferred vertical |
+| Student results `/results` | Complete | `GET api/website/student-results`; `TopperCardV2`; 10 per page; optional `resultId`. Missing `category` SSR-defaults to the preferred vertical |
+| Testimonials `/testimonials` | Complete | `GET api/website/testimonials`; light `TestimonialCardV2`; 6 per page. Missing `category` SSR-defaults to the preferred vertical |
+| Success stories `/success-stories` | Complete | `GET api/website/success-stories`; `YoutubeStoryCard` + `StoriesModal`; 6 per page. Missing `category` SSR-defaults to the preferred vertical |
+| Resource hub `/resources` | Complete | `GET api/website/resources`; API type filters; `general=true` for the general category; 8 per page. Missing `category` SSR-defaults to the preferred vertical |
 | Blog detail `/blog/[slug]` | Complete | Related posts from `relatedBlogs`; BlogPosting JSON-LD with author |
 | Contact `/contact` | Complete | Form posts through `/api/leads` → CMS contact + SMTP notify; category dropdown = active `categoriesAtom` only |
-| FAQ `/faq` | Complete | 42 real FAQs; filters All/General/CAT/IPMAT/SSC/CLAT/Skill House |
+| FAQ `/faq` | Complete | 42 real FAQs; filters All/General/CAT/IPMAT/SSC/CLAT/Skill House. Missing `category` SSR-defaults to the preferred vertical |
 | Privacy `/privacy-policy` | Complete | CMS HTML legal page + TOC from headings |
 | Terms `/terms-and-conditions` | Complete | CMS HTML legal page |
 | Refund `/refund-policy` | Complete | CMS HTML legal page |

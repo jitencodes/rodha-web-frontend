@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-24 (vertical promo carousels + Meta pixel phase 1)
+**Last updated:** 2026-12-31 (course detail mobile overflow)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -8,6 +8,10 @@ Update this file after every meaningful implementation task.
 ---
 
 ## Completed
+
+- **Course detail mobile overflow (2026-12-31):** `/courses/[slug]` no longer widens past the viewport on phones. The `#package-addons` carousel track is contained (`min-w-0` + composited overflow) so off-screen add-on slides stay inside the scroller. Hero “Taught by” rows can shrink, so long faculty titles truncate instead of stretching the page. Verified at 320 and 375 on `/courses/cat-2027-r2-comprehensive-batch` (`scrollWidth` matches `clientWidth`); add-on swipe and related-course arrows still work.
+
+- **Preferred category listing defaults + category free resources (2026-12-31):** Public listings with a category filter (`/blog`, `/results`, `/resources`, `/testimonials`, `/success-stories`, `/faq`, `/faculty`, `/test-series`) SSR-default to the visitor’s preferred vertical cookie; explicit `category=all` still shows All. `/courses` and `/test-series` success stories follow the listing vertical. Courses default sort is **Recommended** (API `sortOrder`; no `sortBy`/`sortOrder` query) so admin display order is kept. Category landings add a category-wise Free Resources section after success stories (hidden when empty). Same-page CTA hashes re-scroll when the hash is already in the URL.
 
 - **Vertical promotional banners + Meta pixel phase 1 (2026-12-24):** Public `GET api/website/promotional-banner` now maps vertical groups `{ websiteCategoryId, websiteCategoryName, websiteCategorySlug, banners[] }` (empty `[]`). The site promo dialog picks the matching vertical from `/category/:slug` or the preference cookie, rotates `banners[]` on `NEXT_PUBLIC_PROMO_CAROUSEL_INTERVAL_MS` (default 5000), and stays hidden when that group is missing. Contact leads send `promotionalBannerId` only when the banner belongs to the enquiry vertical (`/api/leads` verifies against live groups). Meta pixel phase 1: paid orders fire `Purchase` with `eventID purchase_<orderId>`; free enrolments fire custom `FreeCourse` with `eventID free_<orderId>` and no GTM purchase at value 0. Advanced matching (`em`/`ph`/`fn`/`ln`/`st`/`external_id`) uses logged-in profile plus guest checkout name/email/mobile/state. Purchase/FreeCourse include `content_name`, `content_ids` (package id) and `content_category` from the **package** `websiteCategoryId` (IPMAT stays IPMAT; missing vertical is omitted, never defaulted to MBA). Phase 2 (Conversions API, ViewContent, InitiateCheckout params) is deferred.
 

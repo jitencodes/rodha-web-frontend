@@ -46,7 +46,7 @@ export function listingPaginationQuery(input: {
   type?: string;
 }) {
   const query: Record<string, string> = {};
-  if (input.category && input.category !== "all") {
+  if (input.category) {
     query.category = input.category;
   }
   if (input.query) {

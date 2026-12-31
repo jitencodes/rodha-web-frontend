@@ -13,6 +13,10 @@ import { EXTERNAL_URLS } from "@/lib/constants";
 import { buildPageMetadata } from "@/lib/seo";
 
 import { getBlogs } from "@/lib/api/modules/blogs/service";
+import {
+  getPreferredListingCategorySlug,
+  resolvePublicListingCategorySlug,
+} from "@/lib/api/website-category-preference.server";
 
 import { BlogHeroSection } from "@/components/sections/blog/BlogHeroSection";
 import { BlogToolbar } from "./BlogToolbar";
@@ -40,7 +44,8 @@ export default async function BlogPage({
 }: BlogPageProps) {
   const params = await searchParams;
 
-  const category = params.category?.trim() || "all";
+  const defaultCategory = (await getPreferredListingCategorySlug()) ?? "all";
+  const category = await resolvePublicListingCategorySlug(params.category);
   const query = params.q?.trim() || "";
 
   const currentPage = Math.max(
@@ -68,12 +73,12 @@ export default async function BlogPage({
 
   const safePage = Math.min(currentPage, totalPages);
 
-  const isDefaultView =
-    category === "all" && !query;
+  const isDefaultView = category === defaultCategory && !query;
 
-  const featured = isDefaultView
-    ? pageItems.find((post) => post.featured)
-    : undefined;
+  const featured =
+    category === "all" && !query
+      ? pageItems.find((post) => post.featured)
+      : undefined;
 
   const gridItems = featured
     ? pageItems.filter((post) => post.id !== featured.id)
@@ -81,7 +86,7 @@ export default async function BlogPage({
 
   const queryForPagination: Record<string, string> = {};
 
-  if (category && category !== "all") {
+  if (category) {
     queryForPagination.category = category;
   }
 

@@ -58,6 +58,15 @@ function withExtraParams(extraParams?: Record<string, string>) {
   return params;
 }
 
+function allCategoryHref(
+  basePath: string,
+  extraParams?: Record<string, string>
+) {
+  const params = withExtraParams(extraParams);
+  params.set("category", "all");
+  return listingHref(basePath, params);
+}
+
 export function BlogToolbar({
   activeCategory,
   initialQuery,
@@ -90,7 +99,7 @@ export function BlogToolbar({
     startTransition(() => {
       const params = withExtraParams(extraParams);
 
-      if (activeCategory && activeCategory !== "all") {
+      if (activeCategory) {
         params.set("category", activeCategory);
       }
 
@@ -116,7 +125,7 @@ export function BlogToolbar({
       >
         {/* All category */}
         <Link
-          href={listingHref(basePath, withExtraParams(extraParams))}
+          href={allCategoryHref(basePath, extraParams)}
           scroll={false}
           role="tab"
           aria-selected={activeCategory === "all"}

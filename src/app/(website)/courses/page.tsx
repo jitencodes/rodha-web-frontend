@@ -20,10 +20,10 @@ import {
   getPackageSubcategories,
 } from "@/lib/api/modules/packages/service";
 import { getActiveSubjects } from "@/lib/api/modules/subjects/service";
+import { getSuccessStories } from "@/lib/api/modules/success-stories/service";
 import { DEFAULT_WEBSITE_CATEGORY_ID } from "@/lib/api/website-category";
 import { getPreferredWebsiteCategoryId } from "@/lib/api/website-category-preference.server";
 import { getAccessToken } from "@/lib/auth/server-session";
-import { getCatalogListings } from "@/lib/catalog";
 import { EXTERNAL_URLS } from "@/lib/constants";
 import {
   DEFAULT_COURSE_SORT,
@@ -135,7 +135,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     facultyPage,
     subjects,
     packagesResult,
-    catalog,
+    storiesResult,
   ] = await Promise.all([
     getPackageCategories({
       categoryId,
@@ -168,7 +168,12 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
       },
       { accessToken: accessToken ?? undefined }
     ),
-    getCatalogListings(),
+    getSuccessStories({
+      category:
+        categoryOptions.find((opt) => opt.value === categoryId)?.slug ||
+        undefined,
+      limit: 12,
+    }),
   ]);
 
   const facultyOptions =
@@ -404,11 +409,11 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
       </section>
 
       <SuccessStoriesSection
-        stories={catalog.stories}
+        stories={storiesResult.items}
         subtitle="They were exactly where you are today — hear their stories, in their own words."
         className="bg-section-beige home-on-light"
       />
-      {catalog.stories.length > 0 ? <StoriesModal /> : null}
+      {storiesResult.items.length > 0 ? <StoriesModal /> : null}
 
       <RevealGroup>
         <CTABandV2Decorative

@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-12-24 (Vertical promo carousels + Meta pixel helpers)
+**Last updated:** 2026-12-31 (Carousel mobile overflow containment)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -19,7 +19,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Badge | `Badge.tsx` |
 | Breadcrumb | `Breadcrumb.tsx` |
 | Button | `Button.tsx` |
-| Carousel | `Carousel.tsx` (arrow controls, responsive item sizing support, mouse drag, and native touch swipe) |
+| Carousel | `Carousel.tsx` (arrow controls, responsive item sizing support, mouse drag, and native touch swipe; track is width-contained so slides do not expand the page) |
 | ClampTooltip | `ClampTooltip.tsx` (line-clamp or single-line `truncate`; flips above/below on viewport space; portal tip) |
 | HoverTooltip | `HoverTooltip.tsx` (custom hover/focus tooltip for controls; portaled; replaces native `title`) |
 | CountdownTimer | `CountdownTimer.tsx` |
@@ -39,6 +39,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Tag | `Tag.tsx` (optional `variant?: "dark" \| "light"`; light matches blog filter pills) |
 | Textarea | `Textarea.tsx` (optional `variant?: "dark" \| "light"` and `prefixIcon`; default dark) |
 | InfiniteMarquee | `infiniteMarquee.tsx` (loops only when items overflow; otherwise `align` start/center, default start, no clones) |
+| HashAwareLink | `HashAwareLink.tsx` (same-page `#sectionId` links re-scroll when the hash is already in the URL; sticky header offset via `lib/hash-scroll.ts`) |
 
 ## Layout — `src/components/layout/`
 
@@ -65,8 +66,9 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | Component | File |
 |-----------|------|
 | CategoryHeroSection | `CategoryHeroSection.tsx` |
-| CategoryLandingPage | `CategoryLandingPage.tsx` (CMS category page + JSON copy/themes; faculty from same payload as testimonials/FAQs; stories via `SuccessStoriesSection`) |
+| CategoryLandingPage | `CategoryLandingPage.tsx` (CMS category page + JSON copy/themes; faculty from same payload as testimonials/FAQs; stories via `SuccessStoriesSection`; free resources via `CategoryFreeResourcesSection`) |
 | CategoryIncludedSection | `category/CategoryIncludedSection.tsx` (What’s Included grid; IPMAT landing; copy from `data/category-included.ts`) |
+| CategoryFreeResourcesSection | `category/CategoryFreeResourcesSection.tsx` (category-wise free resources grid after success stories; hidden when empty; View all → `/resources?category=`) |
 | SuccessStoriesSection | `SuccessStoriesSection.tsx` (“Watch how they Did it.” marquee + `YoutubeStoryCard`; optional `viewAllHref`; hide when empty) |
 | HtmlSitemapPage | `HtmlSitemapPage.tsx` (section-wise public sitemap links) |
 | ListingHeroSection | `listing/ListingHeroSection.tsx` (dark listing hero: breadcrumb, eyebrow, title/accent, subtitle, right-side art) |
@@ -135,7 +137,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | BlogCategories | `blog/BlogCategories.tsx` (category badge links to `/blog?category=…`; optional `activeCategory`) |
 | ShareBlog | `blog/ShareBlog.tsx` (client; Copy Link, WhatsApp, Facebook, X, LinkedIn share buttons; `url`+`title` props) |
 | CourseDetailPageView | `course/CourseDetailPage.tsx` (assembler for `/courses/[slug]`) |
-| CourseHeroSection | `course/CourseHeroSection.tsx` |
+| CourseHeroSection | `course/CourseHeroSection.tsx` (taught-by faculty rows shrink and truncate on small screens) |
 | CourseDetailsCurriculumSection | `course/CourseDetailsCurriculumSection.tsx` (optional add-ons carousel + groups/channels, then Overview + Syllabus) |
 | PackageCommunitiesSection | `course/PackageCommunitiesSection.tsx` (package `groups` / `channels` `{ id, name }` → forum space links; hidden when empty) |
 | CourseCurriculumAccordion | `course/CourseCurriculumAccordion.tsx` |
@@ -341,9 +343,11 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | api notifications | `api/modules/notifications/*` | Student list + FCM register/unregister; BFF `/api/account/notifications`, `/api/account/fcm-token` |
 | api student orders | `api/modules/student/orders/*` | My Orders list/detail; maps `refunds[]` + `payments[].refundedAmount` |
 | api home | `api/modules/home/*` | Get Home service + homepage view-model mapper |
-| content-listings | `content-listings.ts` | Shared listing query and pagination query for results, testimonials, stories, and resources |
+| content-listings | `content-listings.ts` | Shared listing query and pagination query for results, testimonials, stories, and resources. Pagination keeps `category=all` when All is selected |
 | course-filters | `course-filters.ts` | Course type chips/dropdowns + paid/free helpers (`isCourseFree`, `isTestSeriesFree`) |
-| course-sort | `course-sort.ts` | Packages listing sort presets (`sortBy`/`sortOrder` pairs for `/courses`) |
+| course-sort | `course-sort.ts` | Packages listing sort presets. Default **Recommended** omits `sortBy`/`sortOrder` so API `sortOrder` is kept |
+| hash-scroll | `hash-scroll.ts` | Same-page hash scroll with sticky `.site-header` offset |
+| website-category-preference.server | `api/website-category-preference.server.ts` | SSR preferred category id/slug; `resolvePublicListingCategorySlug` / `resolvePublicListingCategoryId` for listing defaults |
 | session-cookie | `auth/session-cookie.ts` | httpOnly `rodha_access_token` apply/clear helpers |
 | email/* | `email/config.ts`, `email/send.ts`, `email/parse-lead.ts`, `email/templates/lead-notification.ts` | SMTP + light Rodha lead email template |
 | api blogs | `api/modules/blogs/*` | Listing + by-slug; `isFeatured` + `relatedBlogs` |

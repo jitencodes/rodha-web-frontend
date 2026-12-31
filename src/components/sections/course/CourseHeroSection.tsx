@@ -78,14 +78,14 @@ export function CourseHeroSection({
           <p className="text-caption uppercase tracking-wider text-text-dimmed font-semibold">
             Taught by
           </p>
-          <ul className="mt-3 flex flex-wrap gap-4">
+          <ul className="mt-3 flex min-w-0 max-w-full flex-wrap gap-4">
             {faculty.slice(0, 4).map((member) => (
-              <li key={member.id}>
+              <li key={member.id} className="min-w-0 max-w-full">
                 <Link
                   href={`/faculty/${member.slug}`}
-                  className="group flex items-center gap-2.5"
+                  className="group flex min-w-0 max-w-full items-center gap-2.5"
                 >
-                  <span className="relative h-10 w-10 overflow-hidden rounded-full border border-white/15 bg-bg-tertiary">
+                  <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/15 bg-bg-tertiary">
                     <AppImage
                       src={
                         member.image ||

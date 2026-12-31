@@ -7,6 +7,7 @@ import { FAQ_DATA } from "@/data/faq";
 import { FAQClient } from "./FAQClient";
 import { buildPageMetadata } from "@/lib/seo";
 import { getFaqs } from "@/lib/api/modules/faqs/service";
+import { resolvePublicListingCategorySlug } from "@/lib/api/website-category-preference.server";
 
 export const metadata = buildPageMetadata({
   title: "FAQ — Rodha",
@@ -33,7 +34,7 @@ export default async function FAQPage({
   );
 
   const search = params.search?.trim() ?? "";
-  const category = params.category?.trim() || "all";
+  const category = await resolvePublicListingCategorySlug(params.category);
 
   const faqs = await getFaqs({
     page,
