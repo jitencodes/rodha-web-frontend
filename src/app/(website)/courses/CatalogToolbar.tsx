@@ -61,6 +61,8 @@ interface CatalogToolbarPackagesProps extends CatalogToolbarBaseProps {
   subjectOptions?: CatalogFilterOption[];
   activeSort: string;
   tabsAriaLabel?: string;
+  /** Pull the card up over the listing hero. Disable when the hero is hidden. */
+  overlapHero?: boolean;
 }
 
 export type CatalogToolbarProps =
@@ -110,6 +112,7 @@ function PackagesCatalogToolbar({
   searchPlaceholder,
   searchAriaLabel,
   tabsAriaLabel = "Course types",
+  overlapHero = true,
 }: CatalogToolbarPackagesProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -317,7 +320,12 @@ function PackagesCatalogToolbar({
   );
 
   return (
-    <div className="relative z-30 mt-5 flex flex-col gap-4 overflow-visible rounded-md border border-[#fee8dd] bg-white p-4 shadow-sm shadow-[#fee8dd] sm:p-6 lg:mt-0 lg:-translate-y-1/2">
+    <div
+      className={cn(
+        "relative z-30 flex flex-col gap-4 overflow-visible rounded-md border border-[#fee8dd] bg-white p-4 shadow-sm shadow-[#fee8dd] sm:p-6",
+        overlapHero ? "mt-5 lg:mt-0 lg:-translate-y-1/2" : "mt-0"
+      )}
+    >
       {showTabs ? (
         <div
           ref={tabsRef}

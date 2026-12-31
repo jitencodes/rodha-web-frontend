@@ -30,8 +30,12 @@ export interface WebsiteBannerApi {
   mediaUrl?: string | null;
   videoYoutubeLink?: string | null;
   overline?: string | null;
+  /** Alias for `overline` on newer CMS banner reads. */
+  eyebrow?: string | null;
   title?: string | null;
   titleHighlights?: unknown;
+  /** Alias for `titleHighlights` on newer CMS banner reads. */
+  highlight?: unknown;
   description?: string | null;
   /** Optional admin heading for the page packages / courses section. */
   packageHeading?: string | null;
@@ -92,4 +96,27 @@ export interface WebsiteBannerViewModel {
   stacks: BannerStackViewModel[];
   listItems: BannerListItemViewModel[];
   ctas: BannerCtaViewModel[];
+}
+
+export interface CourseBannerCategoryApi {
+  id: number;
+  name?: string | null;
+  title?: string | null;
+  slug?: string | null;
+}
+
+/** `GET api/website/course-banner` data payload. */
+export interface CourseBannerPageApi {
+  category?: CourseBannerCategoryApi | null;
+  banner?: WebsiteBannerApi | null;
+}
+
+/** Courses listing hero — only the fields this page renders. */
+export interface CourseListingBannerViewModel {
+  eyebrow: string | null;
+  title: string;
+  highlight: string | null;
+  description: string | null;
+  videoId: string | null;
+  imageUrl: string | null;
 }

@@ -1,6 +1,6 @@
 # Progress Tracker
 
-**Last updated:** 2026-12-31 (course detail mobile overflow)
+**Last updated:** 2026-12-31 (courses listing dynamic banner)
 **Phase:** Phase 1 — Active Development
 
 Update this file after every meaningful implementation task.
@@ -8,6 +8,8 @@ Update this file after every meaningful implementation task.
 ---
 
 ## Completed
+
+- **Courses listing dynamic banner (2026-12-31):** `/courses` loads `GET api/website/course-banner` for the selected vertical (`slug` + `categoryId`). The existing listing hero renders only eyebrow, title, highlight, description, and image or YouTube. Missing, inactive, or failed banners hide the hero; the filter toolbar then sits below the header with normal spacing instead of overlapping a missing hero. Live production currently returns 404 for this endpoint, so the listing hides the hero until the API is deployed. Static test-series hero is unchanged.
 
 - **Course detail mobile overflow (2026-12-31):** `/courses/[slug]` no longer widens past the viewport on phones. The `#package-addons` carousel track is contained (`min-w-0` + composited overflow) so off-screen add-on slides stay inside the scroller. Hero “Taught by” rows can shrink, so long faculty titles truncate instead of stretching the page. Verified at 320 and 375 on `/courses/cat-2027-r2-comprehensive-batch` (`scrollWidth` matches `clientWidth`); add-on swipe and related-course arrows still work.
 

@@ -1,7 +1,7 @@
 # Reusable Inventory
 
 **Search this file and the codebase before creating anything new.**  
-**Last updated:** 2026-12-31 (Carousel mobile overflow containment)
+**Last updated:** 2026-12-31 (courses listing dynamic banner)
 
 After adding a reusable component, hook, util, type, or asset, update this inventory.
 
@@ -71,7 +71,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | CategoryFreeResourcesSection | `category/CategoryFreeResourcesSection.tsx` (category-wise free resources grid after success stories; hidden when empty; View all → `/resources?category=`) |
 | SuccessStoriesSection | `SuccessStoriesSection.tsx` (“Watch how they Did it.” marquee + `YoutubeStoryCard`; optional `viewAllHref`; hide when empty) |
 | HtmlSitemapPage | `HtmlSitemapPage.tsx` (section-wise public sitemap links) |
-| ListingHeroSection | `listing/ListingHeroSection.tsx` (dark listing hero: breadcrumb, eyebrow, title/accent, subtitle, right-side art) |
+| ListingHeroSection | `listing/ListingHeroSection.tsx` (dark listing hero: breadcrumb, optional eyebrow/accent/subtitle, image or YouTube media) |
 | CategoryCoursesSlider | `CategoryCoursesSlider.tsx` (client island: data-driven courseType chips — hide bar when ≤1 type; existing course carousel) |
 | LovedTeamSection | `LovedTeamSection.tsx` (full-width image-only carousel; autoplay 3s; team CTA assets) |
 | CounsellingCtaAction | `CounsellingCtaAction.tsx` |
@@ -328,7 +328,7 @@ After adding a reusable component, hook, util, type, or asset, update this inven
 | rich-text | `rich-text.ts` | `toSafeRichHtml` (strips scripts / handlers / inline styles; external links open in a new tab), `htmlToPlainText` (cards, hero, SEO) |
 | api client | `api/client.ts`, `api/env.ts`, `api/types.ts`, `api/query.ts` | Shared `apiGet` / `apiGetOrNull` / `apiPost`, env, envelope |
 | api announcements | `api/modules/announcements/*` | Active announcements service + mapper |
-| api banners | `api/modules/banners/*` | Shared `mapWebsiteBanner` (video over image) |
+| api banners | `api/modules/banners/*` | Shared `mapWebsiteBanner` (video over image; `overline`/`eyebrow` and `titleHighlights`/`highlight` aliases). `getCourseListingBanner` → `GET api/website/course-banner` for `/courses` |
 | api categories | `api/modules/categories/*` | Active categories + category page mapper (faculty/testimonials/stories/FAQs/courses) |
 | api courses | `api/modules/courses/*` | Shared `mapCourses` + `mapCourseType` for static slider chips |
 | api faculty | `api/modules/faculty/*` | Listing + by-slug; reuses course/faculty card mappers |

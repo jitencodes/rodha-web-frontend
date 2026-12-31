@@ -18,7 +18,7 @@ Authoritative agent workflow: [`.cursor/skills/api-integration/SKILL.md`](../../
 | Env | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_API_SOURCE`, `NEXT_PUBLIC_ANNOUNCEMENT_INTERVAL_MS`, `NEXT_PUBLIC_PROMO_DIALOG_DELAY_MS`, `NEXT_PUBLIC_PROMO_CAROUSEL_INTERVAL_MS`, optional `API_KEY`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` |
 | Collection | `docs/api-collection/Rodha website Api's.postman_collection (4).json` (CMS) + `docs/api-collection/Rodha Graphy - Share.postman_collection.json` (student auth) |
 
-**Integrated now:** announcements, active categories, Get Home, category page (faculty + testimonials + stories + FAQs + courses/`courseType`), faculty listing/detail, subjects, about, team, legal HTML pages, contact POST (via `/api/leads`), student signup/login (via `/api/auth/*`).
+**Integrated now:** announcements, active categories, Get Home, category page (faculty + testimonials + stories + FAQs + courses/`courseType`), faculty listing/detail, subjects, about, team, legal HTML pages, course listing banner (`GET api/website/course-banner`), contact POST (via `/api/leads`), student signup/login (via `/api/auth/*`).
 
 **Not yet:** FAQ listing API, blogs.
 

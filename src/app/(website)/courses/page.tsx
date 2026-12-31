@@ -10,6 +10,7 @@ import { ListingHeroSection } from "@/components/sections/listing/ListingHeroSec
 import { SuccessStoriesSection } from "@/components/sections/SuccessStoriesSection";
 import { Pagination } from "@/components/ui/Pagination";
 import { RevealGroup } from "@/components/ui/RevealGroup";
+import { getCourseListingBanner } from "@/lib/api/modules/banners/service";
 import { getCategoryDropdown } from "@/lib/api/modules/categories/service";
 import type { CategoryDropdownOption } from "@/lib/api/modules/categories/types";
 import { getFacultyPage } from "@/lib/api/modules/faculty/service";
@@ -77,7 +78,6 @@ export const metadata: Metadata = buildPageMetadata({
   path: "/courses",
 });
 
-const LISTING_BANNER = "/assets/images/courses/courses-list-hero.png";
 const PAGE_SIZE = 12;
 
 interface CoursesPageProps {
@@ -128,6 +128,8 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     preferredCategoryId
   );
   const isMbaCategory = categoryId === DEFAULT_COURSES_CATEGORY_ID;
+  const categorySlug =
+    categoryOptions.find((opt) => opt.value === categoryId)?.slug || undefined;
 
   const [
     typeOptions,
@@ -136,6 +138,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
     subjects,
     packagesResult,
     storiesResult,
+    courseBanner,
   ] = await Promise.all([
     getPackageCategories({
       categoryId,
@@ -169,10 +172,12 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
       { accessToken: accessToken ?? undefined }
     ),
     getSuccessStories({
-      category:
-        categoryOptions.find((opt) => opt.value === categoryId)?.slug ||
-        undefined,
+      category: categorySlug,
       limit: 12,
+    }),
+    getCourseListingBanner({
+      categoryId,
+      slug: categorySlug,
     }),
   ]);
 
@@ -270,27 +275,36 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
         }}
       />
 
-      <ListingHeroSection
-        breadcrumb={[
-          { label: "Home", href: "/" },
-          { label: "Courses" },
-        ]}
-        eyebrow="Courses"
-        title="Programs that turn preparation into"
-        accent="selection"
-        subtitle="Browse comprehensive programs, sectional courses, and crash batches across CAT, IPMAT, CLAT, SSC, and Skill House."
-        imageSrc={LISTING_BANNER}
-        imageAlt="CAT 2027 first batch, now live"
-        imageLayout="section"
-      />
+      {courseBanner ? (
+        <ListingHeroSection
+          breadcrumb={[
+            { label: "Home", href: "/" },
+            { label: "Courses" },
+          ]}
+          eyebrow={courseBanner.eyebrow}
+          title={courseBanner.title}
+          accent={courseBanner.highlight}
+          subtitle={courseBanner.description}
+          imageSrc={courseBanner.imageUrl}
+          imageAlt={courseBanner.title}
+          videoId={courseBanner.videoId}
+          imageLayout="section"
+        />
+      ) : null}
 
-      <section className="relative z-20 bg-section-white home-on-light">
+      <section
+        className={cn(
+          "relative z-20 bg-section-white home-on-light",
+          !courseBanner && "pt-6 md:pt-8"
+        )}
+      >
         <Container>
           <CatalogToolbar
             variant="packages"
             basePath="/courses"
             activeCategoryId={categoryId}
             categoryOptions={categoryOptions}
+            overlapHero={Boolean(courseBanner)}
             initialQuery={query || ""}
             activeType={graphyCategory || "all"}
             typeOptions={typeOptions}
@@ -311,7 +325,7 @@ export default async function CoursesPage({ searchParams }: CoursesPageProps) {
       <section
         className={cn(
           "home-section-spacing bg-section-white home-on-light",
-          "!pt-0"
+          courseBanner && "!pt-0"
         )}
       >
         <Container>

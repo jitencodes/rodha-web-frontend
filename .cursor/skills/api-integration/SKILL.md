@@ -78,7 +78,7 @@ No barrel `index.ts`. Import from explicit paths.
 
 | Mapper | Use |
 |--------|-----|
-| `mapWebsiteBanner` | Home, category, about, team, faculty heroes. `redirectUrl` → `BannerImageLink` around the hero image (no link when empty). YouTube (`videoYoutubeLink`, or a YouTube `mediaUrl`) wins over an image. A direct video file in `mediaUrl` is `videoUrl` and home/category heroes play that before the image. Home/category keep Typewriter for `titleHighlights`; other pages use the first highlight. |
+| `mapWebsiteBanner` | Home, category, about, team, faculty heroes. Reads `overline` or `eyebrow`, and `titleHighlights` or `highlight`. `redirectUrl` → `BannerImageLink` around the hero image (no link when empty). YouTube (`videoYoutubeLink`, or a YouTube `mediaUrl`) wins over an image. A direct video file in `mediaUrl` is `videoUrl` and home/category heroes play that before the image. Home/category keep Typewriter for `titleHighlights`; other pages use the first highlight. Courses listing uses `mapCourseListingBanner` and keeps the inline orange highlight. |
 | `mapCourses` / `mapCourseType` | Category + faculty course lists. `courseType` drives existing static chips (`comprehensive` / `individual` / `crash` / `other`) in `CategoryCoursesSlider`. |
 | `mapFacultyCards` | Category page `faculty[]`, faculty listing, team featured faculty |
 
@@ -107,6 +107,7 @@ If a secret key must never reach the browser, proxy through a Route Handler.
 | categories | `GET api/website/categories` | Root layout → `Header` / `MobileNav` |
 | categories | `GET api/website/categories/dropdown?withPackages=true` | `/courses` Category filter (`categoryId`) |
 | categories | `GET api/website/categories/:slug` | `/category/[slug]` — banner, embedded `packages` (items + groups for course tabs), faculty, testimonials, successStories, FAQs, results; unknown slugs use name-based chrome from `category-landing-defaults.ts` (lists still hide when empty) |
+| banners | `GET api/website/course-banner` | `/courses` listing hero (`slug` and/or `categoryId`); hide when `banner` is null or inactive |
 | home | `GET api/website/home` | `/` page → hero, categories, FAQs, results |
 | faculty | `GET api/website/faculty` | `/faculty` — banner, featured, paginated list (`page`, `limit`, `search`, `categoryIds`, `subjectIds`, `sortBy`) |
 | faculty | `GET api/website/faculty/:slug` | `/faculty/[slug]` — `data.faculty` profile, `data.packages.items` courses (`courseType`); legacy flat faculty/`courses` still mapped |

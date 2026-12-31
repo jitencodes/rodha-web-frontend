@@ -119,7 +119,7 @@ Update when page/section status changes. Detail: [PROGRESS.md](PROGRESS.md) · S
 | Feature | Status | Notes |
 |---------|--------|-------|
 | Canonical listing route | Complete | `/courses` beside existing `/courses/[slug]` detail |
-| Dark hero | Complete | `ListingHeroSection` + `/assets/images/courses/courses-hero.png` |
+| Dark hero | Complete | Category `GET api/website/course-banner`: eyebrow, title, highlight, description, image or YouTube. Hidden when the banner is missing or inactive; toolbar spacing stays intact |
 | URL filters | Complete | Vertical tabs (`categoryId`, preferred cookie then MBA, no All); Sub category (`graphyCategories` / URL `type`); course type (`subCategory1`); faculty, subject, sort (Recommended = API `sortOrder`), search `q`; mobile Filter bottom sheet |
 | Cards + pagination | Complete | `CourseCardV2`; 12 per page; MBA page 1 prepends static GDPI Plus/Pro; URL `Pagination` light |
 | Stories + CTA | Complete | Category-scoped success stories (hidden if empty) then `CTABandV2Decorative` |
